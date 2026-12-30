@@ -101,6 +101,30 @@ module core_top (
     logic [1:0] ndec;
     wire [1:0] push;
     logic advance,sleeping;
+    // A retirement-side trace buffer recognizes loops consisting of
+    // one ALU instruction, a memory access and a conditional backedge.
+    // An optional intermediate direct branch has a statically checked
+    // target. All instruction identities survive until retirement.
+    typedef struct packed {
+        logic [31:0] pc, inst;
+    } op_t;
+    typedef struct packed {
+        op_t a, memop, jump, test;
+        logic direct, first_jump, load, sense;
+        logic [31:0] exit_pc;
+        logic [4:0] dst,ldst;
+    } loop_t;
+    loop_t stream;
+    logic stream_ok, starting, repeating;
+    logic [4:0] stream_age;
+    wire match0 = stream_ok && ndec!=0 && stream.a.pc==fd[0].pc;
+    wire match1 = stream_ok && ndec>=2 && stream.a.pc==fd[1].pc;
+    wire enter_stream = accept && (match0 || match1) && !starting && !repeating &&
+                        !capture && !next_group && !probe_rec;
+    wire drained;
+    function automatic raw_t replay_op(input op_t o);
+        replay_op = {o.pc,o.inst,o.pc+4,o.pc,7'b0};
+    endfunction
     decoded_t f[0:1];
     wire [31:0] fetched [0:1];
     logic [31:0] op_addr;
@@ -271,18 +295,24 @@ module core_top (
 `endif
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = probe_rec || qcount+{1'b0,ndec} <= 4;
-    assign pop = stream_step!=0 || !accept || !fv0 ? 0 : fv1 ? 2 : 1;
-    assign push = accept && (!probe_rec || rec_hit) ? ndec : 0;
+    assign pop = starting || repeating || stream_step!=0 || !accept || !fv0 ? 0 : fv1 ? 2 : 1;
+    assign push = enter_stream ? (match0 ? 0 : 1) : accept && (!probe_rec || rec_hit) ? ndec : 0;
     always_ff @(posedge clk) begin
         if (redirect) begin
             fd[0] <= rec_word(fetched_group[0],0);
             fd[1] <= rec_word(fetched_group[0],1);
-        end else if (accept) begin
+        end else if (accept && !repeating) begin
             fd[0] <= next_group ? rec_word(cached[group_id],0) : raw[0];
             fd[1] <= next_group ? rec_word(cached[group_id],1) : raw[1];
         end
+        if (starting && drained && !redirect) begin
+            fd[0] <= replay_op(stream.a);
+            fd[1] <= replay_op(stream.memop);
+        end
         if (!resetn) ndec <= 0;
         else if (redirect) ndec <= boundary ? 0 : fetched_group[0].pair_valid ? 2 : 1;
+        else if (enter_stream) ndec <= 0;
+        else if (starting && drained || repeating) ndec <= 2;
         else if (accept) ndec <= next_group ? (cached[group_id].pair_valid ? 2 : 1) : pop;
         if (push!=0) queue[qtail] <= f[0];
         if (push==2) queue[qtail+2'd1] <= f[1];
@@ -334,6 +364,102 @@ module core_top (
             if (retire1) live[w1.dest] <= 1;
         end
     end
+    // No register or memory prediction. A new iteration uses ordinary
+    // operand forwarding. Invariant comparison operands are captured
+    // only after draining all older operations.
+    op_t history[0:5], h[0:3];
+    logic [5:0] recorded;
+    logic span;
+    wire [1:0] end_index = is_test(history[0]) ? 0 : is_test(history[1]) ? 1 : 2;
+    function automatic logic is_test(input op_t o);
+        is_test = o.inst[31:26]>=6'h16 && o.inst[31:26]<=6'h1b;
+    endfunction
+    always_ff @(posedge clk) begin
+        if (!resetn || redirect || starting || repeating) begin
+            stream_age <= 0;
+            recorded <= 0;
+            span <= 0;
+        end else begin
+            if (!(&stream_age)) stream_age <= stream_age+1'b1;
+            if (stream_age<3) recorded <= 0;
+            else if (retire1) begin
+                history[0] <= {pc1,ins1};
+                history[1] <= {pc0,ins0};
+                for (int i=2;i<6;i++) history[i] <= history[i-2];
+                recorded <= {recorded[3:0],2'b11};
+            end else if (retire0) begin
+                history[0] <= {pc0,ins0};
+                for (int i=1;i<6;i++) history[i] <= history[i-1];
+                recorded <= {recorded[4:0],1'b1};
+            end
+            span <= &recorded;
+        end
+        for (int i=0;i<4;i++) h[i] <= history[3'(end_index)+3'(i)];
+    end
+    loop_t pattern;
+    wire first_jump = h[2].inst[31:26]==6'h14;
+    wire last_jump = h[1].inst[31:26]==6'h14;
+    wire has_jump = first_jump || last_jump;
+    op_t u,v,jump_op;
+    assign u = has_jump ? h[3] : h[2];
+    assign v = last_jump ? h[2] : h[1];
+    assign jump_op = first_jump ? h[2] : h[1];
+    wire [31:0] dest_pc = jump_op.pc + {{4{jump_op.inst[9]}},jump_op.inst[9:0],jump_op.inst[25:10],2'b0};
+    wire [31:0] target_pc = h[0].pc + {{14{h[0].inst[25]}},h[0].inst[25:10],2'b0};
+    wire [31:0] fall_pc = h[0].pc+4;
+    wire [4:0] urj,urk,urd,vrj,vrk,vrd;
+    wire umem,ubr,umd,usys,vmem,vstore,vsys;
+    decoder u_check(.inst(u.inst),.ra(urj),.rb(urk),.dest(urd),.mem(umem),
+        .branch(ubr),.md(umd),.system_op(usys),.imm(),.alu(),.use_pc(),.use_imm(),
+        .store(),.privileged_op(),.illegal(),.mdop());
+    decoder v_check(.inst(v.inst),.ra(vrj),.rb(vrk),.dest(vrd),.mem(vmem),.store(vstore),
+        .system_op(vsys),.imm(),.alu(),.use_pc(),.use_imm(),.branch(),.md(),.privileged_op(),.illegal(),.mdop());
+    logic shape, checked;
+    loop_t verified;
+    always_ff @(posedge clk) begin
+        pattern <= {u,v,jump_op,h[0],has_jump,first_jump,!vstore,target_pc==u.pc,
+                    target_pc==u.pc ? fall_pc : target_pc,urd,vrd};
+        shape <= resetn && span && is_test(h[0]) && !(umem || ubr || umd || usys) &&
+                 vmem && !vsys && (target_pc==u.pc || fall_pc==u.pc) &&
+                 (vrd==0 || (vrd!=urj && vrd!=urk && vrd!=vrj && vrd!=urd)) &&
+                 (urd==0 || urd!=vrj || u.inst[31:22]==10'h00a) &&
+                 (u.pc+4==(first_jump ? jump_op.pc : v.pc)) &&
+                 (v.pc+4==(last_jump ? jump_op.pc : h[0].pc)) &&
+                 (!has_jump || dest_pc==(first_jump ? v.pc : h[0].pc)) &&
+                 h[0].pc[31:12]==u.pc[31:12] && v.pc[31:12]==u.pc[31:12] &&
+                 (!has_jump || jump_op.pc[31:12]==u.pc[31:12]);
+        verified <= pattern;
+        checked <= shape && idirect && icached && !ifault[6] && iva[31:12]==pattern.a.pc[31:12];
+        if (!resetn || redirect) stream_ok <= 0;
+        else if (checked && stream_age>8 && !enter_stream && !starting && !repeating) begin
+            stream <= verified;
+            stream_ok <= 1;
+        end
+    end
+    assign drained = qcount==0 && !xv0 && !mv0 && !p0.valid && !w0.valid;
+    always_ff @(posedge clk) begin
+        if (!resetn || redirect) begin
+            starting <= 0;
+            repeating <= 0;
+        end else if (enter_stream) starting <= 1;
+        else if (starting && drained) begin
+            starting <= 0;
+            repeating <= 1;
+        end
+    end
+    wire [4:0] crj = stream.test.inst[9:5], crd = stream.test.inst[4:0];
+    logic [31:0] inv_a, inv_b;
+    function automatic logic [31:0] stable_rf(input logic [4:0] n);
+        stable_rf = n==0 ? 0 : live[n] ? rf1[n] : rf0[n];
+    endfunction
+    always_ff @(posedge clk) if (starting) begin
+        inv_a <= stable_rf(crj);
+        inv_b <= stable_rf(crd);
+    end
+    logic p_stream, w_stream;
+    wire group_end = w_stream && retire1;
+    wire middle_jump = w_stream && stream.direct && stream.first_jump && retire0;
+    wire final_jump = group_end && stream.direct && !stream.first_jump;
     // Compute forwarding tags during issue. The execute stage has only
     // one parallel mux before each arithmetic unit, no priority compares.
     typedef struct packed {
@@ -767,6 +893,12 @@ module core_top (
                      dpa[30] || dpa[31:29]==3'b100;
     wire deny_load = probe_load && (misaligned || !dcached || !ddirect ||
                                    dwait || dfault[6] || !probe_ram);
+    // Speculative reads are confined to aligned direct cached RAM.
+    // Replay a rejected iteration from its first PC in normal mode.
+    // This also handles interrupts, page crossings and device regions.
+    wire reject_stream = repeating && mv0 && (irq || misaligned || !dcached ||
+                                           !ddirect || dwait || dfault[6] || !probe_ram);
+    wire replay_stream = reject_stream && !d_busy && !p0.valid;
     wire [31:0] epc = secondary_mem && !irq ? m1.pc : m0.pc;
     wire [31:0] badv = m0.fault[6] ? m0.pc : dva;
     // The privilege unit always sees stable inputs for one full cycle.
@@ -793,9 +925,9 @@ module core_top (
         if (!resetn || redirect || advance) authorized <= 0;
         else if (mv0 && special && !d_busy && !pending_cmp) authorized <= 1;
     end
-    wire ready = !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
+    wire ready = !reject_stream && !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
                  !(mv0 && serial_md && !(md_started && md_done));
-    wire exc = authorized && ready && mv0 && exception && !redirect;
+    wire exc = !repeating && authorized && ready && mv0 && exception && !redirect;
     // System instructions occupy slot zero alone. The authorization
     // barrier keeps M stable, so check the invariant causes in parallel
     // with CSR preparation. LL/SC are the only memory system operations.
@@ -823,7 +955,40 @@ module core_top (
                (sys_commit && !sys_fetch && (!sys_data || m0.mem)));
     end
 `endif
-    wire commit = advance && mv0 && !exception && !redirect;
+    // Stores must resolve the branch before a younger store can
+    // reach M. Reads can compare at W, with two younger iterations
+    // discarded on exit. No younger read may have device side effects.
+    wire alu_l = crj!=0 && crj==stream.dst;
+    wire alu_r = crd!=0 && crd==stream.dst;
+    wire load_l = crj!=0 && crj==stream.ldst;
+    wire load_r = crd!=0 && crd==stream.ldst;
+    wire test_store = condition(stream.test.inst[31:26],alu_l ? mr0 : inv_a,alu_r ? mr0 : inv_b);
+    wire test_load = condition(stream.test.inst[31:26],
+        load_l ? w1.value : alu_l ? w0.value : inv_a,
+        load_r ? w1.value : alu_r ? w0.value : inv_b);
+    wire read_exit = group_end && stream.load && test_load!=stream.sense;
+    wire commit = !read_exit && advance && mv0 && !exception && !redirect;
+    wire write_exit = commit && repeating && !stream.load && test_store!=stream.sense;
+    wire leave_stream = read_exit || write_exit;
+    logic loop_go;
+    logic [31:0] loop_pc;
+    always_ff @(posedge clk) begin
+        loop_go <= leave_stream || replay_stream;
+        loop_pc <= leave_stream ? stream.exit_pc : stream.a.pc;
+        if (!resetn) begin
+            p_stream <= 0;
+            w_stream <= 0;
+        end else if (!d_busy) begin
+            p_stream <= repeating && commit;
+            w_stream <= p_stream;
+        end
+    end
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && repeating && !redirect) begin
+        if (dispatch) assert(together && q0.pc==stream.a.pc && q1.pc==stream.memop.pc);
+        if (mv0) assert(mv1 && !m0.mem && m1.mem && !m0.branch && !m1.branch);
+    end
+`endif
     wire ivalid = resetn;
     assign dvalid = mv0 && (mem || translate_op) && !probe_load;
     privileged #(.SERIALIZED(1), .PIPE_TLB_WRITE(1), .CHECK_LLSC_TRANSLATION(1))
@@ -900,7 +1065,7 @@ module core_top (
     logic [31:0] jump_q, linear_q, fault_q, cmp_jump_q, cmp_linear_q;
     logic jump_sel, trap_sel, cmp_sel, cmp_taken_q, skip_q;
     logic [31:0] skip_pc;
-    assign redirect_pc = cmp_sel ? (cmp_taken_q ? cmp_jump_q : cmp_linear_q) :
+    assign redirect_pc = loop_go ? loop_pc : cmp_sel ? (cmp_taken_q ? cmp_jump_q : cmp_linear_q) :
                          trap_sel ? fault_q : skip_q ? skip_pc : jump_sel ? jump_q : linear_q;
     // No memory or serial instruction is admitted in the first shadow
     // packet behind a fused branch. On a miss cancel the second packet
@@ -922,7 +1087,7 @@ module core_top (
         train_inst <= late_valid ? cmp_w.inst : branch_inst;
         train_pkt <= late_valid ? cmp_w.pkt : packet_pc;
         if (!resetn) redirect <= 0;
-        else if (late_wrong) redirect <= 1;
+        else if (late_wrong || replay_stream || leave_stream) redirect <= 1;
         else if (redirect) redirect <= 0;
         else redirect <= exc || (commit && (serialize || replay || (!delayed && (mispredict || stale_slot))));
         cmp_sel <= late_wrong;
@@ -960,7 +1125,7 @@ module core_top (
     wire [31:0] load_second = {raw_second[31:16] & {16{wide2}},
                                (offset2[1] ? raw_second[31:24] : raw_second[15:8]) & {8{mid2}},
                                raw_second[8*offset2+:8]};
-    wire launch = ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
+    wire launch = !read_exit && ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     dcache l1d(.access(launch && !late_wrong && !deny_load),.addr(op_addr),.cached(dcached),.wr(store),
                .dual(dual_access),.addr2(phys2),.rdata2(raw_second),
                .recent_store(mstore),.recent_data(last_load),
@@ -1122,11 +1287,19 @@ module core_top (
             pdual <= dual_access;
             w0 <= p0;
             w1 <= p1;
+            if (read_exit) begin
+                w0.valid <= 0;
+                w1.valid <= 0;
+            end
             if (late_wrong && cmp_w.both) w0.valid <= 0;
             if (late_wrong && !cmp_w.keep1) w1.valid <= 0;
             w0.value <= w_value0;
             w1.value <= w_value1;
         end else begin
+            if (read_exit) begin
+                p0.valid <= 0;
+                p1.valid <= 0;
+            end
             if (late_wrong) p1.valid <= 0;
             w0.valid<=0;
             w1.valid<=0;

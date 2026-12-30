@@ -169,7 +169,7 @@ def parse_log(name, log):
     result.update(program_counts(name, text))
     if result["segments"] != (57 if name == "stringsearch" else 1):
         raise ValueError("Unexpected number of get_count() intervals")
-    if not 0 < result["instructions"] <= 2 * result["cycles"]:
+    if not 0 < result["instructions"] <= 4 * result["cycles"]:
         raise ValueError("Invalid retirement counters")
     result["ipc"] = result["instructions"] / result["cycles"]
     return result

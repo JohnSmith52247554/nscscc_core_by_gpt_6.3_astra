@@ -137,7 +137,10 @@ module nscscc_tb;
             if (dut.cpu_bvalid && dut.cpu_bready) $fdisplay(axi_fd, "%0d B %x", cycles, dut.cpu_bid);
         end
         if (dut.u_cpu.retire0) commit(dut.u_cpu.pc0, dut.u_cpu.ins0);
+        if (dut.u_cpu.middle_jump) commit(dut.u_cpu.stream.jump.pc,dut.u_cpu.stream.jump.inst);
         if (dut.u_cpu.retire1) commit(dut.u_cpu.pc1, dut.u_cpu.ins1);
+        if (dut.u_cpu.final_jump) commit(dut.u_cpu.stream.jump.pc,dut.u_cpu.stream.jump.inst);
+        if (dut.u_cpu.group_end) commit(dut.u_cpu.stream.test.pc,dut.u_cpu.stream.test.inst);
         if (completed) begin
             flush_traces();
 `ifdef RUN_FUNC_TEST

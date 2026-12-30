@@ -218,9 +218,9 @@ struct Monitor {
     void observe(const Vlinux_tb &d) {
         if (d.retire0 || d.retire1) {
             last_progress = cycles;
-            retired += d.retire0 + d.retire1;
-            if (d.user_mode) userspace += d.retire0 + d.retire1;
-            pc = d.retire1 ? d.pc1 : d.pc0;
+            retired += d.retire0 + d.retire1 + d.loop_extra;
+            if (d.user_mode) userspace += d.retire0 + d.retire1 + d.loop_extra;
+            pc = d.loop_extra ? d.loop_last_pc : d.retire1 ? d.pc1 : d.pc0;
         }
         if (d.exception) {
             ++trap_count[d.cause];

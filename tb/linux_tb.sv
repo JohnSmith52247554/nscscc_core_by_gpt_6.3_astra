@@ -14,6 +14,8 @@ module linux_tb(
     input logic [31:0] rdata,
     output logic retire0, retire1,
     output logic [31:0] pc0, ins0, pc1, ins1,
+    output logic [1:0] loop_extra,
+    output logic [31:0] loop_last_pc,
     output logic exception, user_mode,
     output logic [5:0] cause,
     output logic [31:0] epc, badv
@@ -25,6 +27,8 @@ module linux_tb(
         .debug0_wb_rf_wnum(), .debug0_wb_rf_wdata(), .*
     );
 
+    assign loop_extra = {1'b0,cpu.middle_jump || cpu.final_jump}+{1'b0,cpu.group_end};
+    assign loop_last_pc = cpu.group_end ? cpu.stream.test.pc : cpu.stream.jump.pc;
     assign retire0 = cpu.retire0;
     assign retire1 = cpu.retire1;
     assign pc0 = cpu.pc0;

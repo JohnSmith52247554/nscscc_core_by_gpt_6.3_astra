@@ -254,10 +254,13 @@ module pipeline_tb;
             if (dut.xv1 && dut.x_address_pair && dut.x1.imm!=0 && dut.advance) paired_off++;
             if (dut.retire0 && (dut.ins0[31:15]==17'h039 || dut.ins0[31:15]==17'h03a)) mulh++;
             if (dut.retire0) check_retire(dut.pc0,dut.ins0,dut.w0.dest,dut.w0.value);
+            if (dut.middle_jump) check_retire(dut.stream.jump.pc,dut.stream.jump.inst,0,0);
             if (dut.retire1) begin
                 dual++;
                 check_retire(dut.pc1,dut.ins1,dut.w1.dest,dut.w1.value);
             end
+            if (dut.final_jump) check_retire(dut.stream.jump.pc,dut.stream.jump.inst,0,0);
+            if (dut.group_end) check_retire(dut.stream.test.pc,dut.stream.test.inst,0,0);
             if (arvalid && arready) begin
                 ra=araddr; nr=int'(arlen)+1; rid=arid; reads++;
             end
