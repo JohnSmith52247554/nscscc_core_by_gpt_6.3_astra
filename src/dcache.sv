@@ -85,7 +85,20 @@ module dcache (
     logic keep_dirty;
     wire full_store = q_wr && &q_strb;
     logic skip_check, skip_check2;
-    wire usable = |(hit & have_word) || (matched && (skip_check || forward_first));
+    // Keep both read-port interlocks independent of the high-fanout
+    // way enables that select the data. A pair of ways fits one LUT6.
+    logic [3:0] lo, hi, lo2, hi2;
+    (* keep="true" *) wire [1:0] found, found2;
+    for (genvar n=0;n<2;n++) begin: presence
+        assign found[n] = (lo[2*n] && hi[2*n] && have_word[2*n]) ||
+                          (lo[2*n+1] && hi[2*n+1] && have_word[2*n+1]);
+        assign found2[n] = (lo2[2*n] && hi2[2*n] && have_word2[2*n]) ||
+                           (lo2[2*n+1] && hi2[2*n+1] && have_word2[2*n+1]);
+    end
+    // The preceding store could only admit a new lookup on a hit.
+    // Its forwarded word is therefore present, even if the read-first
+    // mask RAM still contains a zero in that word position.
+    wire usable = |found || forward_first;
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn && access && !busy && dual) begin
         assert(addr[31:29]==addr2[31:29]);
@@ -104,7 +117,14 @@ module dcache (
     logic pair_forward;
     always_ff @(posedge clk) if (!busy)
         pair_forward <= wr && dual && addr[28:2]==addr2[28:2];
-    wire usable2 = (pair_forward && full_store) || skip_check2 || forward_second || |(hit2 & have_word2);
+    wire usable2 = (pair_forward && full_store) || skip_check2 || forward_second || |found2;
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && lookup && q_cached && q_cmd==NORMAL) begin
+        assert(!forward_first || matched);
+        assert(usable == (|(hit & have_word) || (matched && (skip_check || forward_first))));
+        assert(usable2 == ((pair_forward && full_store) || skip_check2 || forward_second || |(hit2 & have_word2)));
+    end
+`endif
     wire common_line = q_addr[31:6] == q_addr2[31:6];
     wire store_hit = lookup && q_cmd == NORMAL && q_cached && usable && q_wr;
     wire allocating = state == ALLOC;
@@ -172,7 +192,7 @@ module dcache (
         (* ram_style = "distributed" *) logic [15:0] present [0:255];
         assign word_valid[way] = present[meta_set];
         always_ff @(posedge clk) begin
-            have_word[way] <= present[read_set][addr[5:2]];
+            have_word[way] <= (wr && &strb) || present[read_set][addr[5:2]];
             have_word2[way] <= present[read_set2][addr2[5:2]];
             if (install && victim == way)
                 present[meta_set] <= allocating ? store_bit : 16'hffff;
@@ -188,16 +208,15 @@ module dcache (
         // Compare the page offset and page-frame tags at lookup launch.
         // The translation window selects the segment late, so leave those
         // three bits for a small equality gate after this register.
-        logic lower_hit, upper_hit, lower_hit2, upper_hit2;
         always_ff @(posedge clk) begin
-            lower_hit <= tags[read_set][14:0] == addr[28:14];
-            upper_hit <= tags[read_set][18:15] == {1'b1,addr[31:29]};
-            lower_hit2 <= tags[read_set2][14:0] == addr2[28:14];
-            upper_hit2 <= tags[read_set2][18:15] == {1'b1,addr2[31:29]};
+            lo[way] <= tags[read_set][14:0] == addr[28:14];
+            hi[way] <= tags[read_set][18:15] == {1'b1,addr[31:29]};
+            lo2[way] <= tags[read_set2][14:0] == addr2[28:14];
+            hi2[way] <= tags[read_set2][18:15] == {1'b1,addr2[31:29]};
             retry_hit[way] <= tags[meta_set] == {1'b1,q_tag};
         end
-        assign hit[way] = lower_hit && upper_hit;
-        assign hit2[way] = lower_hit2 && upper_hit2;
+        assign hit[way] = lo[way] && hi[way];
+        assign hit2[way] = lo2[way] && hi2[way];
         // The minimum 1 MiB physical memory can alias higher address
         // bits. An uncached write discards a clean copy of any alias.
         // Apply this in BYPASS_REQ, off the tag-lookup write port path.

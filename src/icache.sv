@@ -28,7 +28,7 @@ module icache(
     wire [3:0] present_next, used_next;
     logic [25:0] cursor;
     logic [6:0] left;
-    logic background, background_q;
+    logic background, background_q, walk_hit;
     logic direct, wide, established;
     // M01 memory windows in the NSCSCC 2x3 crossbar. Speculation may
     // only use ordinary RAM, never CONFREG, UART or an unmapped range.
@@ -36,13 +36,16 @@ module icache(
                pa[30] || pa[31:29]==3'b100;
     wire stream = active && line && ram && !(&pa[11:6]);
     wire advance = background_ok && left!=0 && !stream && !busy && !filling && !i_req &&
-                   !nominate && !probe && prefetch_ok;
+                   !nominate && !probe && !walk_hit && prefetch_ok;
     logic [1:0] next_victim;
     wire [31:0] transfer = prefetch ? {offer,6'b0} : pa;
     wire [1:0] chosen = prefetch ? next_victim : rr[pa[12:6]];
     wire [127:0] from_way [0:3];
     wire refill = filling && i_valid && fill_line;
-    wire invalidating = access && cmd != 0;
+    // Maintenance has its own one-cycle command strobe. Qualifying it
+    // with normal fetch eligibility would put the instruction TLB wait
+    // and tag comparison on every valid-bit flip-flop.
+    wire invalidating = cmd != 0;
     wire miss = active && (!line || !(|hits));
 
     // The request owns pa from detection through delivery. The victim
@@ -66,10 +69,12 @@ module icache(
     for (genvar w=0; w<4; w++) begin : ways
         (* ram_style="distributed" *) logic [18:0] tags [0:127];
         logic [127:0] present;
-        logic [18:0] tag;
+        // Leave the late translated segment separate.
+        logic upper_hit, lower_hit;
         logic valid_bit;
         always_ff @(posedge clk) begin
-            tag <= tags[read_set];
+            lower_hit <= tags[read_set][15:0]==addr[28:13];
+            upper_hit <= tags[read_set][18:16]==addr[31:29];
             valid_bit <= present[read_set];
             if (refill && i_last && victim==w) tags[set_no] <= fill_addr[25:7];
             if (!resetn || (invalidating && cmd==4)) present <= 0;
@@ -82,7 +87,7 @@ module icache(
         assign used_next[w] = present[demand_next[6:0]];
         assign present_next[w] = used_next[w] &&
                                  tags[demand_next[6:0]] == demand_next[25:7];
-        assign hits[w] = valid_bit && tag==pa[31:13];
+        assign hits[w] = valid_bit && upper_hit && lower_hit;
         for (genvar b=0; b<4; b++) begin : banks
             (* ram_style="block" *) logic [31:0] mem [0:511];
             logic [31:0] dout;
@@ -100,12 +105,17 @@ module icache(
     // A foreground miss can preempt a walk between probe and offer. Keep
     // the cursor at the skipped address until the probe finds a resident
     // line, a full set, or the speculative request enters the output slot.
-    wire walk_step = (probe && background && (|present_next || &used_next)) ||
-                     (background_q && can_offer && !busy);
+    // The next-line tag check runs off the demand path. Register its
+    // decision before stepping the walker; an accepted offer already
+    // passed through the same probe-to-nominate stage.
+    always_ff @(posedge clk)
+        walk_hit <= resetn && !miss && prefetch_ok && probe && background &&
+                    (|present_next || &used_next);
+    wire walk_step = walk_hit || (background_q && can_offer && !busy);
     // Give an initial region enough residence to cover a page. Once
     // warmed, follow demand into other direct-mapped code regions.
     always_ff @(posedge clk) begin
-        if (!resetn || invalidating || !prefetch_ok || (access && !cached)) established <= 0;
+        if (!resetn || invalidating || !prefetch_ok || (active && !line)) established <= 0;
         else if (wide && left==64 && walk_step) established <= 1;
     end
     // Probe the physical next line independently of the active lookup.
@@ -113,7 +123,7 @@ module icache(
         // Walk a cacheable 4 KiB page after a cold miss. DA and DMW
         // mappings are contiguous, so a direct access can extend to
         // an aligned 8 KiB region. Never evict a full set for the walk.
-        if (!resetn || invalidating || !prefetch_ok || (access && !cached)) left <= 0;
+        if (!resetn || invalidating || !prefetch_ok || (active && !line)) left <= 0;
         else if (miss && line && ram && (left==0 ||
                  (wide && direct && established && cursor[25:7]!=pa[31:13]))) begin
             wide <= direct;

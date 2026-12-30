@@ -69,10 +69,13 @@ module stream_read #(
     logic [1:0] count, owner, second, third;
 
     logic [3:0] hits;
-    wire [3:0] prefetched, conflicts;
+    wire [3:0] prefetched, conflicts, invalidate_way;
     for (genvar i=0;i<4;i++) begin : lookup
         assign prefetched[i] = present[i] && bases[i] == following;
         assign conflicts[i] = present[i] && bases[i] == d_addr[31:6];
+        // Some SRAM integrations ignore high address bits. Writes
+        // conservatively evict aliases without relaxing read matching.
+        assign invalidate_way[i] = bases[i][13:0] == d_addr[19:6];
     end
     function automatic logic [1:0] first(input logic [3:0] choices);
         first = choices[0] ? 0 : choices[1] ? 1 : choices[2] ? 2 : 3;
@@ -155,9 +158,17 @@ module stream_read #(
         if (meta_we) metadata[write_set] <= write_meta;
         if (d_accept) saved_meta <= metadata[d_addr[15:6]];
     end
+    // Capture only occurs in BYPASS. The next request is accepted
+    // in IDLE at least one clock later, and its first word is addressed
+    // in the following cycle. Register the write port in that gap.
+    logic mirror_we;
+    logic [13:0] mirror_wa;
+    logic [31:0] mirror_wd;
     always_ff @(posedge clk) begin
-        if (capture && whole)
-            mirror[saved_address[15:2]] <= observed_write ? d_wdata : m_data;
+        mirror_we <= resetn && !invalidate && capture && whole;
+        mirror_wa <= saved_address[15:2];
+        mirror_wd <= observed_write ? d_wdata : m_data;
+        if (mirror_we) mirror[mirror_wa] <= mirror_wd;
         if (d_accept) mirror_index <= 0;
         else mirror_index <= mirror_index + 1'b1;
         mirror_word <= mirror[{saved_address[15:6],mirror_index}];
@@ -270,7 +281,7 @@ module stream_read #(
                     end else begin
                         state <= BYPASS;
                         remaining <= 0;
-                        if (d_write) present <= present & ~conflicts;
+                        if (d_write) present <= present & ~invalidate_way;
                     end
                 end
                 LOOKUP: if (use_mirror) begin
