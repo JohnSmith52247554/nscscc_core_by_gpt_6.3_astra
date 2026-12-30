@@ -141,8 +141,21 @@ module core_top (
     logic [1:0] issue;
     wire [1:0] h1 = qhead + 1'b1;
     decoded_t q0,q1;
-    assign q0 = queue[qhead];
-    assign q1 = queue[h1];
+    // Source numbers arrive on the RF and hazard comparators via one
+    // 4:1 mux. Avoid cascading two LUTRAM reads on that short loop.
+    typedef struct packed { logic [4:0] ra,rb,dest; } regs_t;
+    (* ram_style="registers" *) regs_t ids [0:3];
+    always_comb begin
+        q0 = queue[qhead];
+        q1 = queue[h1];
+        {q0.ra,q0.rb,q0.dest} = ids[qhead];
+        unique case (qhead)
+            2'd0: {q1.ra,q1.rb,q1.dest} = ids[1];
+            2'd1: {q1.ra,q1.rb,q1.dest} = ids[2];
+            2'd2: {q1.ra,q1.rb,q1.dest} = ids[3];
+            2'd3: {q1.ra,q1.rb,q1.dest} = ids[0];
+        endcase
+    end
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = qcount+{1'b0,ndec} <= 4;
     assign pop = !accept || !fv0 ? 0 : fv1 ? 2 : 1;
@@ -154,6 +167,10 @@ module core_top (
         end
         if (!resetn || redirect) ndec <= 0;
         else if (accept) ndec <= pop;
+        for (int i=0;i<4;i++) begin
+            if (push!=0 && qtail==i[1:0]) ids[i] <= {f[0].ra,f[0].rb,f[0].dest};
+            if (push==2 && qtail+2'd1==i[1:0]) ids[i] <= {f[1].ra,f[1].rb,f[1].dest};
+        end
         if (push!=0) queue[qtail] <= f[0];
         if (push==2) queue[qtail+2'd1] <= f[1];
     end
@@ -282,9 +299,14 @@ module core_top (
     endfunction
     // An ALU that itself consumed a late operand can forward its
     // result from P into the next instruction's late ALU in M.
+    logic xl0_used,xl1_used;
+    always_ff @(posedge clk) if (advance) begin
+        xl0_used <= |l0;
+        xl1_used <= |l1;
+    end
     function automatic logic [1:0] prev_alu(input logic [4:0] n);
-        prev_alu[1] = n!=0 && xv1 && x1.dest==n && |xl1;
-        prev_alu[0] = n!=0 && xv0 && x0.dest==n && |xl0 && !(xv1 && x1.dest==n);
+        prev_alu[1] = n!=0 && xv1 && x1.dest==n && xl1_used;
+        prev_alu[0] = n!=0 && xv0 && x0.dest==n && xl0_used && !(xv1 && x1.dest==n);
     endfunction
     wire dual_x = xv1 && x0.mem && x1.mem;
     wire dual_m = mv1 && m0.mem && m1.mem;
@@ -321,7 +343,7 @@ module core_top (
         store_after_load = !(dual_x && op.rb==x1.dest) && op.store && !op.sys && !l.pair_b && load_x(op.rb) &&
                            !load_x(op.ra) && !l.load_a && !l.pair_a && !(|l.prev_a);
     endfunction
-    logic xstore, mstore;
+    logic xstore, mstore, xstore1;
     logic [1:0] xslot,m_slot;
     // Equal upper offsets bound the distance to less than a cache line.
     // A mismatch of address bit 6 then detects all line crossings.
@@ -389,8 +411,7 @@ module core_top (
     function automatic logic condition(input logic [5:0] op, input logic [31:0] a,b);
         logic lt, eq;
         begin
-            lt = (op[1] || a[31]==b[31]) ? a[30:0] < b[30:0] : a[31];
-            if (op[1] && a[31]!=b[31]) lt = b[31];
+            lt = {a[31]^!op[1],a[30:0]} < {b[31]^!op[1],b[30:0]};
             eq = a==b;
             condition = op<6'h16 || ((op[3] ? lt : eq) ^ op[0]);
         end
@@ -399,22 +420,32 @@ module core_top (
     wire [31:0] btarget0=(x0.inst[31:26]==6'h13 ? a0:x0.pc)+x0.imm;
     wire [31:0] btarget1=(x1.inst[31:26]==6'h13 ? a1:x1.pc)+x1.imm;
     logic [31:0] ma1,mb1,last_load,last_second;
-    function automatic logic [31:0] late_mux(
-        input logic [1:0] prev, input logic load, paired, other, input logic [31:0] fallback);
-        late_mux = ({32{paired}} & mr0) | ({32{load && !other}} & last_load) | ({32{other}} & last_second) |
-                   ({32{prev[1]}} & p1.value) | ({32{prev[0]}} & p0.value) |
-                   ({32{!(|{paired,load,prev})}} & fallback);
+    // The M-stage data mux uses a registered one-hot select per input.
+    // Select preparation is independent of the arithmetic carry chains.
+    logic [5:0] ma0_sel,mb0_sel,ma1_sel,mb1_sel;
+    function automatic logic [5:0] late_sel(input logic [1:0] prev, input logic load,paired,other);
+        late_sel = {paired,load && !other,other,prev,!(|{paired,load,prev})};
+    endfunction
+    always_ff @(posedge clk) if (advance) begin
+        ma0_sel <= late_sel(xl0.prev_a,xl0.load_a,xl0.pair_a,xl0.second_a);
+        mb0_sel <= late_sel(xl0.prev_b,xl0.load_b,xl0.pair_b,xl0.second_b);
+        ma1_sel <= late_sel(xl1.prev_a,xl1.load_a,xl1.pair_a,xl1.second_a);
+        mb1_sel <= late_sel(xl1.prev_b,xl1.load_b,xl1.pair_b,xl1.second_b);
+    end
+    function automatic logic [31:0] late_mux(input logic [5:0] sel, input logic [31:0] fallback);
+        late_mux = ({32{sel[5]}} & mr0) | ({32{sel[4]}} & last_load) | ({32{sel[3]}} & last_second) |
+                   ({32{sel[2]}} & p1.value) | ({32{sel[1]}} & p0.value) | ({32{sel[0]}} & fallback);
     endfunction
     logic [31:0] la0, lb0, la1, lb1;
     always_comb begin
-        la0 = late_mux(ml0.prev_a,ml0.load_a,ml0.pair_a,ml0.second_a,ma);
-        lb0 = late_mux(ml0.prev_b,ml0.load_b,ml0.pair_b,ml0.second_b,mb);
-        la1 = late_mux(ml1.prev_a,ml1.load_a,ml1.pair_a,ml1.second_a,ma1);
-        lb1 = late_mux(ml1.prev_b,ml1.load_b,ml1.pair_b,ml1.second_b,mb1);
+        la0 = late_mux(ma0_sel,ma);
+        lb0 = late_mux(mb0_sel,mb);
+        la1 = late_mux(ma1_sel,ma1);
+        lb1 = late_mux(mb1_sel,mb1);
     end
     wire [31:0] store_value = mv1 && m1.mem ? lb1 : lb0;
-    wire [31:0] final_alu0 = |ml0 ? alu(m0,la0,lb0) : mr0;
-    wire [31:0] final_alu1 = |ml1 ? alu(m1,la1,lb1) : mr1;
+    wire [31:0] final_alu0 = alu(m0,la0,lb0);
+    wire [31:0] final_alu1 = alu(m1,la1,lb1);
     // A correctly predicted branch can issue with the following ALU op.
     // Only slot zero may change architectural state on a misprediction.
     logic [31:0] fall0,fall1;
@@ -429,7 +460,8 @@ module core_top (
         wrong_fall1 <= x1.pc+4 != x1.npc;
     end
     wire x_use1 = xv1 && !x0.branch;
-    wire m_use1 = mv1 && !m0.branch;
+    logic m_use1;
+    always_ff @(posedge clk) if (advance) m_use1 <= x_use1;
     assign taken = m_use1 ? m1.branch && condition(m1.inst[31:26],la1,lb1) :
                           m0.branch && condition(m0.inst[31:26],la0,lb0);
     always_ff @(posedge clk) begin
@@ -446,8 +478,9 @@ module core_top (
         end
         if (advance) begin
             x_address_pair <= address_pair;
-            xstore <= store_after_load(q0,l0) || (issue==2 && store_after_load(q1,l1));
-            mstore <= xstore;
+            xstore <= store_after_load(q0,l0);
+            xstore1 <= store_after_load(q1,l1);
+            mstore <= xstore || (xv1 && xstore1);
             xnear <= near_branch ? near_args : 0;
             mnear <= xnear;
             xslot <= {xv1 && x1.mem && x1.dest==q0.ra,
