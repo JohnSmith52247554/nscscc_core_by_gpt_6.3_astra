@@ -320,6 +320,10 @@ module core_top (
     // A live-value table selects the last writer for a register. Reads
     // are combinational, each bank has one write port. Slot 1 is younger.
     (* ram_style="distributed" *) logic [31:0] rf0 [0:31], rf1 [0:31];
+    // A callee may save a caller register before the first program
+    // write. The reset selector chooses bank zero for every register.
+    // Specify the FPGA power-up contents without resetting LUTRAM.
+    initial for (int i=0;i<32;i++) rf0[i]='0;
     logic [31:0] live;
     always_ff @(posedge clk) begin
         if (retire0 && w0.dest!=0) rf0[w0.dest] <= w0.value;
