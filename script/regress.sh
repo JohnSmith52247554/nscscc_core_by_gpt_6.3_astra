@@ -3,13 +3,26 @@
 # slot, plus at most three NSCSCC simulations. Vivado uses its default recipes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mhz=${1:?Usage: script/regress.sh CPU_MHz}
+mhz=
+target=()
+usage="Usage: script/regress.sh CPU_MHz [--original-target]"
+for arg in "$@"; do
+    case "$arg" in
+        --original-target) target=(--original-target) ;;
+        -h|--help) echo "$usage"; exit 0 ;;
+        *) [[ -z "$mhz" && "$arg" =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+               { echo "$usage" >&2; exit 2; }
+           mhz=$arg ;;
+    esac
+done
+[[ -n "$mhz" ]] || { echo "$usage" >&2; exit 2; }
 mkdir -p build
 logs=$(mktemp -d "$PWD/build/regress-XXXXXX")
 echo "Logs: $logs"
 verilator --lint-only --top-module core_top src/*.sv
 script/unit.sh >"$logs/unit.log" 2>&1
 script/pipeline.sh $(seq 1 128) >"$logs/pipeline.log" 2>&1
+script/loop_buffer.sh >"$logs/loop-buffer.log" 2>&1
 script/extfunc.sh >"$logs/extfunc.log" 2>&1
 script/vivado.sh impl "$mhz" >"$logs/implementation.log" 2>&1 &
 implementation=$!
@@ -40,6 +53,7 @@ if [[ ${XSIM_PERF:-1} == 1 ]]; then
     script/vivado.sh perf "$mhz" all >"$logs/xsim-perf.log" 2>&1
     crosscheck=(--xsim-perf "$(get_project_dir "$logs/xsim-perf.log")")
 fi
-script/evidence.py "${crosscheck[@]}" --unit "$logs/unit.log" --pipeline "$logs/pipeline.log" \
+script/evidence.py "${target[@]}" "${crosscheck[@]}" --unit "$logs/unit.log" \
+    --pipeline "$logs/pipeline.log" --loop-buffer "$logs/loop-buffer.log" \
     --profile build/sim-profile/profile.csv --impl "$(get_project_dir "$logs/implementation.log")" \
     --xsim "$(get_project_dir "$logs/xsim.log")" --linux "$logs/linux"

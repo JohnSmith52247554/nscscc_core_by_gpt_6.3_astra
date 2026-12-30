@@ -10,7 +10,7 @@ import statistics
 import sys
 import tarfile
 
-from evidence import check, check_xsim, read, rtl_hashes, sha
+from evidence import check, check_xsim, loop_results, pipeline_results, read, rtl_hashes, sha
 import sim
 
 
@@ -69,19 +69,20 @@ def verify_counts(summary):
     ipc = rows("ipc.csv")
     parts = re.split(r"^=== (\w+) ===\n", read(REPORTS / "perf.txt"), flags=re.M)
     check(parts[1::2] == list(ref) == [r["bench"] for r in ipc], "Wrong benchmark set")
-    ratios, counts = [], {}
+    ratios, measured, counts = [], [], {}
     for row, text in zip(ipc, parts[2::2]):
         name = row["bench"]
         counts[name] = sim.program_counts(name, text)
         result, = re.findall(r"^RESULT segments=([0-9]+) instructions=(\d+) cycles=(\d+) ", text, re.M)
         segments, retired, cycles = map(int, result)
-        check(segments == (57 if name == "stringsearch" else 1) and cycles > 0 and retired > 0 and
+        check(segments == (57 if name == "stringsearch" else 1) and 0 < retired <= 4 * cycles and
               (retired, cycles) == (int(row["instructions"]), int(row["cycles"])),
               f"Bad retirement counts for {name}")
         ratio = (retired / cycles) / ref[name]
         check(float(row["ref_ipc"]) == ref[name] and math.isclose(ratio, float(row["ratio"]))
               and math.isclose(retired / cycles, float(row["ipc"])), f"Bad IPC for {name}")
         ratios.append(ratio)
+        measured.append(retired / cycles)
     if "xsim_perf" in summary:
         table = rows("xsim-perf.csv")
         check([row["bench"] for row in table] == list(ref), "Wrong XSim benchmark set")
@@ -101,23 +102,56 @@ def verify_counts(summary):
                           == actual[clock + "_count"] == counts[name][clock + "_count"],
                           f"{clock} counters disagree for {name}")
         print(f"Verilator and XSim agree on all {len(table)} CPU and SoC count pairs.")
-    return statistics.geometric_mean(ratios)
+    return statistics.geometric_mean(measured), statistics.geometric_mean(ratios)
+
+
+def verify_coverage(summary, legacy):
+    pipeline = REPORTS / "pipeline.txt"
+    loops = REPORTS / "loop-buffer.txt"
+    if pipeline.exists() or "coverage" in summary or "pipeline_seeds" in summary:
+        actual = pipeline_results(read(pipeline), legacy=legacy)
+        check(all(summary[k] == v for k, v in actual.items()), "Pipeline coverage mismatch")
+        triples = actual["coverage"].get("triples")
+        print(f"Pipeline passed {len(actual['pipeline_seeds'])} seeds, "
+              f"{actual['pipeline_retired']:,} retirements"
+              + (f", {triples:,} third-slot retirements" if triples is not None else ""))
+    if loops.exists() or "loop_buffer" in summary or "loop_coverage" in summary:
+        actual = loop_results(read(loops))
+        check(all(summary[k] == v for k, v in actual.items()), "Loop buffer coverage mismatch")
+        print(f"Loop buffer passed {actual['loop_buffer']}/33 cases.")
+
+
+def verify_summary(summary, measured, legacy):
+    expected = measured.copy()
+    if legacy:
+        # Older archives used these two fields for the original >=8x threshold.
+        expected["required_mhz"] = expected.pop("original_required_mhz")
+        expected["target_met"] = expected.pop("original_target_met")
+    for field, value in expected.items():
+        if type(value) is bool:
+            same = summary[field] is value
+        elif field == "reference_mhz":
+            same = summary[field] == value
+        else:
+            same = math.isclose(summary[field], value)
+        check(same, f"Inconsistent score field {field}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-bit", action="store_true", help="Fail if the bitstream is absent")
+    sim.add_target_option(parser)
     args = parser.parse_args()
     summary = json.loads(read(REPORTS / "score.json"))
     verify_sources(summary, args.require_bit)
     mhz = verify_timing(summary)
-    ratio = verify_counts(summary)
-    score = ratio * mhz / 33.333
-    check(math.isclose(ratio, summary["ipc_ratio"]) and math.isclose(score, summary["speedup"])
-          and summary["reference_mhz"] == 33.333 and summary["target_met"] == (score >= 8),
-          "Inconsistent score summary")
-    print(f"IPC ratio {ratio:.9f}, speedup {score:.9f}x")
-    check(score >= 8, "Below 8x")
+    ipc, ratio = verify_counts(summary)
+    legacy = "original_target_met" not in summary and "original_required_mhz" not in summary
+    measured = sim.metrics(ipc, ratio, mhz)
+    verify_summary(summary, measured, legacy)
+    verify_coverage(summary, legacy)
+    sim.print_means(ipc, ratio)
+    sim.report_targets(measured, args.original_target)
 
 
 if __name__ == "__main__":

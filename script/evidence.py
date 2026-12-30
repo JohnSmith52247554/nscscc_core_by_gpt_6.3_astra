@@ -113,15 +113,89 @@ def check_logs(mode, names):
     return binary, "\n".join(lines)
 
 
+EVENTS = {
+    "dual_load": "同一行双读", "line_dual": "页内跨行双读", "page_dual": "跨页双读",
+    "annul_ale": "取消错误路径的未对齐整字加载", "late_cmp": "延迟分支比较",
+    "late_store": "加载到存储转发", "recovered": "命中分支恢复缓冲",
+    "paired_off": "非零偏移的指针与访存配对", "mulh": "有符号或无符号高位乘法",
+    "triples": "第三发射槽退休指令",
+}
+
+
+def pipeline_results(text, legacy=False):
+    parts = re.split(r"^seed (\d+)$", text, flags=re.M)
+    seeds = list(map(int, parts[1::2]))
+    check(seeds and len(seeds) == len(set(seeds)), "Missing or duplicate pipeline seeds")
+    check(not re.search(r"^coverage |^pipeline PASS |%Error|%Fatal|FAIL", parts[0], re.M),
+          "Unpaired pipeline output")
+    keys = [key for key in EVENTS if key != "triples" or not legacy]
+    coverage = dict.fromkeys(keys, 0)
+    retired = 0
+    for seed, block in zip(seeds, parts[2::2]):
+        events = re.findall(r"^coverage (.+)$", block, re.M)
+        results = re.findall(r"^pipeline PASS cycles=\d+ retired=(\d+) (.+)$", block, re.M)
+        check(len(events) == len(results) == 1 and not re.search(r"%Error|%Fatal|FAIL", block),
+              f"Incomplete pipeline test for seed {seed}")
+        count, details = results[0]
+        event = dict(re.findall(r"(\w+)=(\d+)", events[0]))
+        if not legacy:
+            triple = re.search(r"\btriples=(\d+)\b", details)
+            check(triple is not None, f"Missing triple-issue count for seed {seed}")
+            event["triples"] = triple[1]
+        check(int(count) > 0 and all(int(event.get(k, 0)) > 0 for k in keys),
+              f"Incomplete dependency, replay or issue coverage for seed {seed}")
+        retired += int(count)
+        for key in keys:
+            coverage[key] += int(event[key])
+    return dict(pipeline_seeds=seeds, pipeline_retired=retired, coverage=coverage)
+
+
+def loop_results(text):
+    expected = {(shape, store, timing) for shape in range(3) for store in (0, 1)
+                for timing in range(5 if store else 6)}
+    fields = ("retired", "groups", "exits", "replays", "reject", "collision", "traps")
+    totals = dict.fromkeys(fields, 0)
+    done = "Loop buffer tests passed (33)."
+    check(text.rstrip().endswith(done) and text.count(done) == 1 and
+          not re.search(r"%Error|%Fatal|FAIL", text), "Loop buffer suite did not finish cleanly")
+    cases = re.split(r"^loop shape=(\d+) store=(\d+) timing=(\d+)$", text, flags=re.M)
+    check(len(cases) == 1 + 4 * len(expected) and len(re.findall(r"^PASS ", text, re.M)) == len(expected),
+          "Expected all 33 loop buffer tests")
+    for offset in range(1, len(cases), 4):
+        key = tuple(map(int, cases[offset:offset + 3]))
+        check(key in expected, f"Duplicate or unexpected loop buffer case {key}")
+        expected.remove(key)
+        _, store, timing = key
+        results = re.findall(r"^PASS (.+)$", cases[offset + 3], re.M)
+        check(len(results) == 1, f"Missing or duplicate result for loop buffer case {key}")
+        counts = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", results[0])}
+        check(all(k in counts for k in fields) and counts["retired"] > 0 and counts["groups"] > 0
+              and counts["traps"] == int(1 <= timing <= 4), f"Bad loop buffer counters for {key}")
+        if not store and timing in (2, 5):
+            check(counts["collision"] == 1, f"Missing exit and rejection collision for {key}")
+        if timing in (1, 4) or (timing == 2 and store):
+            check(counts["replays"] > 0, f"Missing replay for {key}")
+        else:
+            check(counts["exits"] == 1, f"Missing exit for {key}")
+        for name in fields:
+            totals[name] += counts[name]
+    return dict(loop_buffer=33, loop_coverage=totals)
+
+
 def write_summary(out, summary, rows):
     c = summary["clock"]
     passed = "达标" if summary["target_met"] else "未达标"
+    original = "达标" if summary["original_target_met"] else "未达标"
     lines = [
         "# LA32R 测试与实现结果", "",
-        f"综合加速比为 **{summary['speedup']:.6f} 倍**，目标 8 倍，{passed}。",
+        f"综合加速比为 **{summary['speedup']:.9f} 倍**。"
+        f"最新目标要求严格高于 10 倍，本次**{passed}**。原目标至少 8 倍，本次{original}。",
         f"20 项 IPC 的几何平均值为 {summary['ipc']:.6f}，"
-        f"相对参考核的几何平均比为 {summary['ipc_ratio']:.8f}。"
-        f"保持本轮 IPC 不变，达到 8 倍需要 {summary['required_mhz']:.3f} MHz。",
+        f"相对参考核的 IPC 比值几何平均数为 {summary['ipc_ratio']:.9f}。"
+        f"参考主频为 {summary['reference_mhz']:.3f} MHz。按本轮 IPC 计算，"
+        f"超过 10 倍的主频须高于 {summary['required_mhz']:.9f} MHz，"
+        f"达到 8 倍的主频须至少为 {summary['original_required_mhz']:.9f} MHz。"
+        "判定使用未舍入的数值。",
         "",
         "| 指标 | 实测结果 |", "|---|---:|",
         "| NSCSCC 功能测试 | Verilator 58/58，XSim 58/58 |",
@@ -163,17 +237,21 @@ def write_summary(out, summary, rows):
         lines += ["", "## 随机背压与定向相关测试", "",
                   f"共 {len(summary['pipeline_seeds'])} 组随机种子，"
                   f"顺序模型核对 {summary['pipeline_retired']:,} 条退休指令。"
-                  "每组均要求触发下列九种情况。见[流水线日志](pipeline.txt)。",
+                  "每组均要求触发下列所有事件。见[流水线日志](pipeline.txt)。",
                   "", "| 事件 | 总次数 |", "|---|---:|"]
-        for key, label in [("dual_load", "同一行双读"), ("line_dual", "页内跨行双读"),
-                           ("page_dual", "跨页双读"), ("annul_ale", "取消错误路径的未对齐整字加载"),
-                           ("late_cmp", "延迟分支比较"), ("late_store", "加载到存储转发"),
-                           ("recovered", "命中分支恢复缓冲"), ("paired_off", "非零偏移的指针与访存配对"),
-                           ("mulh", "有符号或无符号高位乘法")]:
+        for key, label in EVENTS.items():
             lines.append(f"| {label} | {fields[key]:,} |")
+    if "loop_buffer" in summary:
+        loop = summary["loop_coverage"]
+        lines += ["", "## 循环缓冲定向测试", "",
+                  f"通过 {summary['loop_buffer']}/33 项，覆盖三种分支位置、读写循环、中断和异常返回。"
+                  f"共核对 {loop['retired']:,} 条退休指令，触发 {loop['traps']} 次中断、"
+                  f"{loop['replays']} 次重放和 {loop['collision']} 次循环退出与访问拒绝同时发生的情况。"
+                  "见[循环缓冲日志](loop-buffer.txt)。"]
     lines += ["", "## 离线复核", "",
               "在仓库根目录运行 `python3 script/verify_release.py`，"
               "可用 [Verilator 日志](perf.txt)、参考 IPC 和布线报告复算得分。"
+              "默认要求综合加速比严格高于 10 倍。加上 `--original-target` 可按原目标至少 8 倍复核。"
               "在解压后的交付包里加上 `--require-bit` 可强制检查 bit 流。"
               "详见[布线状态](route_status.rpt)、[设计规则检查](soc_top_drc_routed.rpt)"
               "和[关键路径](critical_paths.rpt)。"]
@@ -191,8 +269,10 @@ def main():
     parser.add_argument("--linux", type=Path, required=True, help="Directory containing uart.log")
     parser.add_argument("--unit", type=Path, help="Output of script/unit.sh")
     parser.add_argument("--pipeline", type=Path, help="Output of script/pipeline.sh")
+    parser.add_argument("--loop-buffer", type=Path, help="Output of script/loop_buffer.sh (33 cases)")
     parser.add_argument("--profile", type=Path, help="Validated issue counter CSV from profile_perf.py")
     parser.add_argument("--output", type=Path, default=sim.ROOT / "reports")
+    sim.add_target_option(parser)
     args = parser.parse_args()
     perf = sim.BUILD / "sim-perf"
     cases = sim.BUILD / "sim-allbench"
@@ -245,14 +325,12 @@ def main():
     subprocess.run(["sha256sum", "--quiet", "--check", ext / "inputs.sha256"],
                    cwd=sim.ROOT, check=True)
 
-    sim.score(argparse.Namespace(mhz=None, timing=None), perf)
+    sim.score(argparse.Namespace(mhz=None, timing=None, original_target=args.original_target), perf)
     with (perf / "ipc.csv").open(newline="") as f:
         rows = list(csv.DictReader(f))
     ratio = statistics.geometric_mean(float(r["ratio"]) for r in rows)
-    speedup = ratio * mhz / 33.333
-    summary = dict(clock=clock, reference_mhz=33.333, ipc_ratio=ratio,
-                   ipc=statistics.geometric_mean(float(r["ipc"]) for r in rows),
-                   speedup=speedup, required_mhz=8 * 33.333 / ratio, target_met=speedup >= 8,
+    ipc = statistics.geometric_mean(float(r["ipc"]) for r in rows)
+    summary = dict(clock=clock, **sim.metrics(ipc, ratio, mhz),
                    func=58, xsim_func=58, extfunc=81, perf=len(rows), allbench=len(combined),
                    bitstream_sha256=sha(bit), rtl_sha256=rtl_hashes(),
                    chip=read(args.impl / "chiplab.commit").strip())
@@ -288,18 +366,11 @@ def main():
         check("Unit tests passed (12)." in read(args.unit), "Incomplete unit tests")
         shutil.copyfile(args.unit, out / "unit.txt")
     if args.pipeline:
-        trials = read(args.pipeline)
-        seeds = re.findall(r"^seed (\d+)$", trials, re.M)
-        counts = re.findall(r"^pipeline PASS cycles=\d+ retired=(\d+) ", trials, re.M)
-        check(0 < len(seeds) == len(counts), "Incomplete pipeline tests")
-        keys = ("dual_load", "line_dual", "page_dual", "annul_ale", "late_cmp", "late_store", "recovered", "paired_off", "mulh")
-        events = [dict(re.findall(r"(\w+)=(\d+)", line))
-                  for line in trials.splitlines() if line.startswith("coverage ")]
-        check(len(events) == len(seeds) and all(int(event.get(k, 0)) > 0
-              for event in events for k in keys), "Incomplete dependency or replay coverage")
-        summary["coverage"] = {k: sum(int(event[k]) for event in events) for k in keys}
-        summary.update(pipeline_seeds=list(map(int, seeds)), pipeline_retired=sum(map(int, counts)))
+        summary.update(pipeline_results(read(args.pipeline)))
         shutil.copyfile(args.pipeline, out / "pipeline.txt")
+    if args.loop_buffer:
+        summary.update(loop_results(read(args.loop_buffer)))
+        shutil.copyfile(args.loop_buffer, out / "loop-buffer.txt")
     if args.profile:
         with args.profile.open(newline="") as f:
             samples = list(csv.DictReader(f))
@@ -307,7 +378,8 @@ def main():
             return sorted((r["bench"], r["cycles"], r["instructions"]) for r in items)
         check(windows(rows) == windows(samples), "Profile disagrees with timing windows")
         shutil.copyfile(args.profile, out / "profile.csv")
-    for path, arg in [("unit.txt", args.unit), ("pipeline.txt", args.pipeline), ("profile.csv", args.profile)]:
+    for path, arg in [("unit.txt", args.unit), ("pipeline.txt", args.pipeline),
+                      ("loop-buffer.txt", args.loop_buffer), ("profile.csv", args.profile)]:
         if not arg:
             (out / path).unlink(missing_ok=True)
     for p in [timing, perf / "ipc.csv", linux / "inputs.sha256", cases / "cases.json",
@@ -336,9 +408,8 @@ def main():
             if path.is_file():
                 archive.add(path, arcname=path.relative_to(sim.ROOT))
         archive.add(out, arcname="reports")
-    print(f"Verified logs, reports and bitstream for {mhz:.6f} MHz. Measured speedup {speedup:.8f}x")
-    if speedup < 8:
-        raise ValueError("Evidence saved. Speedup below 8x")
+    print(f"Verified logs, reports and bitstream for {mhz:.6f} MHz. Evidence saved in {out}")
+    sim.report_targets(summary, args.original_target)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,40 @@ TB = ROOT / "tb"
 SRC = ROOT / "src"
 CROSSBAR = BUILD / "vivado-crossbar/chip/soc_demo/nscscc-team/xilinx_ip/axi_crossbar_2x3/gen"
 BIN = "Vnscscc_tb"
+REFERENCE_MHZ = 33.333
+
+
+def add_target_option(parser):
+    parser.add_argument("--original-target", action="store_true",
+                        help="Accept measured speedup >=8x instead of the default >10x. Report both.")
+
+
+def metrics(ipc, ratio, mhz):
+    """Use unrounded values for both decisions, regardless of the selected gate."""
+    speedup = ratio * mhz / REFERENCE_MHZ
+    return dict(reference_mhz=REFERENCE_MHZ, ipc=ipc, ipc_ratio=ratio, speedup=speedup,
+                target_met=speedup > 10, required_mhz=10 * REFERENCE_MHZ / ratio,
+                original_target_met=speedup >= 8, original_required_mhz=8 * REFERENCE_MHZ / ratio)
+
+
+def print_means(ipc, ratio):
+    print(f"20 benches, geometric mean IPC {ipc:.9f}, geometric mean IPC ratio {ratio:.9f}")
+    print(f"Clock thresholds at this IPC ratio: >10x requires >{10 * REFERENCE_MHZ / ratio:.9f} MHz, "
+          f">=8x requires >={8 * REFERENCE_MHZ / ratio:.9f} MHz")
+
+
+def report_targets(summary, original_target=False, projected=False):
+    current = "PASS" if summary["target_met"] else "FAIL"
+    original = "PASS" if summary["original_target_met"] else "FAIL"
+    label = "Projected" if projected else "Measured"
+    print(f"{label} speedup {summary['speedup']:.9f}x, >10x {current}, >=8x {original}")
+    if projected:
+        print("Timing unverified. Projections do not qualify as a measured result.")
+        return
+    gate = ">=8x" if original_target else ">10x"
+    print(f"Selected acceptance threshold {gate}")
+    if not summary["original_target_met" if original_target else "target_met"]:
+        raise ValueError(f"Measured speedup does not meet {gate}")
 
 
 def reference():
@@ -269,18 +303,17 @@ def score(args, out):
         writer = csv.writer(stream)
         writer.writerow(["bench", "instructions", "cycles", "ipc", "ref_ipc", "ratio"])
         writer.writerows(rows)
+    ipc = statistics.geometric_mean(row[3] for row in rows)
     ratio = statistics.geometric_mean(row[-1] for row in rows)
-    print(f"20 benches, geometric mean IPC ratio {ratio:.8f}, 8x requires {8*33.333/ratio:.6f} MHz")
+    print_means(ipc, ratio)
     if args.mhz is not None:
         if not 0 < args.mhz < math.inf:
             raise ValueError("Invalid MHz")
-        print(f"Projected speedup at {args.mhz} MHz = {ratio*args.mhz/33.333:.8f}x (timing unverified)")
+        print(f"Assumed CPU clock {args.mhz} MHz")
+        report_targets(metrics(ipc, ratio, args.mhz), projected=True)
     if args.timing is not None:
         actual = implementation_clock(args.timing)
-        speedup = ratio * actual / 33.333
-        print(f"Measured speedup = {speedup:.8f}x")
-        if speedup < 8:
-            raise ValueError("Speedup below 8x")
+        report_targets(metrics(ipc, ratio, actual), args.original_target)
 
 
 def main():
@@ -298,6 +331,7 @@ def main():
             command.add_argument("--axi", action="store_true", help="log AXI handshakes")
             command.add_argument("--trace-start", type=int, default=0)
     report = commands.add_parser("score")
+    add_target_option(report)
     clock = report.add_mutually_exclusive_group()
     clock.add_argument("--mhz", type=float, help="projected clock speed in MHz")
     clock.add_argument("--timing", type=Path, help="timing.csv from script/vivado.sh impl")
