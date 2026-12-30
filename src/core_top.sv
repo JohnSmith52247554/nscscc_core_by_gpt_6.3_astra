@@ -797,6 +797,13 @@ module core_top (
                         win[0].add_op && !q0.md && !q0.mem &&
                         (!q1.store || l1.pair_b || !db1.wait_x);
     wire address_pair = can_add_address && !late0;
+    // Two additions A+B and (A+B)+C can issue even if A is late.
+    // Form B+C in X, then use the same late A for both sums in M.
+    // Both architectural destinations remain independently visible.
+    wire reassociate = win[0].addend && win[1].addend && l1.pair_a &&
+                       !l1.pair_b && da0.late && !db0.late && !db1.late;
+    logic xchain;
+    always_ff @(posedge clk) if (advance) xchain <= reassociate;
     wire needs_early = (q0.branch && q1.mem && !near_branch) ||
                        (!fuse_pair && !addmul && !store_pair && (l1.pair_a || l1.pair_b));
     // Lane 2 has its own M-stage ALU. It can consume either
@@ -854,7 +861,7 @@ module core_top (
                && (dual_pair || !((q0.mem || (q0.md && win[0].divide)) && q1.mem))
                && (q0.branch || win[0].sequential) && (fuse_pair || addmul || !((q0.mem || q0.md) && (l1.pair_a || l1.pair_b)))
                && !(xfused && q1.mem && (!q0.mem || q1.store)) && (!near_branch || (win[1].sequential && !q1.branch)) &&
-                  !(needs_early && (late0 || var0));
+                  !(needs_early && (late0 || var0) && !reassociate);
         // Arbitration of slot 1 runs independently of first-slot stalls.
         // Keep two consecutive reads together when a branch would
         // otherwise occupy one of the two memory ports.
@@ -964,7 +971,8 @@ module core_top (
         m_use1b <= x_use1b;
         ma0_sel <= late_sel(xl0.prev_a,xl0.load_a,xl0.pair_a,xl0.second_a);
         mb0_sel <= late_sel(xl0.prev_b,xl0.load_b,xl0.pair_b,xl0.second_b);
-        ma1_sel <= late_sel(xl1.prev_a,xl1.load_a,xl1.pair_a,xl1.second_a);
+        ma1_sel <= xchain ? late_sel(xl0.prev_a,xl0.load_a,1'b0,xl0.second_a) :
+                   late_sel(xl1.prev_a,xl1.load_a,xl1.pair_a,xl1.second_a);
         mb1_sel <= late_sel(xl1.prev_b,xl1.load_b,xl1.pair_b,xl1.second_b);
     end
     function automatic logic [31:0] late_mux(input logic [6:0] sel, input logic [31:0] fallback);
@@ -1090,7 +1098,7 @@ module core_top (
             ma <= a0;
             mb <= b0;
             ma1 <= a1;
-            mb1 <= b1;
+            mb1 <= xchain ? (b0 + b1) : b1;
             xl0 <= l0;
             xl1 <= l1;
             ml0 <= xl0;
