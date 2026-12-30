@@ -2,6 +2,25 @@
 
 采用 OpenLA500 实测参考 IPC，综合加速比为 **24.058982 倍**。20 项 IPC 的几何平均值为 **1.679791**，相对参考核为 **5.832422 倍**。[验收报告](reports/README.md) 列出每个程序的 IPC、相对参考核的提升倍数和两档验收结果。复核时可直接查看[逐项计数](reports/ipc.csv)、[计分数据](reports/score.json)、[布线后时序](reports/timing_summary.rpt)和 [Linux 串口记录](reports/uart.txt)。
 
+## Windows 上板
+
+下载 [Vivado 上板包](release/nscscc-board.zip)，按[上板说明](BOARD.md)完整解压。包内有两套 bit 流及探针、原始 allbench 镜像、Vivado Tcl 和实现报告。自研核为 137.5 MHz，OpenLA500 按计分约定为 33.333 MHz。两版均使用真实 DDR3 与统一的 100 MHz 系统计时器。实板加速比由两次实测的 SoC 耗时计算。
+
+连接一块匹配的竞赛板，在解压目录的 Vivado 命令提示符中运行 `vivado -mode batch -source measure_board.tcl -tclargs both`。单独烧录可用 `program_board.tcl`，参数为 `ours` 或 `openla500`。两种方式都会通过 JTAG 下载和校验 DDR3 测试程序。
+
+Linux 上复现两份实现时，依次运行下列命令。将 `ours_impl` 和 `openla500_impl` 设为两次实现分别打印的工作目录，目录内应有 `timing.csv`。如已有匹配的实现可直接打包。
+
+```bash
+python3 script/compare/deps.py
+bash script/vivado.sh impl 137.5
+python3 script/board_release.py build-openla500
+python3 script/board_release.py pack "$ours_impl" "$openla500_impl"
+```
+
+打包脚本核对两个核的源文件、原始约束、PLL 分频、布线和时序，在 `build/release/` 生成 `nscscc-board.zip` 和解压目录。仓库中归档的 ZIP 来自已通过验证的这两份实现。可用 `tclsh tb/test_program_board.tcl` 和 `tclsh tb/test_measure_board.tcl` 进行离线测试。
+
+在 Verilator 中，两颗核均通过同一份 allbench 的 20 种拨码选择。可查阅[自研核日志](reports/allbench.txt)和 [OpenLA500 日志](reports/board-openla500-allbench.zip)。这些功能检查在初始化后、第一次读拨码前复用快照，使用仿真 SRAM。实板循环次数及 DDR3 路径由上板程序和官方 SoC 决定。
+
 ## 快速复核
 
 在仓库根目录执行以下命令。复核已有记录只需要 Python 3 标准库。脚本会检查源文件摘要，从[性能日志](reports/perf.txt)中提取 20 项退休数和周期数，结合参考值重算分数，核对时钟、时序、布线状态及已归档的覆盖记录。归档包含 XSim 性能日志时，还会逐项比对两种仿真器打印的 CPU 和 SoC 计数。
