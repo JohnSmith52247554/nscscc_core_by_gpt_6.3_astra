@@ -144,12 +144,16 @@ module core_top (
     logic train_confirmed;
     logic [31:0] train_pkt, train_pc, train_inst, train_target;
     // Short recovery traces. Each entry replays the first four fetch
-    // pairs of a previous restart on a direct, cached 4 KiB page.
+    // groups of a previous restart on a direct, cached 4 KiB page.
     // As with BTB hits, the original predicted PCs go through the
     // normal branch checks and exceptions before any side effect.
     typedef struct packed {
-        logic pair_valid;
-        logic [31:0] pc, inst, pc1, inst1, next_pc;
+        // All three words have passed the same-page check. Only
+        // the first PC and final successor need a full page number.
+        logic [1:0] size;
+        logic [31:0] pc, inst;
+        logic [11:0] off1, off2;
+        logic [31:0] inst1, inst2, next_pc;
     } group_t;
     localparam integer REC_BITS = 6;
     localparam integer REC_ROWS = 1 << REC_BITS;
@@ -165,13 +169,15 @@ module core_top (
     group_t sample;
     // Record words after the packet selector. Capture consumes the
     // same handshake as the issue queue and never counts a stall twice.
-    assign sample = {ndec==2,fd[0].pc,fd[0].inst,fd[1].pc,fd[1].inst,
-                     ndec==2 ? fd[1].npc : fd[0].npc};
+    assign sample = {ndec,fd[0].pc,fd[0].inst,fd[1].pc[11:0],fd[2].pc[11:0],
+                     fd[1].inst,fd[2].inst,
+                     ndec==3 ? fd[2].npc : ndec==2 ? fd[1].npc : fd[0].npc};
     wire rec_hit = probe_rec && has_trace && cached[0].pc==rec_pc;
     wire next_group = rec_hit || stream_step!=0;
     wire [1:0] group_id = rec_hit ? 2'd1 : stream_step;
-    wire capture_good = push!=3 && !fd[0].fault[6] && fd[0].pc[31:12]==rec_pc[31:12] &&
-                        (push!=2 || (!fd[1].fault[6] && fd[1].pc[31:12]==rec_pc[31:12]));
+    wire capture_good = !fd[0].fault[6] && fd[0].pc[31:12]==rec_pc[31:12] &&
+                        (push<2 || (!fd[1].fault[6] && fd[1].pc[31:12]==rec_pc[31:12])) &&
+                        (push<3 || (!fd[2].fault[6] && fd[2].pc[31:12]==rec_pc[31:12]));
     // With infrequent corrections the normal predictor is well trained.
     // Reuse a saved path only during a burst of redirects.
     logic boundary;  // change in translation or instruction visibility
@@ -184,9 +190,15 @@ module core_top (
     logic [7:0] replay_age;
     always_ff @(posedge clk)
         replay_age <= !resetn || redirect ? 0 : {replay_age[6:0],rec_hit};
-    function automatic raw_t rec_word(input group_t g, input logic lane);
-        if (!lane) rec_word = {g.pc,g.inst,g.pair_valid ? g.pc1 : g.next_pc,g.pc,7'b0};
-        else rec_word = {g.pc1,g.inst1,g.next_pc,g.pc1,7'b0};
+    function automatic raw_t rec_word(input group_t g, input integer lane);
+        logic [31:0] pc1,pc2;
+        pc1 = {g.pc[31:12],g.off1};
+        pc2 = {g.pc[31:12],g.off2};
+        case (lane)
+            0: rec_word = {g.pc,g.inst,g.size>1 ? pc1 : g.next_pc,g.pc,7'b0};
+            1: rec_word = {pc1,g.inst1,g.size>2 ? pc2 : g.next_pc,pc1,7'b0};
+            default: rec_word = {pc2,g.inst2,g.next_pc,pc2,7'b0};
+        endcase
     endfunction
     always_ff @(posedge clk) begin
         if (!resetn || boundary) rec_valid <= 0;
@@ -214,7 +226,7 @@ module core_top (
         end
     end
     // Keep each bank as a one-dimensional packed-word RAM. The
-    // asynchronous port also feeds the first pair directly into decode.
+    // asynchronous port also feeds the first group directly into decode.
     for (genvar g=0;g<4;g++) begin : rec_bank
         (* ram_style="distributed" *) logic [$bits(group_t)-1:0] entries [0:REC_ROWS-1];
         assign fetched_group[g] = entries[read_index];
@@ -370,15 +382,16 @@ module core_top (
 `endif
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = !(|reserved) && (probe_rec || qcount+{2'b0,ndec} <= 8);
-    assign pop = starting || repeating || stream_step!=0 || !accept || !fv0 ? 0 : fv2 && !capture && !probe_rec ? 3 : fv1 ? 2 : 1;
+    assign pop = starting || repeating || stream_step!=0 || !accept || !fv0 ? 0 : fv2 ? 3 : fv1 ? 2 : 1;
     assign push = enter_stream ? (match0 ? 0 : match1 ? 1 : 2) : accept && (!probe_rec || rec_hit) ? ndec : 0;
     always_ff @(posedge clk) begin
         if (redirect) begin
             fd[0] <= rec_word(fetched_group[0],0);
             fd[1] <= rec_word(fetched_group[0],1);
+            fd[2] <= rec_word(fetched_group[0],2);
         end else if (accept && !repeating) begin
             fd[0] <= next_group ? rec_word(cached[group_id],0) : raw[0];
-            fd[2] <= raw[2];
+            fd[2] <= next_group ? rec_word(cached[group_id],2) : raw[2];
             fd[1] <= next_group ? rec_word(cached[group_id],1) : raw[1];
         end
         if (starting && drained && !redirect) begin
@@ -386,10 +399,10 @@ module core_top (
             fd[1] <= replay_op(stream.memop);
         end
         if (!resetn) ndec <= 0;
-        else if (redirect) ndec <= boundary ? 0 : fetched_group[0].pair_valid ? 2 : 1;
+        else if (redirect) ndec <= boundary ? 0 : fetched_group[0].size;
         else if (enter_stream) ndec <= 0;
         else if (starting && drained || repeating) ndec <= 2;
-        else if (accept) ndec <= next_group ? (cached[group_id].pair_valid ? 2 : 1) : pop;
+        else if (accept) ndec <= next_group ? cached[group_id].size : pop;
         // Only an accepted ticket can expose a payload. Prepare all
         // free positions in parallel, without waiting for a replay hit
         // or a trace entry match to propagate to the wide RAM.
