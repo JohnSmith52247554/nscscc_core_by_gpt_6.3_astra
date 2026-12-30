@@ -60,6 +60,11 @@ def verify_timing(summary):
           "Routing failed")
     mhz = 1000 / float(timing["cpu_period_ns"])
     check(math.isclose(mhz, float(timing["cpu_mhz"])), "CPU frequency mismatch")
+    if "pll" in summary or "pll_mhz" in summary:
+        primary = re.search(r"^clk\s+([.0-9]+)\s", clocks, re.M)
+        check(primary and float(primary[1]) == summary["pll"]["CLKIN1_PERIOD"], "Bad PLL input")
+        mhz = sim.pll_clock(summary["pll"], timing)
+        check(math.isclose(mhz, summary["pll_mhz"]), "PLL frequency mismatch")
     print(f"CPU {mhz:.6f} MHz, WNS {values[0]} ns, WHS {values[4]} ns")
     return mhz
 

@@ -64,6 +64,7 @@ def timing_trials(files):
               f"Inconsistent timing summary for {path}")
         row.update(tns_ns=fields[1], setup_failures=int(fields[2]),
                    ths_ns=fields[5], hold_failures=int(fields[6]))
+        row["pll_mhz"] = sim.pll_clock(sim.pll_parameters(work), row)
         check(float(row["sys_period_ns"]) == 10 and
               read(run / "create_project.tcl") ==
               read(sim.CHIP / "fpga/nscscc-team/run_vivado/create_project.tcl"),
@@ -202,7 +203,7 @@ def write_summary(out, summary, rows):
         "| 扩展指令测试 | 81/81 |",
         "| 单独编译的性能测试 | 20/20 |", "| 合并镜像拨码测试 | 20/20 |",
         "| Linux | 已执行用户态 shell 命令 |",
-        f"| CPU 时钟 | {float(c['cpu_mhz']):.6f} MHz |",
+        f"| CPU 时钟 | {summary['pll_mhz']:.9f} MHz |",
         f"| 系统时钟 | {1000 / float(c['sys_period_ns']):.3f} MHz |",
         f"| 全 SoC WNS | {float(c['wns_ns']):+.3f} ns |",
         f"| 全 SoC WHS | {float(c['whs_ns']):+.3f} ns |",
@@ -216,6 +217,14 @@ def write_summary(out, summary, rows):
               "合并镜像只检查功能，未计入几何平均。",
               "", "完整精度见 [ipc.csv](ipc.csv) 和 [score.json](score.json)。",
               "时序见 [timing_summary.rpt](timing_summary.rpt)，串口输出见 [uart.txt](uart.txt)。"]
+    p = summary["pll"]
+    lines += ["", "## 时钟与分频", "",
+              f"PLL 输入频率为 {1000 / p['CLKIN1_PERIOD']:g} MHz，"
+              f"输入分频为 {p['DIVCLK_DIVIDE']}，反馈倍频为 {p['CLKFBOUT_MULT']}，"
+              f"CPU 和系统时钟的输出分频分别为 {p['CLKOUT0_DIVIDE']} 和 {p['CLKOUT1_DIVIDE']}。"
+              "计分采用 PLL 分频比。"
+              f"Vivado 在[时钟报告](clocks.rpt)中将 CPU 周期显示为 {c['cpu_period_ns']} ns，"
+              f"直接取该值的倒数会得到 {float(c['cpu_mhz']):.6f} MHz。"]
     if "xsim_perf" in summary:
         lines += ["", "## XSim 性能交叉验证", "",
                   f"官方测试台通过 {summary['xsim_perf']} 项。"
@@ -230,7 +239,7 @@ def write_summary(out, summary, rows):
                   "|---:|---:|---:|---:|---:|---|"]
         for r in summary["timing_trials"]:
             status = "通过" if r["passed"] else "未通过"
-            lines.append(f"| {float(r['cpu_mhz']):.6f} | {float(r['wns_ns']):+.3f} | "
+            lines.append(f"| {r['pll_mhz']:.6f} | {float(r['wns_ns']):+.3f} | "
                          f"{float(r['whs_ns']):+.3f} | {r['setup_failures']} | {r['hold_failures']} | {status} |")
     if "coverage" in summary:
         fields = summary["coverage"]
@@ -331,6 +340,7 @@ def main():
     ratio = statistics.geometric_mean(float(r["ratio"]) for r in rows)
     ipc = statistics.geometric_mean(float(r["ipc"]) for r in rows)
     summary = dict(clock=clock, **sim.metrics(ipc, ratio, mhz),
+                   pll=sim.pll_parameters(args.impl), pll_mhz=mhz,
                    func=58, xsim_func=58, extfunc=81, perf=len(rows), allbench=len(combined),
                    bitstream_sha256=sha(bit), rtl_sha256=rtl_hashes(),
                    chip=read(args.impl / "chiplab.commit").strip())

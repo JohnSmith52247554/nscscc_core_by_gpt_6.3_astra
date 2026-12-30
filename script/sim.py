@@ -253,6 +253,34 @@ def binary_id(out):
     return meta["binary"]
 
 
+def pll_parameters(work):
+    """Read the parameters used by the generated PLLE2_ADV primitive."""
+    wrapper = work / SOC.relative_to(CHIP) / "xilinx_ip/clk_pll/gen/clk_pll_clk_wiz.v"
+    text = wrapper.read_text()
+    names = ("CLKIN1_PERIOD", "DIVCLK_DIVIDE", "CLKFBOUT_MULT", "CLKOUT0_DIVIDE", "CLKOUT1_DIVIDE")
+    result = {}
+    for name in names:
+        values = re.findall(rf"^\s*\.{name}\s*\(\s*([0-9.]+)\s*\)", text, re.M)
+        if len(values) != 1:
+            raise ValueError(f"Missing or ambiguous PLL parameter {name}")
+        result[name] = float(values[0]) if name == "CLKIN1_PERIOD" else int(values[0])
+    return result
+
+
+def pll_clock(params, timing):
+    """Keep the divider ratio exact until the last step. Reports round periods to ps."""
+    if params["CLKIN1_PERIOD"] != 10 or not all(
+            type(params[k]) is int and params[k] > 0
+            for k in ("DIVCLK_DIVIDE", "CLKFBOUT_MULT", "CLKOUT0_DIVIDE", "CLKOUT1_DIVIDE")):
+        raise ValueError("Invalid clock input or PLL dividers")
+    vco = 1000 / params["CLKIN1_PERIOD"] * params["CLKFBOUT_MULT"] / params["DIVCLK_DIVIDE"]
+    cpu = vco / params["CLKOUT0_DIVIDE"]
+    if (vco / params["CLKOUT1_DIVIDE"] != 100 or float(timing["sys_period_ns"]) != 10
+            or abs(1000 / cpu - float(timing["cpu_period_ns"])) > 0.00050001):
+        raise ValueError("PLL clock disagrees with routed clock periods")
+    return cpu
+
+
 def implementation_clock(path):
     with path.open(newline="") as stream:
         row, = csv.DictReader(stream)
@@ -282,8 +310,9 @@ def implementation_clock(path):
     fields = timing[1].split()
     if float(fields[0]) != wns or float(fields[4]) != whs:
         raise ValueError("Timing summary does not match timing.csv")
-    print(f"Implemented CPU {mhz:.6f} MHz, WNS {wns} ns, WHS {whs} ns")
-    return mhz
+    actual = pll_clock(pll_parameters(path.parent), row)
+    print(f"Implemented CPU {actual:.9f} MHz (PLL), WNS {wns} ns, WHS {whs} ns")
+    return actual
 
 
 def score(args, out):
