@@ -1,16 +1,16 @@
 {
   "clock": {
-    "requested_mhz": "130",
-    "cpu_period_ns": "7.692",
-    "cpu_mhz": "130.00520020800832",
+    "requested_mhz": "137.5",
+    "cpu_period_ns": "7.273",
+    "cpu_mhz": "137.49484394335212",
     "sys_period_ns": "10.000",
-    "wns_ns": "0.024",
-    "whs_ns": "0.053"
+    "wns_ns": "0.026",
+    "whs_ns": "0.051"
   },
   "reference_mhz": 33.333,
   "ipc_ratio": 1.6539692826695203,
   "ipc": 1.1385584303904053,
-  "speedup": 6.4508027399678065,
+  "speedup": 6.822435676589079,
   "required_mhz": 161.22669434924575,
   "target_met": false,
   "func": 58,
@@ -18,80 +18,70 @@
   "extfunc": 81,
   "perf": 20,
   "allbench": 20,
-  "bitstream_sha256": "0de55476ce045ecdc5757b1fb035cbd57fcdd5a7735c969aba33693da143af69",
+  "bitstream_sha256": "c4bf96904ed94a3ff21fc048a9cf7146e2e6c67687007e141a44fecc0fed53fc",
   "rtl_sha256": {
     "axi_master.sv": "4e16323f9359313ba28d65cd00d0ce6785c5db9aeb3ef0d1c382acd00dd40d0d",
-    "core_top.sv": "7e819f0f47d96a4fd6e7e04b4583e2ff1b479baef2ea3352380c0a22a5accefb",
+    "core_top.sv": "2f7c8d0537e03ae99b8084556572adf2ee0f2ecdf7c436d949e52fe78eb64ea7",
     "dcache.sv": "75ca3a8943db4aca6c26bcd55a7647880c604c32739d6b3cbdeaec6b80a8e8b0",
     "decoder.sv": "fae4845a022ff0ba952765985757ed3ab2a15fbb289923568a5a0c955a0d4445",
-    "frontend.sv": "9b5ce0ae5325c725ca557d0a7658fd068e359a812f9a016d6b3fa755809f35d1",
+    "frontend.sv": "13f359fae03e286074c6dc2e31676ce924a0cbac76f214aeb58590017b5cf298",
     "icache.sv": "015e96ea2ff871505ea7912223601a531a94a60ff97b78b6faf297cd5bff8e54",
     "muldiv.sv": "54b9d3e68cd6278cba2bbd960ccd3a6e64c7582918cd3ad7138a539da2fb6aa3",
-    "predictor.sv": "5215db94f27c7513b6ec190da45c68039d94a62e315c610412c27fb6913c9a7c",
-    "privileged.sv": "f400ca02205a24f45e78c7482dc24e53d0088c1973ef79e3f2cf3a7c30605e3b",
+    "predictor.sv": "33c52eaa7a2c9fabfdaa129035f72e930cba218368c1f9189ccd3b02ca05174b",
+    "privileged.sv": "8e3e80a7822e47f1404da7216d7f2f0cc999c32cb095fb596a1e5b67f841dbc2",
     "stream_read.sv": "0e83cd11d03507b404081c6ab5c700e3cf7a8228bb38f3d7ef4c202f7b040970"
   },
   "chip": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
   "timing_trials": [
     {
-      "requested_mhz": "120",
-      "cpu_period_ns": "8.333",
-      "cpu_mhz": "120.00480019200768",
-      "sys_period_ns": "10.000",
-      "wns_ns": "0.084",
-      "whs_ns": "0.050",
-      "passed": true,
-      "report_sha256": "c70ed0a701a08bbe0a7471bb52faffa1f7b216f5fd8103c1587b38f52b602eaa"
-    },
-    {
-      "requested_mhz": "125",
-      "cpu_period_ns": "8.000",
-      "cpu_mhz": "125.0",
-      "sys_period_ns": "10.000",
-      "wns_ns": "0.058",
-      "whs_ns": "0.052",
-      "passed": true,
-      "report_sha256": "e21478db4d1343fd1817a49374816de608dfd117eb13749d769e6dd6bd6d8de9"
-    },
-    {
-      "requested_mhz": "128.571",
-      "cpu_period_ns": "7.778",
-      "cpu_mhz": "128.5677552069941",
-      "sys_period_ns": "10.000",
-      "wns_ns": "0.144",
-      "whs_ns": "0.056",
-      "passed": true,
-      "report_sha256": "0754a617eaa86ec4aeede147a20b8e7c2734025dd8a1d35d78a60f203bcb1097"
-    },
-    {
-      "requested_mhz": "130",
-      "cpu_period_ns": "7.692",
-      "cpu_mhz": "130.00520020800832",
-      "sys_period_ns": "10.000",
-      "wns_ns": "0.024",
-      "whs_ns": "0.053",
-      "passed": true,
-      "report_sha256": "c7f7f7e74438816577de6a35710eeee3d1c6deb57f53826acbbbf84fd1e59806"
-    },
-    {
       "requested_mhz": "133.333",
       "cpu_period_ns": "7.500",
       "cpu_mhz": "133.33333333333334",
       "sys_period_ns": "10.000",
-      "wns_ns": "-0.036",
-      "whs_ns": "0.053",
-      "passed": false,
-      "report_sha256": "6468c3697b4d30ed071cfcc35b8fa7edddd8dafb279145e8993900530237cc52"
+      "wns_ns": "0.260",
+      "whs_ns": "0.054",
+      "passed": true,
+      "report_sha256": "42ceafc92d88d6d09a602228b8e9884aa09896fcec274158f0aabb78465e4c50"
     },
     {
       "requested_mhz": "137.5",
       "cpu_period_ns": "7.273",
       "cpu_mhz": "137.49484394335212",
       "sys_period_ns": "10.000",
-      "wns_ns": "-0.425",
-      "whs_ns": "0.055",
+      "wns_ns": "0.026",
+      "whs_ns": "0.051",
+      "passed": true,
+      "report_sha256": "6a4df0ca8116bb6b0260ea29a499055ea4d872a1a5be7927e953a78dfb5a64e9"
+    },
+    {
+      "requested_mhz": "140",
+      "cpu_period_ns": "7.143",
+      "cpu_mhz": "139.9972000559989",
+      "sys_period_ns": "10.000",
+      "wns_ns": "-0.241",
+      "whs_ns": "0.052",
       "passed": false,
-      "report_sha256": "b5300bdd29484b06605424609a57410a019d4dc344590b3809be0ab022860880"
+      "report_sha256": "0db5be069629e62e8dbe26e39fa9f1f310d6291d7986805109945465f1ca8c3a"
+    },
+    {
+      "requested_mhz": "142.857",
+      "cpu_period_ns": "7.000",
+      "cpu_mhz": "142.85714285714286",
+      "sys_period_ns": "10.000",
+      "wns_ns": "-0.053",
+      "whs_ns": "0.053",
+      "passed": false,
+      "report_sha256": "f010aa90409d2bdba0d1c3f6f71bab74463d60724beccb30bff7d7018d4e46b4"
+    },
+    {
+      "requested_mhz": "150",
+      "cpu_period_ns": "6.667",
+      "cpu_mhz": "149.99250037498126",
+      "sys_period_ns": "10.000",
+      "wns_ns": "-0.461",
+      "whs_ns": "0.048",
+      "passed": false,
+      "report_sha256": "a38f20061a2d2374c24ad0cea7035f912b69d926af67a7cb95bc1ece68adcd28"
     }
   ],
   "xsim_perf": 20,

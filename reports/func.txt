@@ -1,3 +1,4 @@
+WARNING: 0ns : none of the conditions were true for unique case from File:/home/hyh/dev/loongson/pure_ai/build/r26/build/vivado-func-133.333-WDDg1q/IP/myCPU/core_top.sv:152
 ==============================================================
 Test begin!
         [  22000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2313,4 +2314,4 @@ Test begin!
 ==============================================================
 Test end!
 ----PASS!!!
-$finish called at time : 22534964500 ps : File "/home/hyh/dev/loongson/pure_ai/build/r24/build/vivado-func-133.333-ve0shp/fpga/nscscc-team/testbench/mycpu_tb.sv" Line 241
+$finish called at time : 22534964500 ps : File "/home/hyh/dev/loongson/pure_ai/build/r26/build/vivado-func-133.333-WDDg1q/fpga/nscscc-team/testbench/mycpu_tb.sv" Line 241

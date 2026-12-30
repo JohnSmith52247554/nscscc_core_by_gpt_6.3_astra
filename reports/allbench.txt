@@ -5,7 +5,7 @@ bitcount: Total Count(SoC count) = 0x6535
 bitcount: Total Count(CPU count) = 0x5af9
 
 RESULT segments=1 instructions=30746 cycles=23552 total_cycles=85216358 total_retired=410741
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === bubble_sort ===
 bubble sort test begin.
@@ -14,7 +14,7 @@ bubble sort: Total Count(SoC count) = 0x1cf51
 bubble sort: Total Count(CPU count) = 0x1a293
 
 RESULT segments=1 instructions=93708 cycles=107826 total_cycles=85295883 total_retired=472940
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === coremark ===
 coremark test begin.
@@ -50,7 +50,7 @@ coremark: Total Count(SoC count) = 0x4ef6f
 coremark: Total Count(CPU count) = 0x47c33
 
 RESULT segments=1 instructions=285576 cycles=294036 total_cycles=85824458 total_retired=757650
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === crc32 ===
 crc32 test begin.
@@ -63,7 +63,7 @@ crc32: Total Count(SoC count) = 0x308fd
 crc32: Total Count(CPU count) = 0x2c15a
 
 RESULT segments=1 instructions=170915 cycles=180827 total_cycles=85386964 total_retired=555013
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === dhrystone ===
 dhrystone test begin.
@@ -139,7 +139,7 @@ dhrystone: Total Count(SoC count) = 0x2458
 dhrystone: Total Count(CPU count) = 0x20a9
 
 RESULT segments=1 instructions=3227 cycles=8458 total_cycles=85680215 total_retired=523532
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === quick_sort ===
 quick sort test begin.
@@ -148,7 +148,7 @@ quick sort: Total Count(SoC count) = 0x2d337
 quick sort: Total Count(CPU count) = 0x2903d
 
 RESULT segments=1 instructions=132615 cycles=168312 total_cycles=85356688 total_retired=511621
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === select_sort ===
 select sort test begin.
@@ -157,7 +157,7 @@ select sort: Total Count(SoC count) = 0x10fe9
 select sort: Total Count(CPU count) = 0xf543
 
 RESULT segments=1 instructions=75181 cycles=63281 total_cycles=85252196 total_retired=454348
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === sha ===
 sha test begin.
@@ -172,7 +172,7 @@ sha: Total Count(SoC count) = 0x2c564
 sha: Total Count(CPU count) = 0x28338
 
 RESULT segments=1 instructions=152630 cycles=165095 total_cycles=85424369 total_retired=564920
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === stream_copy ===
 stream copy test begin.
@@ -181,7 +181,7 @@ stream copy: Total Count(SoC count) = 0x4cef
 stream copy: Total Count(CPU count) = 0x42f1
 
 RESULT segments=1 instructions=7853 cycles=17905 total_cycles=85206051 total_retired=386941
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === stringsearch ===
 string search test begin.
@@ -247,7 +247,7 @@ string search: Total Count(SoC count) = 0x6a90
 string search: Total Count(CPU count) = 0x4ba9
 
 RESULT segments=57 instructions=15979 cycles=24772 total_cycles=85989162 total_retired=674390
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_A0 ===
 fireye A0 test begin.
@@ -257,7 +257,7 @@ fireye A0: Total Count(SoC count) = 0x670dd
 fireye A0: Total Count(CPU count) = 0x5d9f8
 
 RESULT segments=1 instructions=481407 cycles=383736 total_cycles=85578399 total_retired=862000
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_B2 ===
 fireye B2 test begin.
@@ -267,7 +267,7 @@ fireye B2: Total Count(SoC count) = 0xc1aa
 fireye B2: Total Count(CPU count) = 0xaf0f
 
 RESULT segments=1 instructions=37471 cycles=45071 total_cycles=85238541 total_retired=417631
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_C0 ===
 fireye C0 test begin.
@@ -277,7 +277,7 @@ fireye C0: Total Count(SoC count) = 0x2fc0d
 fireye C0: Total Count(CPU count) = 0x2b4eb
 
 RESULT segments=1 instructions=114361 cycles=177816 total_cycles=85370742 total_retired=494238
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_D1 ===
 fireye D1 test begin.
@@ -287,7 +287,7 @@ fireye D1: Total Count(SoC count) = 0x31f64
 fireye D1: Total Count(CPU count) = 0x2d45b
 
 RESULT segments=1 instructions=201238 cycles=186040 total_cycles=85380588 total_retired=581849
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_I2 ===
 fireye I2 test begin.
@@ -297,7 +297,7 @@ fireye I2: Total Count(SoC count) = 0x43a0f
 fireye I2: Total Count(CPU count) = 0x3d5fb
 
 RESULT segments=1 instructions=281432 cycles=251825 total_cycles=85446539 total_retired=661858
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === inner_product ===
 inner product test begin.
@@ -306,7 +306,7 @@ inner product: Total Count(SoC count) = 0x80e21
 inner product: Total Count(CPU count) = 0x75052
 
 RESULT segments=1 instructions=452588 cycles=479914 total_cycles=85670912 total_retired=832239
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === lookup_table ===
 lookup table test begin.
@@ -315,7 +315,7 @@ lookup table: Total Count(SoC count) = 0x27a28
 lookup table: Total Count(CPU count) = 0x23f81
 
 RESULT segments=1 instructions=129851 cycles=147586 total_cycles=85337441 total_retired=509351
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === loop_induction ===
 loop induction test begin.
@@ -324,7 +324,7 @@ loop induction: Total Count(SoC count) = 0x67a4c
 loop induction: Total Count(CPU count) = 0x5e28b
 
 RESULT segments=1 instructions=532612 cycles=385930 total_cycles=85579217 total_retired=912483
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === my_memcmp ===
 memcmp test begin.
@@ -333,7 +333,7 @@ memcmp: Total Count(SoC count) = 0x1db28
 memcmp: Total Count(CPU count) = 0x1ae49
 
 RESULT segments=1 instructions=125226 cycles=110582 total_cycles=85298007 total_retired=503496
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
 
 === minmax_sequence ===
 minmax sequence test begin.
@@ -342,4 +342,4 @@ minmax sequence: Total Count(SoC count) = 0x3f1c4
 minmax sequence: Total Count(CPU count) = 0x394f5
 
 RESULT segments=1 instructions=260049 cycles=235000 total_cycles=85426131 total_retired=640132
-- /home/hyh/dev/loongson/pure_ai/build/r24/tb/nscscc_tb.sv:155: Verilog $finish
+- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
