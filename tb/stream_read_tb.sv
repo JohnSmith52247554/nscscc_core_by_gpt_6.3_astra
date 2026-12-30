@@ -19,7 +19,7 @@ module stream_read_tb;
     integer start_at[0:3], first[0:3], words[0:3];
     integer rd=0,wr=0, n=0,wi=0,wl=0, this_cycle=0, peak=0, reqs=0;
     integer line_reads=0, hits=0;
-    logic whole_word=0;
+    logic whole_word=0, masked_line=0, cancel_write=0;
     logic [31:0] region=0;
     logic response=0, accepted, valid, last, nxt, held=0;
     logic [31:0] data, haddr;
@@ -46,6 +46,7 @@ module stream_read_tb;
             end else if (response && $urandom_range(2)!=0) begin
                 m_valid=1; m_last=1; response=0;
             end
+            if (cancel_write && m_next) invalidate=1;
             #1;
             if (held && (!m_req || m_addr!==haddr)) $fatal(1,"unstable proposal");
             haddr=m_addr; held=m_req && !m_accept;
@@ -74,6 +75,7 @@ module stream_read_tb;
             accepted=d_accept;
             valid=d_valid; last=d_last; data=d_data; nxt=d_next;
             @(posedge clk); #1;
+            if (cancel_write && nxt) begin invalidate=0; cancel_write=0; end
             this_cycle=this_cycle+1;
         end
     endtask
@@ -94,6 +96,7 @@ module stream_read_tb;
                 if (nxt) begin
                     if (!write_it) $fatal(1,"read consumed data");
                     sent=sent+1; d_wdata=$urandom;
+                    if (line && masked_line) d_strb=sent[0] ? 0 : 15;
                 end
                 if (valid) begin
                     if (!write_it && data!==mem[idx+seen])
@@ -132,10 +135,36 @@ module stream_read_tb;
         // A complete writeback must discard any prior replica.
         request(128,1,1);
         expect_line(128,1);
+        // Writeback also drops a line if only some beats have WSTRB.
+        for (int j=0; j<16; j++) request(128+j,0,0);
+        expect_line(128,0);
+        masked_line=1;
+        request(128,1,1);
+        masked_line=0;
+        expect_line(128,1);
+        // Interleaved copy from a source separated by one cache capacity.
+        // Reads must reach RAM and leave the partially written line intact.
+        for (int j=0; j<16; j++) begin
+            request(432+j,0,1);
+            request(16384+432+j,0,0);
+        end
+        expect_line(432,0);
+        expect_line(16384+432,1);
+        // But a colliding write still clears the earlier set.
+        request(16384+432,0,1);
+        expect_line(432,1);
         // Conflicting tags cannot combine disjoint partial writes.
         for (int j=0; j<16; j++) request((j[0] ? 16384 : 0)+208+j,0,1);
         expect_line(208,1);
         expect_line(16384+208,1);
+        // A maintenance command coinciding with the final write must
+        // suppress hits both during and after the metadata scrub.
+        for (int j=0; j<15; j++) request(288+j,0,1);
+        cancel_write=1;
+        request(288+15,0,1);
+        expect_line(288,1);
+        repeat(1100) tick();
+        expect_line(288,1);
         // The RAM aliases have independent tags, while MMIO is excluded.
         region=32'h1c00_0000;
         for (int j=0; j<16; j++) request(384+j,0,1);
@@ -144,6 +173,9 @@ module stream_read_tb;
         for (int j=0; j<16; j++) request(384+j,0,1);
         expect_line(384,1);
         region=32'h1c00_0000;
+        expect_line(384,1);
+        for (int j=0; j<16; j++) request(384+j,0,1);
+        expect_line(384,0);
         // Memory contents may change while data caches are invalidated.
         invalidate=1; tick(); invalidate=0;
         mem[384]=$urandom;
@@ -154,6 +186,8 @@ module stream_read_tb;
         expect_line(384,0);
         resetn=0; tick(); resetn=1;
         mem[384]=$urandom;
+        expect_line(384,1);
+        repeat(1100) tick();
         expect_line(384,1);
         whole_word=0;
         region=0;

@@ -11,6 +11,7 @@ module privileged_tb #(parameter bit SERIALIZED=0);
     wire iwait, dwait;
     wire icached, dcached, irq, user_mode, llbit;
 
+    wire idirect;
     privileged #(.SERIALIZED(SERIALIZED)) dut(.*);
     task automatic tick;
         #2 clk = 1;

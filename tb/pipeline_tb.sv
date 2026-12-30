@@ -62,6 +62,27 @@ module pipeline_tb;
                 19: rom[i]=32'h6000_1000 | (a<<5) | dest;
             endcase
         end
+        // Concentrate dependencies at all four instruction alignments.
+        // Branches see two loads, partial overwrites and negative operands.
+        // The skipped store would damage RAM on an incorrect cancellation.
+        for (int i=18; i<2048; i+=13) begin
+            delta=($urandom_range(14)<<2);
+            base=$urandom_range(16,9)<<5;
+            kind=$urandom_range(5);
+            rom[i+0] = 32'h2880_0001 | base | (delta<<10);
+            rom[i+1] = 32'h2880_0002 | base | ((delta+4)<<10);
+            rom[i+2] = (32'h5800_0822 + (kind<<26));
+            rom[i+3] = 32'h2980_0001 | base | (delta<<10);
+            rom[i+4] = 32'h2800_0003 | base | ((delta+1)<<10);
+            rom[i+5] = 32'h2940_0003 | base | ((delta+6)<<10);
+            rom[i+6] = 32'h2880_0004 | base | (delta<<10);
+            rom[i+7] = 32'h001c_0885; // mul.w r5, r4, r2
+            rom[i+8] = 32'h0280_0011 | base | (delta<<10);
+            rom[i+9] = 32'h2880_0226; // ld.w r6, r17, 0
+            rom[i+10]= 32'h5c00_08c4; // bne r6, r4, +8
+            rom[i+11]= 32'h2980_0005 | base | ((delta+4)<<10);
+            rom[i+12]= 32'h0010_10c7;
+        end
         for (int i=N-5; i<N-1; i++) rom[i]=32'h0340_0000;
         rom[N-1]=BARRIER;
         for (int i=N; i<N+16; i++) rom[i]=32'h5000_0000;
@@ -97,8 +118,15 @@ module pipeline_tb;
             else if (ins==32'h0400_0022) result=8;
             else if (ins[31:25]==7'h0a) result={ins[24:5],12'd0};
             else if (ins[31:26]>=6'h16) begin
-                jump=ins[31:26]==6'h16 ? x==z : ins[31:26]==6'h17 ? x!=z :
-                     $signed(x)<$signed(z);
+                case (ins[31:26])
+                    6'h16: jump=x==z;
+                    6'h17: jump=x!=z;
+                    6'h18: jump=$signed(x)<$signed(z);
+                    6'h19: jump=$signed(x)>=$signed(z);
+                    6'h1a: jump=x<z;
+                    6'h1b: jump=x>=z;
+                    default: $fatal(1,"unmodeled branch %h",ins);
+                endcase
                 rd=0;
             end else case(ins[31:22])
                 10'h00a: result=x+imm;

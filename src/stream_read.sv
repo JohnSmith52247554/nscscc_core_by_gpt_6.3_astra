@@ -48,13 +48,12 @@ module stream_read #(
     (* ram_style="distributed" *) logic [31:0] words [0:63];
     logic [3:0] word_no, reply_word;
     logic [1:0] active;
-    logic [1:0] order [0:3];
-    logic [1:0] count,head,tail;
-    wire [1:0] owner = order[head];
+    // A fixed head avoids an indexed queue lookup on the return path.
+    logic [1:0] count, owner, second, third;
 
-    wire [3:0] hits, prefetched, conflicts;
+    logic [3:0] hits;
+    wire [3:0] prefetched, conflicts;
     for (genvar i=0;i<4;i++) begin : lookup
-        assign hits[i] = present[i] && bases[i] == line;
         assign prefetched[i] = present[i] && bases[i] == following;
         assign conflicts[i] = present[i] && bases[i] == d_addr[31:6];
     end
@@ -91,8 +90,11 @@ module stream_read #(
     logic [9:0] clear_index;
     wire tag_matches = saved_meta[31:16] == saved_address[31:16];
     wire mirror_hit = observing && tag_matches && &saved_meta[15:0];
+    // Writes always replace. Preserve already collected words if a
+    // source read aliases the destination of a memory copy in this set.
+    wire read_space = tag_matches || !(|saved_meta[15:0]);
     wire capture = state == BYPASS && observing &&
-                   (observed_write ? m_next : m_valid);
+                   (observed_write ? m_next : (m_valid && read_space));
     wire whole = observed_full && (!observed_write || (&d_strb));
     wire [15:0] word_en = 16'h1 << saved_address[5:2];
     wire [15:0] new_mask = (tag_matches ? saved_meta[15:0] : 16'b0) | word_en;
@@ -112,11 +114,16 @@ module stream_read #(
             observed_write <= d_write;
             observed_full <= d_size == 2 && d_addr[1:0] == 0;
         end
-        if (clearing) metadata[clear_index] <= 0;
-        else if (d_accept && d_write && d_line) metadata[d_addr[15:6]] <= 0;
-        else if (capture && (whole || observed_write))
-            metadata[saved_address[15:6]] <= whole ?
-                {saved_address[31:16],new_mask} : 32'b0;
+    end
+    // Invalidate same-index non-RAM writes conservatively as well.
+    wire drop_line = d_accept && d_write && (d_line || !system_ram(d_addr));
+    wire meta_we = clearing || drop_line || (capture && (whole || observed_write));
+    wire [9:0] write_set = clearing ? clear_index : drop_line ?
+                           d_addr[15:6] : saved_address[15:6];
+    wire [31:0] write_meta = clearing || drop_line || !whole ? 32'b0 :
+                            {saved_address[31:16],new_mask};
+    always_ff @(posedge clk) begin
+        if (meta_we) metadata[write_set] <= write_meta;
         if (d_accept) saved_meta <= metadata[d_addr[15:6]];
     end
     always_ff @(posedge clk) begin
@@ -134,6 +141,13 @@ module stream_read #(
     wire issue_extra = try_ahead && !(|prefetched);
     wire reserve = (issue_demand || issue_extra) && !invalidate &&
                    !launch && count < 3 && |free_lanes;
+    // Hits are stable throughout the burst, avoiding a late tag compare
+    // from each line buffer through the data cache BRAM write enables.
+    always_ff @(posedge clk) begin
+        if (!resetn || invalidate) hits <= 0;
+        else if (d_accept) hits <= conflicts;
+        else if (reserve && issue_demand) hits <= 4'd1 << alloc;
+    end
     wire push = launch && m_accept;
     wire received = m_valid && state != BYPASS && count != 0;
     wire pop = received && m_last;
@@ -155,14 +169,14 @@ module stream_read #(
                   hits[owner] && !invalidate;
     assign d_valid = state == REPLAY || state == MIRROR || direct ||
                      ((state == STREAM || state == BYPASS) && m_valid);
-    assign d_last = d_valid && ((state == REPLAY || state == MIRROR) ? &reply_word : m_last);
+    // A direct response is beat zero of a sixteen-beat line.
+    assign d_last = (state == REPLAY || state == MIRROR) ? &reply_word :
+                    ((state == STREAM || state == BYPASS) && m_valid && m_last);
     assign d_data = state == MIRROR ? mirror_data : state == REPLAY ? words[{active,reply_word}] : m_data;
     always_ff @(posedge clk) begin
         if (received) words[{owner,word_no}] <= m_data;
         if (!resetn) begin
             state <= IDLE;
-            head <= 0;
-            tail <= 0;
             count <= 0;
             launch <= 0;
             present <= 0;
@@ -179,16 +193,20 @@ module stream_read #(
                 present[alloc] <= 1;
                 filling[alloc] <= 1;
             end
-            if (push) begin
-                launch <= 0;
-                order[tail] <= allocated;
-                tail <= tail + 1'b1;
-            end
             if (received) word_no <= word_no + 1'b1;
             if (pop) begin
-                head <= head + 1'b1;
+                owner <= second;
+                second <= third;
                 word_no <= 0;
                 filling[owner] <= 0;
+            end
+            if (push) begin
+                launch <= 0;
+                case (count - {1'b0,pop})
+                    0: owner <= allocated;
+                    1: second <= allocated;
+                    default: third <= allocated;
+                endcase
             end
             count <= count + {1'b0,push} - {1'b0,pop};
             if (try_ahead && (|prefetched || reserve)) begin

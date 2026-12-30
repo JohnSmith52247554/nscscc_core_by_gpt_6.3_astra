@@ -44,13 +44,65 @@ module predictor(
         end
     end
 
+    // Each conditional branch owns a seven-bit local outcome history.
+    // Resolve its next pattern in the training pipeline, leaving only
+    // the per-PC direction lookup on the fetch path.
+    logic pattern_update, actual;
+    logic [31:0] pattern_pc;
+    always_ff @(posedge clk) begin
+        pattern_update <= resetn && update && branch_inst[31:26]>=6'h16;
+        pattern_pc <= branch_pc;
+        actual <= taken;
+    end
+    wire [SET_BITS-1:0] local_pc = pattern_pc[TAG_LSB-1:4];
+    wire [1:0] bucket = pattern_pc[5:4] ^ pattern_pc[8:7] ^ pattern_pc[11:10];
     logic [3:0] candidate, is_return;
     logic [31:0] dest [0:3];
     for (genvar s = 0; s < 4; s++) begin : bank
         logic [SETS-1:0] valid;
         logic [HIGH:TAG_LSB] tags [0:SETS-1];
         logic [1:0] history [0:SETS-1];
-        logic [32:0] destinations [0:SETS-1];
+        logic [33:0] destinations [0:SETS-1];
+        logic [6:0] outcomes [0:SETS-1];
+        (* ram_style="distributed" *) logic [1:0] patterns [0:511];
+        logic [1:0] direction [0:SETS-1];
+        initial begin
+            for (int n=0;n<SETS;n++) begin
+                outcomes[n]=0;
+                direction[n]=1;
+            end
+            for (int n=0;n<512;n++) patterns[n]=1;
+        end
+        wire [6:0] past = outcomes[local_pc];
+        wire [6:0] recent = {past[5:0],actual};
+        wire learn = pattern_update && pattern_pc[3:2]==s;
+        logic [8:0] prev_key, next_key, save_key;
+        logic [SET_BITS-1:0] index1,index2;
+        logic valid1,valid2,taken1,taken2,same_pattern;
+        logic [1:0] prior, likely;
+        wire [1:0] adjusted = taken2 ? (&prior ? prior : prior+1'b1) :
+                                       (|prior ? prior-1'b1 : prior);
+        always_ff @(posedge clk) begin
+            if (learn) outcomes[local_pc] <= recent;
+            prev_key <= {bucket,past};
+            next_key <= {bucket,recent};
+            valid1 <= resetn && learn;
+            taken1 <= actual;
+            index1 <= local_pc;
+
+            prior <= patterns[prev_key];
+            likely <= patterns[next_key];
+            same_pattern <= prev_key==next_key;
+            save_key <= prev_key;
+            valid2 <= resetn && valid1;
+            taken2 <= taken1;
+            index2 <= index1;
+
+            if (valid2) begin
+                patterns[save_key] <= adjusted;
+                direction[index2] <= same_pattern ? adjusted : likely;
+            end
+        end
         wire [1:0] h = history[train];
         wire same = valid[train] && tags[train] == tag;
         wire [1:0] next = !same ? {taken, !taken} :
@@ -58,17 +110,19 @@ module predictor(
                                   (|h ? h - 1'b1 : 2'd0);
         wire train_bank = update && branch_pc[3:2] == s;
         always_ff @(posedge clk) begin
-
             if (!resetn) valid <= 0;
             else if (train_bank) valid[train] <= 1;
             if (train_bank) begin
                 tags[train] <= tag;
                 history[train] <= next;
-                destinations[train] <= {ret_op, branch_target};
+                destinations[train] <= {branch_inst[31:26]>=6'h16,ret_op,branch_target};
             end
         end
-        assign {is_return[s],dest[s]} = destinations[lookup];
-        assign candidate[s] = valid[lookup] && history[lookup][1] &&
+        wire conditional;
+        assign {conditional,is_return[s],dest[s]} = destinations[lookup];
+        wire [1:0] advice = direction[lookup];
+        wire positive = !conditional || (&advice) || (|advice && history[lookup][1]);
+        assign candidate[s] = valid[lookup] && positive &&
                               tags[lookup] == fetch_pc[HIGH:TAG_LSB];
     end
 

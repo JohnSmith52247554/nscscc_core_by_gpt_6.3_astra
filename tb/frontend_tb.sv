@@ -1,13 +1,14 @@
 // Fetch, translation stall, I-cache refill and issue-FIFO boundary checks.
 module frontend_tb;
     localparam logic [31:0] START = 32'h1c00_0000;
-    bit clk,resetn,redirect,fence_i,iwait,update,taken;
+    bit clk,resetn,redirect,fence_i,iwait,update,taken,d_busy,m_accept,m_line;
     logic [31:0] redirect_pc, packet_pc, branch_pc, branch_inst, branch_target;
     logic [1:0] pop;
     logic [2:0] icmd;
     logic [31:0] iop_addr;
     wire [31:0] iva,ipa;
     wire [6:0] ifault;
+    wire idirect = 1;
     wire icached, i_busy;
     wire valid0,valid1;
     wire [31:0] pc0,pc1,inst0,inst1,pkt0,pkt1,next0,next1;

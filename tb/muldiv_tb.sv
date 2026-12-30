@@ -34,7 +34,7 @@ module muldiv_tb;
                 @(negedge clk);
                 cycles = cycles + 1;
             end
-            if (cycles != (fn[2] ? 33 : 3) || result !== expected)
+            if ((fn[2] ? !(cycles==2 || cycles==11 || cycles==18) : cycles!=3) || result !== expected)
                 $fatal(1, "op=%d a=%x b=%x expected=%x actual=%x cycles=%d",
                        fn,x,y,expected,result,cycles);
             @(negedge clk);

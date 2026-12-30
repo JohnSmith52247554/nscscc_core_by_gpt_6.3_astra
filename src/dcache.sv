@@ -6,6 +6,8 @@ module dcache (
     input  logic cached, wr,
     input  logic [1:0] size,
     input  logic [31:0] wdata,
+    input  logic recent_store,
+    input  logic [31:0] recent_data,
     input  logic [3:0] strb,
     input  logic [2:0] cmd,
     output logic busy,
@@ -29,9 +31,14 @@ module dcache (
     state_t state;
 
     logic pending, q_cached, q_wr;
-    logic [31:0] q_addr, q_data, saved;
+    logic [31:0] q_addr, q_saved, saved;
+    logic q_recent;
     logic [3:0] q_strb;
     logic [1:0] q_size;
+    // The previous load reaches W in the store's tag-check cycle.
+    wire [31:0] q_data = !q_recent ? q_saved :
+                         q_size==0 ? {4{recent_data[7:0]}} :
+                         q_size==1 ? {2{recent_data[15:0]}} : recent_data;
     logic [2:0] q_cmd;
     wire [7:0] q_set = q_addr[13:6];
     wire [17:0] q_tag = q_addr[31:14];
@@ -43,11 +50,14 @@ module dcache (
     // During maintenance q_set walks the data RAM. Keep the set index
     // registered for the distributed tag, presence, dirty and PLRU arrays.
     wire [7:0] meta_set = q_set;
-    wire [7:0] read_set = (state == SCAN_ADDR) ? scan[9:2] : addr[13:6];
+    // Keep the index mux off the address-to-tag path. Only maintenance
+    // needs tags for a second index; use the write port's readback.
+    wire [7:0] read_set = addr[13:6];
 
     logic [18:0] tag_q [0:3];
     logic [31:0] data_q [0:3];
-    logic [3:0] valid, dirty, hit;
+    logic [3:0] valid, dirty;
+    (* keep="true" *) logic [3:0] hit;
     wire matched = |hit;
     wire [1:0] hit_way = {hit[2] | hit[3], hit[1] | hit[3]};
     wire lookup = state == LOOKUP && pending;
@@ -124,7 +134,7 @@ module dcache (
         end
         assign hit[way] = lower_hit && upper_hit;
         always_ff @(posedge clk) begin
-            tag_q[way] <= tags[read_set];
+            tag_q[way] <= state == SCAN_ADDR ? tags[meta_set] : tags[read_set];
             if (state == CLEAR || (invalidate && inv_way == way))
                 tags[meta_set] <= '0;
             else if (install && victim == way)
@@ -156,15 +166,17 @@ module dcache (
         same_store <= lookup && q_wr && addr[31:2] == q_addr[31:2];
         fwd_data <= q_data;
     end
-    wire [31:0] hit_data = ({32{hit[0]}} & data_q[0]) | ({32{hit[1]}} & data_q[1]) |
-                           ({32{hit[2]}} & data_q[2]) | ({32{hit[3]}} & data_q[3]);
+    // The first three ways fit a single LUT6 per bit. Select the fourth
+    // alongside a precomputed byte bypass in the final LUT.
+    (* keep="true" *) wire [31:0] first_three = ({32{hit[0]}} & data_q[0]) |
+                         ({32{hit[1]}} & data_q[1]) | ({32{hit[2]}} & data_q[2]);
+    (* keep="true" *) wire [31:0] alternate = state == FINISH ? saved : fwd_data;
+    wire [3:0] bypass = fwd | {4{state == FINISH}};
     logic direct;
     always_ff @(posedge clk) direct <= cached && cmd==NORMAL;
-    always_comb begin
-        busy = state == LOOKUP ? pending && (!direct || !usable) : state != FINISH;
-        for (int lane=0; lane<4; lane=lane+1)
-            rdata[lane*8+:8] = state == FINISH ? saved[lane*8+:8] :
-                               fwd[lane] ? fwd_data[lane*8+:8] : hit_data[lane*8+:8];
+    assign busy = state == LOOKUP ? pending && (!direct || !usable) : state != FINISH;
+    for (genvar b=0; b<32; b++) begin : result_bits
+        assign rdata[b] = bypass[b/8] ? alternate[b] : first_three[b] | (hit[3] && data_q[3][b]);
     end
 
     assign d_req = state == EVICT_REQ || state == BYPASS_REQ || state == FILL_REQ;
@@ -198,7 +210,8 @@ module dcache (
                 q_cached <= cached;
                 q_wr <= wr;
                 q_size <= size;
-                q_data <= wdata;
+                q_saved <= wdata;
+                q_recent <= recent_store;
                 q_strb <= strb;
                 q_cmd <= cmd;
             end

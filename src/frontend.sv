@@ -4,9 +4,9 @@ module frontend(
     input logic clk,resetn,
     output logic [31:0] iva,
     input logic [31:0] ipa,
-    input logic icached,
+    input logic icached, idirect,
     input logic [6:0] ifault,
-    input logic redirect, fence_i, iwait,
+    input logic redirect, fence_i, iwait, d_busy, m_accept, m_line,
     input logic [31:0] redirect_pc,
     input logic [2:0] icmd,
     input logic [31:0] iop_addr,
@@ -67,31 +67,55 @@ module frontend(
     wire [31:0] next_packet = words[nhead][32*next_first+:32];
     assign inst1 = last0 ? next_packet : same_packet;
     assign next0 = last0 ? fifo[head].npc : {pkt0[31:4],first+2'd1,pkt0[1:0]};
-    assign next1 = last1 ? fifo[idx1].npc : {pkt1[31:4],second+2'd1,pkt1[1:0]};
+    wire [31:0] same_npc = following == fifo[head].last ? fifo[head].npc :
+                           {pkt0[31:4],first+2'd2,pkt0[1:0]};
+    wire [31:0] first_npc = next_first == fifo[nhead].last ? fifo[nhead].npc :
+                            {fifo[nhead].start_pc[31:4],next_first+2'd1,fifo[nhead].start_pc[1:0]};
+    assign next1 = last0 ? first_npc : same_npc;
     wire [1:0] drop = {1'b0,(pop!=0 && last0)} + {1'b0,(pop==2 && last1)};
     wire [1:0] new_head = head + drop;
     // Maintenance waits for the complete burst. An ordinary fetch
     // proceeds as soon as the requested group is available.
-    wire stall, filling;
-    assign i_busy = stall || filling;
+    wire stall, filling, draining;
+    assign i_busy = draining || filling;
     wire push = pending && !stall;
     wire issue = resetn && maintenance==0 && !iwait && !fence_i && !stall && count<4 && !(count==3 && pending);
     wire predict_ok = predict && icached && !ifault[6];
     wire [1:0] end_slot = (!icached || ifault[6]) ? iva[3:2] :
                          predict_ok ? slot : 2'd3;
-    wire [31:0] predicted_pc = predict_ok ? target :
-                               (!icached || ifault[6]) ? iva+4 : {iva[31:4]+1'b1,4'b0};
-    icache l1i(.addr(maintenance!=0 ? maintenance_addr : ipa),.cmd(maintenance),
+    wire [31:0] linear_pc = {iva[31:4]+1'b1,4'b0};
+    wire [31:0] predicted_pc = (!icached || ifault[6]) ? iva+4 :
+                              (target | ({32{!predict}} & linear_pc));
+    // Stop proposing speculative traffic when a maintenance command
+    // starts to drain the instruction port.
+    // Stop background fills during a D-cache miss stream. A single
+    // isolated data access only pauses the walk while it is in progress.
+    logic [8:0] cooldown;
+    logic throttled, data_busy;
+    always_ff @(posedge clk) begin
+        data_busy <= d_busy;
+        if (!resetn) begin
+            cooldown <= 0;
+            throttled <= 0;
+        end else if (m_accept && m_line) begin
+            cooldown <= 9'h1ff;
+            throttled <= |cooldown;
+        end else if (|cooldown) cooldown <= cooldown - 1'b1;
+    end
+    wire background_ok = !data_busy && !(throttled && |cooldown);
+    icache l1i(.prefetch_ok(!fence_i && maintenance==0),.addr(maintenance!=0 ? maintenance_addr : ipa),.cmd(maintenance),
                .access((issue && !redirect && !ifault[6]) || maintenance!=0), .cached(icached),.busy(stall),.*);
     // Redirect discards pending. Speculative metadata and FIFO slots
     // can be overwritten without placing redirect on the data RAM enables.
     always_ff @(posedge clk) begin
-        if (issue) meta <= {iva,predicted_pc,end_slot,ifault};
+        // While a request is pending, iva already holds its selected
+        // successor. Let that register carry the prediction to the FIFO.
+        if (issue) meta <= {iva,32'd0,end_slot,ifault};
         // Pending already owns its FIFO slot. Speculative data writes
         // during misses avoid coupling the tag comparison to RAM enables.
         if (pending) begin
             words[tail] <= data;
-            fifo[tail] <= meta;
+            fifo[tail] <= {meta.start_pc,iva,meta.last,meta.fault};
         end
     end
     always_ff @(posedge clk) begin

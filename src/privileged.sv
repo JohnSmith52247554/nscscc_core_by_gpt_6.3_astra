@@ -10,7 +10,7 @@ module privileged #(parameter bit SERIALIZED = 0) (
     input logic ivalid, dvalid,
     output logic iwait, dwait,
     output logic [31:0] ipa, dpa,
-    output logic icached, dcached,
+    output logic icached, idirect, dcached,
     output logic [6:0] ifault, dfault,
     input logic [31:0] inst, rj, rd,
     output logic [31:0] csr_result,
@@ -107,6 +107,7 @@ module privileged #(parameter bit SERIALIZED = 0) (
         wire window1 = enable1 && dmw1[31:29] == va[31:29];
         wire misalign = FETCH && |va[1:0];
         wire use_tlb = paging && !window0 && !window1 && !misalign;
+        if (FETCH) assign idirect = !use_tlb;
         wire [2:0] segment = window0 ? dmw0[27:25] : window1 ? dmw1[27:25] : va[31:29];
         wire [1:0] direct_mat = window0 ? dmw0[5:4] : window1 ? dmw1[5:4] :
                                 FETCH ? crmd[6:5] : crmd[8:7];
@@ -161,32 +162,33 @@ module privileged #(parameter bit SERIALIZED = 0) (
         end
         always_ff @(posedge clk) begin
             if (!resetn || invalidate_lookup || !use_tlb) step <= EMPTY;
-            else if (step == EMPTY || !same) begin
-                if (valid) begin
-                    step <= CHOOSE;
-                end else step <= EMPTY;
-            end else if (step == CHOOSE) begin
-                index <= selected;
-                use_odd <= |(odd & hits);
-                big_page <= big_selected;
-                found_q <= |hits;
-                step <= CHECK;
-            end else if (step == CHECK) begin
-                result_ppn <= !found_q ? 0 :
-                              big_page ? {page[27:17], key[20:12]} : page[27:8];
-                result_cached <= found_q && page[5:4] == 2'b01;
-                if (!found_q)
-                    result_fault <= {1'b1, TLBR};
-                else if (!page[0])
-                    result_fault <= {1'b1, FETCH ? PIF : (write_key ? PIS : PIL)};
-                else if (crmd[1:0] > page[3:2])
-                    result_fault <= {1'b1, PPI};
-                else if (write_key && !page[1])
-                    result_fault <= {1'b1, PME};
-                else
-                    result_fault <= 0;
-                step <= READY;
-            end
+            else if (step == EMPTY || !same) step <= valid ? CHOOSE : EMPTY;
+            else if (step == CHOOSE) step <= CHECK;
+            else if (step == CHECK) step <= READY;
+        end
+
+        // Consumers wait for READY and a matching key. Invalidation or
+        // restart discards the in-flight data by changing only step.
+        always_ff @(posedge clk) if (step == CHOOSE) begin
+            index <= selected;
+            use_odd <= |(odd & hits);
+            big_page <= big_selected;
+            found_q <= |hits;
+        end
+        always_ff @(posedge clk) if (step == CHECK) begin
+            result_ppn <= !found_q ? 0 :
+                          big_page ? {page[27:17], key[20:12]} : page[27:8];
+            result_cached <= found_q && page[5:4] == 2'b01;
+            if (!found_q)
+                result_fault <= {1'b1, TLBR};
+            else if (!page[0])
+                result_fault <= {1'b1, FETCH ? PIF : (write_key ? PIS : PIL)};
+            else if (crmd[1:0] > page[3:2])
+                result_fault <= {1'b1, PPI};
+            else if (write_key && !page[1])
+                result_fault <= {1'b1, PME};
+            else
+                result_fault <= 0;
         end
     end
 

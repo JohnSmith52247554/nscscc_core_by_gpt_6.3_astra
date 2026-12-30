@@ -2,10 +2,10 @@
 // is ready. Hits to other ways continue while the remaining beats drain.
 module icache(
     input logic clk, resetn,
-    input logic access, cached,
+    input logic access, cached, idirect, prefetch_ok, background_ok,
     input logic [31:0] addr,
     input logic [2:0] cmd,
-    output logic busy, filling,
+    output logic busy, filling, draining,
     output logic [127:0] data,
     output logic i_req,i_line,
     output logic [31:0] i_addr,
@@ -22,6 +22,24 @@ module icache(
     wire [6:0] set_no = fill_addr[6:0];
     wire [6:0] read_set = addr[12:6];
     wire [3:0] hits;
+    logic prefetch;
+    logic [25:0] demand_next, next_probe, offer;
+    logic probe, nominate;
+    wire [3:0] present_next, used_next;
+    logic [25:0] cursor;
+    logic [6:0] left;
+    logic background;
+    logic direct, wide;
+    // M01 memory windows in the NSCSCC 2x3 crossbar. Speculation may
+    // only use ordinary RAM, never CONFREG, UART or an unmapped range.
+    wire ram = pa[31:24]==8'h1c || pa[31:28]==4'h0 ||
+               pa[30] || pa[31:29]==3'b100;
+    wire stream = active && line && ram && !(&pa[11:6]);
+    wire advance = background_ok && left!=0 && !stream && !busy && !filling && !i_req &&
+                   !nominate && !probe && prefetch_ok;
+    logic [1:0] next_victim;
+    wire [31:0] transfer = prefetch ? {offer,6'b0} : pa;
+    wire [1:0] chosen = prefetch ? next_victim : rr[pa[12:6]];
     wire [127:0] from_way [0:3];
     wire refill = filling && i_valid && fill_line;
     wire invalidating = access && cmd != 0;
@@ -37,8 +55,11 @@ module icache(
     wire ready_single = !line && filling && !fill_line && i_valid;
     wire respond = waiting && (ready_cached || ready_single);
     assign busy = waiting || miss;
-    assign i_addr = line ? {pa[31:6],6'b0} : pa;
-    assign i_line = line;
+    // Until the active lookup retires, assume it can miss. This keeps
+    // maintenance authorization independent of the live tag comparison.
+    assign draining = waiting || active || i_req;
+    assign i_addr = prefetch ? {offer,6'b0} : line ? {pa[31:6],6'b0} : pa;
+    assign i_line = prefetch || line;
     assign data = responding ? result :
                   from_way[0] | from_way[1] | from_way[2] | from_way[3];
 
@@ -53,11 +74,14 @@ module icache(
             if (refill && i_last && victim==w) tags[set_no] <= fill_addr[25:7];
             if (!resetn || (invalidating && cmd==4)) present <= 0;
             else if (refill && i_last && victim==w) present[set_no] <= 1;
-            else if (i_accept && line && rr[pa[12:6]]==w)
-                present[pa[12:6]] <= 0;
+            else if (i_accept && i_line && chosen==w)
+                present[transfer[12:6]] <= 0;
             else if (invalidating && (cmd==3 || addr[1:0]==w))
                 present[addr[12:6]] <= 0;
         end
+        assign used_next[w] = present[demand_next[6:0]];
+        assign present_next[w] = used_next[w] &&
+                                 tags[demand_next[6:0]] == demand_next[25:7];
         assign hits[w] = valid_bit && tag==pa[31:13];
         for (genvar b=0; b<4; b++) begin : banks
             (* ram_style="block" *) logic [31:0] mem [0:511];
@@ -71,15 +95,40 @@ module icache(
         end
     end
     initial for (int i=0; i<128; i++) rr[i]=0;
+    // Probe the physical next line independently of the active lookup.
+    always_ff @(posedge clk) begin
+        // Walk a cacheable 4 KiB page after a cold miss. DA and DMW
+        // mappings are contiguous, so a direct access can extend to
+        // an aligned 8 KiB region. Never evict a full set for the walk.
+        if (!resetn || invalidating || !prefetch_ok || (access && !cached)) left <= 0;
+        else if (miss && line && ram && left==0) begin
+            wide <= direct;
+            cursor <= direct ? {pa[31:13],pa[12:6]+7'd1} : {pa[31:12],pa[11:6]+6'd1};
+            left <= direct ? 7'd127 : 7'd63;
+        end else if (advance) begin
+            cursor[6:0] <= wide ? cursor[6:0]+7'd1 : {cursor[6],cursor[5:0]+6'd1};
+            left <= left - 1'b1;
+        end
+        probe <= resetn && prefetch_ok && (stream || advance);
+        background <= !stream;
+        demand_next <= stream ? {pa[31:12],pa[11:6]+6'd1} : cursor;
+        nominate <= prefetch_ok && probe && !(|present_next) &&
+                    !(background && &used_next);
+        next_probe <= demand_next;
+    end
+    wire can_offer = nominate && prefetch_ok && !filling && !i_req &&
+                     !(next_probe == fill_addr && |ready);
     always_ff @(posedge clk) begin
         if (!busy) begin
             pa <= addr;
             line <= cached;
+            direct <= idirect;
         end
         if (refill) groups[beat[3:2]][32*beat[1:0]+:32] <= i_data;
         if (respond) result <= ready_single ? {4{i_data}} : groups[pa[5:4]];
         if (!resetn) begin
             active <= 0;
+            prefetch <= 0;
             i_req <= 0;
             waiting <= 0;
             filling <= 0;
@@ -94,12 +143,22 @@ module icache(
                 i_req <= 0;
                 filling <= 1;
                 beat <= 0;
-                victim <= rr[pa[12:6]];
-                fill_addr <= pa[31:6];
-                fill_line <= line;
+                victim <= chosen;
+                fill_addr <= transfer[31:6];
+                fill_line <= i_line;
+                prefetch <= 0;
                 ready <= 0;
-            end else if (busy && !filling && !ready_cached)
-                i_req <= 1;
+            end else if (!i_req) begin
+                if (busy && !filling && !ready_cached) begin
+                    prefetch <= 0;
+                    i_req <= 1;
+                end else if (!busy && can_offer) begin
+                    offer <= next_probe;
+                    next_victim <= rr[next_probe[6:0]];
+                    prefetch <= 1;
+                    i_req <= 1;
+                end
+            end
             if (filling && i_valid) begin
                 beat <= beat + 1'b1;
                 if (fill_line && beat[1:0]==3) ready[beat[3:2]] <= 1;

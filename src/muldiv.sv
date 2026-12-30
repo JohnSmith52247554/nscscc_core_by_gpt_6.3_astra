@@ -34,15 +34,20 @@ module muldiv (
         else mul_stage <= mul_stage << 1;
     end
 
-    // Unsigned restoring division, followed by a single sign correction.
+    // Radix-4 restoring division with a parallel leading-zero test.
     // For a zero divisor, quotient=0xffffffff and remainder=dividend.
     logic [31:0] quotient, remainder, divisor;
     logic [5:0] steps;
     logic negate, take_rem;
     wire signed_a = !op[1] && a[31];
     wire signed_b = !op[1] && b[31];
-    wire [32:0] shifted = {remainder, quotient[31]};
-    wire [32:0] trial = shifted - {1'b0, divisor};
+    logic [33:0] triple;
+    wire [33:0] shifted = {remainder, quotient[31:30]};
+    wire [34:0] diff1 = {1'b0,shifted} - {3'b0,divisor};
+    wire [34:0] diff2 = {1'b0,shifted} - {2'b0,divisor,1'b0};
+    wire [34:0] diff3 = {1'b0,shifted} - {1'b0,triple};
+    wire [1:0] digit = {!diff2[34], !diff3[34] || (!diff1[34] && diff2[34])};
+    wire skip = steps>=9 && !(|remainder[31:16]) && {remainder[15:0],quotient[31:16]}<divisor;
     wire [31:0] magnitude = take_rem ? remainder : quotient;
     always_ff @(posedge clk) begin
         if (!resetn) begin
@@ -55,7 +60,7 @@ module muldiv (
             remainder <= 0;
             take_rem <= op[0];
             negate <= op[0] ? signed_a : ((signed_a ^ signed_b) && b != 0);
-            steps <= op[2] ? 6'd33 : 6'd0;
+            steps <= op[2] ? 6'd18 : 6'd0;
         end else if (mul_stage[2]) begin
             result <= mul_high ? upper[47:16] : {upper[15:0], outer_terms[15:0]};
             done <= 1'b1;
@@ -65,8 +70,23 @@ module muldiv (
                 result <= negate ? -magnitude : magnitude;
                 done <= 1'b1;
             end else begin
-                quotient <= {quotient[30:0], !trial[32]};
-                remainder <= trial[32] ? shifted[31:0] : trial[31:0];
+                if (steps == 18) begin
+                    triple <= {2'b0,divisor} + {1'b0,divisor,1'b0};
+                    if (quotient < divisor) begin
+                        remainder <= quotient;
+                        quotient <= 0;
+                        steps <= 1;
+                    end
+                end else if (skip) begin
+                    quotient <= {quotient[15:0],16'b0};
+                    remainder <= {remainder[15:0],quotient[31:16]};
+                    steps <= steps - 8;
+                end else begin
+                    quotient <= {quotient[29:0],digit};
+                    remainder <= !diff3[34] ? diff3[31:0] :
+                                 !diff2[34] ? diff2[31:0] :
+                                 !diff1[34] ? diff1[31:0] : shifted[31:0];
+                end
             end
         end
     end

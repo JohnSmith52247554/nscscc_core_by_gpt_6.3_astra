@@ -157,7 +157,7 @@ def main():
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
     if args.unit:
-        check("Unit tests passed (8)." in read(args.unit), "Incomplete unit tests")
+        check("Unit tests passed (11)." in read(args.unit), "Incomplete unit tests")
         shutil.copyfile(args.unit, out / "unit.txt")
     if args.pipeline:
         trials = read(args.pipeline)

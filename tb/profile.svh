@@ -9,7 +9,17 @@ longint unsigned uncached_stall, store_misses, cache_stall;
 longint unsigned cond_branch, cond_misses, load_dep, squashed;
 task automatic sample_issue;
     if (measuring) begin
-        if (dut.u_cpu.update) begin
+        // Fused and adjacent load/branch pairs resolve against W.
+        // M operands are still speculative for these comparisons.
+        if (dut.u_cpu.late_valid) begin
+            branch_count++;
+            cond_branch++;
+            if (dut.u_cpu.late_wrong) begin
+                wrong_npc++;
+                cond_misses++;
+            end
+        end
+        if (dut.u_cpu.update && !dut.u_cpu.delayed && !dut.u_cpu.late_wrong) begin
             branch_count++;
             if (dut.u_cpu.resolved != dut.u_cpu.predicted) wrong_npc++;
             if (dut.u_cpu.branch_inst[31:26] >= 6'h16) begin

@@ -9,7 +9,7 @@ logs=$(mktemp -d "$PWD/build/regress-XXXXXX")
 echo "Logs: $logs"
 verilator --lint-only --top-module core_top src/*.sv
 script/unit.sh >"$logs/unit.log" 2>&1
-script/pipeline.sh >"$logs/pipeline.log" 2>&1
+script/pipeline.sh $(seq 1 32) >"$logs/pipeline.log" 2>&1
 script/extfunc.sh >"$logs/extfunc.log" 2>&1
 script/vivado.sh impl "$mhz" >"$logs/implementation.log" 2>&1 &
 implementation=$!

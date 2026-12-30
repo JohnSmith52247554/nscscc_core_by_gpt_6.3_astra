@@ -81,7 +81,7 @@ def report(binary, names):
         lines.append(f"|{r['bench']}|{r['ipc']:.3f}|{summary}|")
     lines.extend([
         "", "Wrong next PCs are counted among resolved branches, including jumps.",
-        "Cache misses count accepted cache line refill requests, including speculative fetches.",
+        "I miss includes accepted speculative prefetches. D miss counts requested cache line fills.",
         "D-bus counts line reads sent to AXI after buffering and prefetching.",
         "UC is the uncached share of all measured cycles.",
         "",

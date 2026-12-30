@@ -4,24 +4,33 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/unit
 if (( $# == 0 )); then
-    set -- decoder predictor frontend muldiv axi_master dcache stream_read privileged
+    set -- decoder predictor frontend icache muldiv axi_master dcache stream_read memory privileged privileged_serial
 fi
 for unit in "$@"; do
     case "$unit" in
-        decoder|predictor|frontend|muldiv|axi_master|dcache|stream_read|privileged) ;;
+        decoder|predictor|frontend|icache|muldiv|axi_master|dcache|stream_read|memory|privileged|privileged_serial) ;;
         *) echo "Unknown unit: $unit" >&2; exit 2 ;;
     esac
     top=${unit}_tb
     files=("src/$unit.sv" "tb/$top.sv")
+    opts=()
+    if [[ "$unit" == privileged_serial ]]; then
+        top=privileged_tb
+        files=(src/privileged.sv tb/privileged_tb.sv)
+        opts=("-GSERIALIZED=1'b1")
+    fi
+    if [[ "$unit" == memory ]]; then
+        files=(src/dcache.sv src/stream_read.sv "tb/$top.sv")
+    fi
     if [[ "$unit" == frontend ]]; then
         files+=(src/icache.sv src/predictor.sv)
     fi
-    if [[ "$unit" == privileged || "$unit" == frontend ]]; then
+    if [[ "$top" == privileged_tb || "$unit" == frontend ]]; then
         # Icarus lacks support for unpacked arrays of packed structs.
         out=build/unit/$unit
         mkdir -p "$out"
         verilator --binary --timing --assert --timescale 1ns/1ps --top-module "$top" \
-            -j 2 --Mdir "$out" "${files[@]}" > "$out/compile.log" 2>&1 ||
+            -j 2 --Mdir "$out" "${opts[@]}" "${files[@]}" > "$out/compile.log" 2>&1 ||
             { tail -40 "$out/compile.log" >&2; exit 1; }
         "$out/V$top"
     else

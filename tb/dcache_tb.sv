@@ -2,6 +2,8 @@
 module dcache_tb;
     logic clk=0, resetn=0, access=0, cached, wr;
     logic [31:0] addr,wdata;
+    logic recent_store=0;
+    logic [31:0] recent_data=0;
     logic [1:0] size;
     logic [3:0] strb;
     logic [2:0] cmd;
@@ -97,6 +99,50 @@ module dcache_tb;
     task automatic load(input logic [31:0] pa);
         issue(pa,1,0,0,0);
     endtask
+    task automatic late_store(input logic [31:0] pa, input logic [1:0] width,
+                              input logic [31:0] value);
+        logic [31:0] spread;
+        logic [3:0] lanes;
+        begin
+            if (busy !== 0) $fatal(1,"late store while busy");
+            spread = width==0 ? {4{value[7:0]}} : width==1 ? {2{value[15:0]}} : value;
+            lanes = (width==0 ? 4'd1 : width==1 ? 4'd3 : 4'd15) << pa[1:0];
+            addr=pa; cached=1; wr=1; strb=lanes; size=width;
+            wdata=~spread; recent_store=1; cmd=0; access=1;
+            tick();
+            recent_data=value; recent_store=0;
+            while (busy) begin
+                // The pending request is isolated from the next launch.
+                access=1; addr=$urandom; cmd=1; cached=0; wdata=$urandom;
+                tick();
+            end
+            access=0;
+            for (integer i=0;i<4;i=i+1) if (lanes[i])
+                reference[pa[17:2]][i*8+:8]=spread[i*8+:8];
+            requests=requests+1;
+        end
+    endtask
+    task automatic late_tests;
+        localparam logic [31:0] A=32'h1500;
+        integer reads_before;
+        begin
+            reads_before=misses;
+            late_store(A+4,2,$urandom);
+            late_store(A+12,2,$urandom);
+            load(A+12);
+            if (wait_cycles!=0) $fatal(1,"late word forwarding");
+            late_store(A+6,1,$urandom);
+            load(A+4);
+            late_store(A+7,0,$urandom);
+            load(A+4);
+            if (misses!=reads_before || wait_cycles!=0) $fatal(1,"late narrow forwarding");
+            late_store(A+51,0,$urandom);
+            load(A+48);
+            if (misses!=reads_before+1) $fatal(1,"late byte to missing word");
+            issue(A,1,0,0,3);
+            load(A+4);
+        end
+    endtask
     task automatic sparse_lines;
         integer reads_before,writes_before;
         localparam logic [31:0] A=32'h1240, B=32'h1280, C=32'h12c0;
@@ -176,6 +222,7 @@ module dcache_tb;
         reference[0]=memory[0];
         load(0);
         sparse_lines();
+        late_tests();
         for (integer i=0; i<2000; i=i+1) begin
             index=$urandom_range(65535);
             if (i%3==0) index=index & 32'hf00f;
