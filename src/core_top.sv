@@ -942,7 +942,9 @@ module core_top (
         logic less;
         right = $signed({sel.arith && u[31],u}) >>> amount;
         less = {u[31]^!sel.unsign,u[30:0]} < {v[31]^!sel.unsign,v[30:0]};
-        for (int k=0;k<32;k++) bools[k] = sel.truth[{u[k],v[k]}];
+        for (int k=0;k<32;k++)
+            bools[k] = u[k] ? (v[k] ? sel.truth[3] : sel.truth[2]) :
+                              (v[k] ? sel.truth[1] : sel.truth[0]);
         alu = bools | ({32{sel.link}} & link) | {31'b0,sel.less && less} |
               ({32{sel.shl}} & (u << amount)) | ({32{sel.shr}} & right[31:0]) |
               ({32{sel.add}} & (u + v)) | ({32{sel.sub}} & (u - v));
@@ -1047,29 +1049,29 @@ module core_top (
     wire x_use1 = xv1 && (!x0.branch || (x0.fixed_jump && x1.branch));
     logic m_use1;
     always_ff @(posedge clk) if (advance) m_use1 <= x_use1;
-    // Prepare truth tables in X. Each lane selects its outcome in one
-    // LUT after the equality and order tests, and checks its own target.
-    function automatic logic [3:0] branch_mask(input decoded_t op);
-        case (op.inst[31:26])
-            6'h13,6'h14,6'h15: branch_mask=4'b1111;
-            6'h16: branch_mask=4'b1100;
-            6'h17: branch_mask=4'b0011;
-            6'h18,6'h1a: branch_mask=4'b1010;
-            6'h19,6'h1b: branch_mask=4'b0101;
-            default: branch_mask=0;
+    // Resolve comparisons in parallel and select the predicate with
+    // a single LUT. A jump, non-branch or equality test must not
+    // depend on an unused, potentially unknown ordering comparison.
+    // Mask bits are {use equality, use less-than, invert}.
+    function automatic logic [2:0] branch_mask_from_inst(input logic [31:0] bits);
+        case (bits[31:26])
+            6'h13,6'h14,6'h15: branch_mask_from_inst=3'b001;
+            6'h16,6'h17: branch_mask_from_inst={2'b10,bits[26]};
+            6'h18,6'h1a,6'h19,6'h1b: branch_mask_from_inst={2'b01,bits[26]};
+            default: branch_mask_from_inst=0;
         endcase
     endfunction
-    logic [3:0] test0,test1,test2;
+    logic [2:0] test0,test1,test2;
     always_ff @(posedge clk) if (advance) begin
-        test0 <= branch_mask(x0);
-        test1 <= branch_mask(x1);
-        test2 <= branch_mask(x2);
+        test0 <= branch_mask_from_inst(x0.inst);
+        test1 <= branch_mask_from_inst(x1.inst);
+        test2 <= branch_mask_from_inst(x2.inst);
     end
-    function automatic logic evaluate(input logic [3:0] truth,
+    function automatic logic evaluate(input logic [2:0] mask,
                                       input logic unsign, input logic [31:0] a,b);
         logic lt;
         lt = {a[31]^!unsign,a[30:0]} < {b[31]^!unsign,b[30:0]};
-        evaluate = truth[{a==b,lt}];
+        evaluate = mask[0] ^ ((mask[2] && a==b) || (mask[1] && lt));
     endfunction
     wire yes0 = evaluate(test0,m0.inst[27],la0,lb0);
     wire yes1 = evaluate(test1,m1.inst[27],la1,lb1);
@@ -1077,8 +1079,14 @@ module core_top (
     assign taken = m_use2 ? yes2 : m_use1 ? yes1 : yes0;
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn && mv0) begin
-        assert(yes0 == (m0.branch && condition(m0.inst[31:26],la0,lb0)));
-        if (mv1) assert(yes1 == (m1.branch && condition(m1.inst[31:26],la1,lb1)));
+        // A fused comparison has no defined value in M. Verify its
+        // outcome at W, when both architectural operands are ready.
+        if (!delayed || m_use1 || m_use2)
+            assert(yes0 == (m0.branch && condition(m0.inst[31:26],la0,lb0)));
+        if (mv1 && (!delayed || m_use2 || !m_use1))
+            assert(yes1 == (m1.branch && condition(m1.inst[31:26],la1,lb1)));
+        if (mv2 && (!delayed || !m_use2))
+            assert(yes2 == (m2.branch && condition(m2.inst[31:26],la2,lb2)));
     end
 `endif
     always_ff @(posedge clk) begin
@@ -1203,20 +1211,25 @@ module core_top (
 `endif
     wire user_mode, llbit;
     wire [31:0] csr_result,trap_pc;
-    logic [5:0] ecode;
-    logic exception;
+    logic [5:0] cause_m, cause_q;
+    logic synchronous;
     always_comb begin
-        exception=1;
-        if (irq) ecode=0;
-        else if (m0.fault[6]) ecode=m0.fault[5:0];
-        else if (inst[31:15]==17'h056) ecode=11;
-        else if (inst[31:15]==17'h054) ecode=12;
-        else if (m0.illegal) ecode=13;
-        else if (m0.kernel && user_mode) ecode=14;
-        else if (mem && !probe_load && misaligned) ecode=9;
-        else if ((mem || translate_op) && !probe_load && dfault[6]) ecode=dfault[5:0];
-        else begin exception=0; ecode=0; end
+        synchronous=1;
+        if (m0.fault[6]) cause_m=m0.fault[5:0];
+        else if (inst[31:15]==17'h056) cause_m=11;
+        else if (inst[31:15]==17'h054) cause_m=12;
+        else if (m0.illegal) cause_m=13;
+        else if (m0.kernel && user_mode) cause_m=14;
+        else if (mem && !probe_load && misaligned) cause_m=9;
+        else if ((mem || translate_op) && !probe_load && page_fault) cause_m=dfault[5:0];
+        else begin synchronous=0; cause_m=0; end
     end
+    // The authorization cycle freezes M. Snapshot the synchronous
+    // cause there, keeping address and translation out of CSR enables.
+    // Interrupt priority still reflects the retirement edge itself.
+    always_ff @(posedge clk) cause_q <= cause_m;
+    wire [5:0] ecode = irq ? 6'd0 : cause_q;
+    wire exception = irq || synchronous;
     wire [7:0] page_map, cache_map, low_map;
     wire [2:0] segment = dva[31:29];
     wire safe_ram = cache_map[segment] ||
@@ -1285,9 +1298,10 @@ module core_top (
         // the CSR write enable independent of the live memory lanes.
         else if (mv0 && special && !d_busy && !pending_cmp && !page_wait) authorized <= 1;
     end
-    wire ready = !page_wait && !(drain_ic && !ic_ready) &&
+    wire unit_ready = !(drain_ic && !ic_ready) &&
                  !(mv0 && serial_md && !(md_started && md_done));
-    wire exc = !repeating && authorized && ready && mv0 && exception && !redirect;
+    wire ready = !page_wait && unit_ready;
+    wire exc = !repeating && authorized && unit_ready && mv0 && (irq || |cause_q) && !redirect;
     // System instructions occupy slot zero alone. The authorization
     // barrier keeps M stable, so check the invariant causes in parallel
     // with CSR preparation. LL/SC are the only memory system operations.
@@ -1299,20 +1313,26 @@ module core_top (
         sys_data <= m0.mem || translate_op;
         sys_fetch <= do_ic;
     end
-    // IRQ, translation and cache drain status can still change on this edge.
+    // The data translation has been checked before authorization.
+    // IRQ and instruction cache drain status can still change.
     wire sys_permit = authorized && sys_eligible && !irq && !redirect;
-    wire sys_commit = sys_permit && !(sys_data && (dwait || dfault[6])) &&
+    wire sys_commit = sys_permit && !(sys_data && page_fault) &&
                       !(sys_fetch && !ic_ready);
-    // Only LL/SC changes privileged state after a data translation.
-    // Let the LLBit write port check that response locally. Cache
-    // maintenance continues to use the fully qualified sys_commit.
-    wire priv_permit = sys_permit && !sys_fetch && (!sys_data || m0.mem);
+    // Indexed cache operations cannot update privileged state.
+    wire priv_permit = sys_permit && !sys_fetch && (!sys_data || (m0.mem && !page_fault));
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn) begin
-        if (authorized) assert(!page_wait);
+        if (authorized) begin
+            assert(!page_wait);
+            if (!redirect) begin
+                assert(cause_q==cause_m);
+                assert(exception==(irq || |cause_q));
+                assert(exc==(!repeating && ready && mv0 && exception));
+            end
+        end
         assert(sys_commit == (authorized && ready && mv0 && m0.sys && !exception && !redirect));
         if (priv_permit && m0.mem) assert(inst[31:25]==7'h10);
-        assert((priv_permit && (!m0.mem || (!dwait && !dfault[6]))) ==
+        assert(priv_permit ==
                (sys_commit && !sys_fetch && (!sys_data || m0.mem)));
     end
 `endif
@@ -1358,7 +1378,7 @@ module core_top (
 `endif
     wire ivalid = resetn;
     assign dvalid = mv0 && (mem || translate_op) && !probe_load;
-    privileged #(.SERIALIZED(1), .PIPE_TLB_WRITE(1), .CHECK_LLSC_TRANSLATION(1))
+    privileged #(.SERIALIZED(1), .PIPE_TLB_WRITE(1), .CHECK_LLSC_TRANSLATION(0))
         priv(.commit(priv_permit), .rj(ma), .rd(mb), .esubcode(9'b0), .*);
 
     assign serial_md = iterative;
@@ -1552,7 +1572,7 @@ module core_top (
                .recent_store(mstore),.recent_data(recent_data),
                .cmd(dcmd),.wdata(write_data),.strb(byte_mask),.busy(d_busy),
                .rdata(load_data),.d_valid(dval_q),.d_last(dlast_q),.d_data(drdata_q),.*);
-    wire [31:0] value0 = m0.md ? md_result : is_sc ? {31'b0,llbit} :
+    wire [31:0] value0 = serial_md ? md_result : is_sc ? {31'b0,llbit} :
                          m0.sys && !m0.mem ? csr_result : final_alu0;
     // Four 17x17 DSP products in M. Operand halves acquire a sign
     // bit only at the high end of signed MULH. Carry-save reduction
@@ -1697,6 +1717,9 @@ module core_top (
     end
     always @(posedge clk) if (resetn && late_valid) begin
         assert(!sys_commit && !exc);
+        assert(!$isunknown(late_taken));
+        assert(late_taken == evaluate(branch_mask_from_inst(cmp_w.inst),cmp_w.inst[27],
+                    cmp_w.which[1] ? from_a : cmp_w.a,cmp_w.which[0] ? from_b : cmp_w.b));
         if (d_busy) assert(pload && !cmp_w.keep1 && (planesel ^ cmp_w.both));
         assert(uses_held_compare || ((|(cmp_w.slot & cmp_w.which)) ? w1.valid : w0.valid));
     end

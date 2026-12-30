@@ -51,6 +51,7 @@ module muldiv (
     always_ff @(posedge clk) begin
         if (!resetn) begin
             steps <= 0;
+            result <= 32'b0;
             done <= 1'b0;
         end else if (start) begin
             done <= 1'b0;
