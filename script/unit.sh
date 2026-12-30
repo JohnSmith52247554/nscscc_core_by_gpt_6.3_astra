@@ -4,11 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/unit
 if (( $# == 0 )); then
-    set -- decoder predictor frontend icache muldiv axi_master dcache stream_read memory privileged privileged_serial
+    set -- decoder predictor spec frontend icache muldiv axi_master dcache stream_read memory privileged privileged_serial
 fi
 for unit in "$@"; do
     case "$unit" in
-        decoder|predictor|frontend|icache|muldiv|axi_master|dcache|stream_read|memory|privileged|privileged_serial) ;;
+        decoder|predictor|spec|frontend|icache|muldiv|axi_master|dcache|stream_read|memory|privileged|privileged_serial) ;;
         *) echo "Unknown unit: $unit" >&2; exit 2 ;;
     esac
     top=${unit}_tb
@@ -22,10 +22,13 @@ for unit in "$@"; do
     if [[ "$unit" == memory ]]; then
         files=(src/dcache.sv src/stream_read.sv "tb/$top.sv")
     fi
+    if [[ "$unit" == spec ]]; then
+        files=(src/predictor.sv "tb/$top.sv")
+    fi
     if [[ "$unit" == frontend ]]; then
         files+=(src/icache.sv src/predictor.sv)
     fi
-    if [[ "$top" == privileged_tb || "$unit" == frontend ]]; then
+    if [[ "$top" == privileged_tb || "$unit" == frontend || "$unit" == spec ]]; then
         # Icarus lacks support for unpacked arrays of packed structs.
         out=build/unit/$unit
         mkdir -p "$out"

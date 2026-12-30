@@ -276,7 +276,39 @@ module dcache_tb;
         issue(0,1,0,0,1);
         reference[0]=memory[0];
         load(0);
+
+        for (integer j=0;j<16;j++) begin
+            issue(32'h2400+4*j,0,15,$urandom,0);
+            issue(32'h2400+4*j,0,0,0,0);
+        end
+        for (integer j=0;j<16;j++) begin
+            read_pair(32'h2400+4*j,4'(15-j));
+            if (wait_cycles!=0) $fatal(1,"valid publication missed");
+        end
+        issue(32'h102400,0,1,$urandom,0);
+        load(32'h2400);
+        if (wait_cycles==0) $fatal(1,"clean alias retained after write");
+        for (integer j=0;j<15;j++) issue(32'h2440+4*j,0,15,$urandom,0);
+        read_pair(32'h2440,15);
+        if (wait_cycles==0) $fatal(1,"partial publication");
+        for (integer j=0;j<16;j++) begin
+            if (j==8) issue(32'h2480,1,0,0,3);
+            issue(32'h2480+4*j,0,15,$urandom,0);
+        end
+        load(32'h2480);
+        if (wait_cycles==0) $fatal(1,"interrupted by maintenance");
+        for (integer j=0;j<16;j++) issue(32'h24c0+4*j,0,j==7 ? 1 : 15,$urandom,0);
+        load(32'h24c0);
+        if (wait_cycles==0) $fatal(1,"narrow publication");
+        for (integer j=0;j<4;j++) issue(32'h2500+32'h4000*j,1,15,$urandom,0);
+        for (integer j=0;j<16;j++) issue(32'h12500+4*j,0,15,$urandom,0);
+        for (integer j=0;j<4;j++) begin
+            load(32'h2500+32'h4000*j);
+            if (wait_cycles!=0) $fatal(1,"evicted dirty on observation");
+        end
+        $display("store observation PASS");
         sparse_lines();
+
         late_tests();
         dual_tests();
         for (integer i=0; i<2000; i=i+1) begin

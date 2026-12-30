@@ -23,7 +23,7 @@ module pipeline_tb;
     integer cycles=0, retired=0, dual=0, reads=0, writes=0;
     bit [31:0] next_pc=BASE;
     integer same_line=0, cross_line=0, cross_page=0, annul_ale=0;
-    integer result_compare=0, late_store=0;
+    integer result_compare=0, late_store=0, recovered=0, paired_off=0, mulh=0;
     task automatic make_program;
         bit [31:0] dest, a, b, base, delta, kind;
         for (int i=0; i<N; i++) begin
@@ -44,7 +44,7 @@ module pipeline_tb;
             base=$urandom_range(16,9);
             // Eight bases map to identical cache indices in four ways.
             delta=$urandom_range(127);
-            kind=$urandom_range(19);
+            kind=$urandom_range(25);
             case (kind)
                 0,1: rom[i]=32'h0010_0000 | (b<<10) | (a<<5) | dest;
                 2: rom[i]=32'h0011_0000 | (b<<10) | (a<<5) | dest;
@@ -61,6 +61,10 @@ module pipeline_tb;
                 16: rom[i]=32'h2940_0000 | ((delta&126)<<10) | (base<<5) | dest;
                 17: rom[i]=32'h5800_0c00 | (a<<5) | dest;
                 18: rom[i]=32'h5c00_0800 | (a<<5) | dest;
+                20,21: rom[i]=32'h001c_8000 | (b<<10) | (a<<5) | dest;
+                22,23: rom[i]=32'h001d_0000 | (b<<10) | (a<<5) | dest;
+                24: rom[i]=32'h0020_0000 | (b<<10) | (a<<5) | dest;
+                25: rom[i]=32'h0021_8000 | (b<<10) | (a<<5) | dest;
                 19: rom[i]=32'h6000_1000 | (a<<5) | dest;
             endcase
         end
@@ -108,6 +112,26 @@ module pipeline_tb;
             rom[i+15]= 32'h0010_0c66;
             rom[i+16]= 32'h2980_2006 | base;
         end
+        // Re-enter the same branch targets with unpredictable data.
+        // Back edges exercise sign extension. The two loads use opposite
+        // displacements and both additions must retire even on an overlap.
+        // No forward branch in the random prefix may skip loop setup.
+        for (int j=4093; j<4096; j++) rom[j]=32'h0340_0000;
+        rom[4096]=32'h0284_0012; // r18 = 256
+        rom[4097]=32'h0280_0131; // r17 = r9
+        rom[4098]=32'h2880_0226; // r6 = [r17]
+        rom[4099]=32'h6000_08c0; // blt r6,r0,+8
+        rom[4100]=32'h0015_98e7; // xor r7,r7,r6
+        rom[4101]=32'h0280_1231; // r17 += 4
+        rom[4102]=32'h28bf_f224; // r4 = [r17 - 4]
+        rom[4103]=32'h02bf_f233; // r19 = r17 - 4
+        rom[4104]=32'h2880_1265; // r5 = [r19 + 4]
+        rom[4105]=32'h001c_94c2; // mulh.w r2,r6,r5
+        rom[4106]=32'h001d_1043; // mulh.wu r3,r2,r4
+        rom[4107]=32'h0010_0c42;
+        rom[4108]=32'h02bf_fe52; // r18 -= 1
+        rom[4109]=32'h5fff_d640; // bne r18,r0,-44
+        rom[4110]=BARRIER;
         for (int i=N-5; i<N-1; i++) rom[i]=32'h0340_0000;
         rom[N-1]=BARRIER;
         for (int i=N; i<N+16; i++) rom[i]=32'h5000_0000;
@@ -116,6 +140,7 @@ module pipeline_tb;
     task automatic check_retire(input bit [31:0] pc, ins, input bit [4:0] dest,
                                 input bit [31:0] actual);
         bit [31:0] x,y,z,result,addr,word,imm,mask;
+        bit [63:0] full_product;
         bit [4:0] rd,offset;
         bit jump;
         if (pc!=next_pc || ins!=rom[(pc-BASE)>>2])
@@ -123,10 +148,10 @@ module pipeline_tb;
         if (pc==END_PC) begin
             for (int i=0; i<N; i++) if (ram[i]!=shadow[i])
                 $fatal(1,"RAM mismatch at word %0d, got %h expected %h",i,ram[i],shadow[i]);
-            $display("coverage dual_load=%0d line_replay=%0d page_replay=%0d annul_ale=%0d late_cmp=%0d late_store=%0d",
-                     same_line,cross_line,cross_page,annul_ale,result_compare,late_store);
+            $display("coverage dual_load=%0d line_replay=%0d page_replay=%0d annul_ale=%0d late_cmp=%0d late_store=%0d recovered=%0d paired_off=%0d mulh=%0d",
+                     same_line,cross_line,cross_page,annul_ale,result_compare,late_store,recovered,paired_off,mulh);
             if (same_line==0 || cross_line==0 || cross_page==0 || annul_ale==0 ||
-                result_compare==0 || late_store==0) $fatal(1,"missing coverage");
+                result_compare==0 || late_store==0 || recovered==0 || paired_off==0 || mulh==0) $fatal(1,"missing coverage");
             $display("pipeline PASS cycles=%0d retired=%0d pairs=%0d AR=%0d AW=%0d",
                      cycles,retired,dual,reads,writes);
             $finish;
@@ -173,6 +198,16 @@ module pipeline_tb;
                     17'h02e: result=x<<y[4:0];
                     17'h030: result=$signed(x)>>>y[4:0];
                     17'h038: result=x*y;
+                    17'h039: begin
+                        full_product=$signed(x)*$signed(y);
+                        result=full_product[63:32];
+                    end
+                    17'h03a: begin
+                        full_product=x*y;
+                        result=full_product[63:32];
+                    end
+                    17'h040: if (y==0) result='1; else if (x==32'h8000_0000 && y=='1) result=x; else result=$signed(x)/$signed(y);
+                    17'h043: result=y==0 ? x : x%y;
                     default: $fatal(1,"unmodeled %h",ins);
                 endcase
             endcase
@@ -181,9 +216,9 @@ module pipeline_tb;
                 rd=0;
             end
             if (dest!=rd || (rd!=0 && actual!=result))
-                $fatal(1,"%h %h wrote r%0d=%h expected r%0d=%h",pc,ins,dest,actual,rd,result);
+                $fatal(1,"%h %h wrote r%0d=%h expected r%0d=%h A=%h B=%h",pc,ins,dest,actual,rd,result,x,y);
             if (rd!=0) regs[rd]=result;
-            next_pc=pc+(jump ? {14'd0,ins[25:10],2'b0} : 32'd4);
+            next_pc=pc+(jump ? {{14{ins[25]}},ins[25:10],2'b0} : 32'd4);
         end
     endtask
 
@@ -213,6 +248,9 @@ module pipeline_tb;
                 if (dut.mstore) late_store++;
             end
             if (dut.late_valid) result_compare++;
+            if (dut.rec_hit) recovered++;
+            if (dut.xv1 && dut.x_address_pair && dut.x1.imm!=0 && dut.advance) paired_off++;
+            if (dut.retire0 && (dut.ins0[31:15]==17'h039 || dut.ins0[31:15]==17'h03a)) mulh++;
             if (dut.retire0) check_retire(dut.pc0,dut.ins0,dut.w0.dest,dut.w0.value);
             if (dut.retire1) begin
                 dual++;
@@ -232,7 +270,7 @@ module pipeline_tb;
                 nw--; wa+=4; reply=(nw==0);
             end
             if (bvalid && bready) reply=0;
-            if (++cycles>2000000) $fatal(1,"timeout");
+            if (++cycles>2000000) $fatal(1,"timeout pc=%x retired=%d r18=%x",next_pc,retired,regs[18]);
             @(negedge aclk);
         end
     end

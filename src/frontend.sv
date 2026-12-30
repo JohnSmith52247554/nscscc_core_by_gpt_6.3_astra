@@ -26,7 +26,6 @@ module frontend(
     logic predict;
     logic [31:0] target;
     logic [1:0] slot;
-    predictor pred(.fetch_pc(iva),.*);
     logic [2:0] maintenance;
     logic [31:0] maintenance_addr;
     always_ff @(posedge clk) begin
@@ -80,6 +79,8 @@ module frontend(
     assign i_busy = draining || filling;
     wire push = pending && !stall;
     wire issue = resetn && maintenance==0 && !iwait && !fence_i && !stall && count<4 && !(count==3 && pending);
+    fetch_predictor pred(.fetch_pc(iva),.accept_fetch(issue && icached && !ifault[6]),
+                         .recover(redirect),.*);
     wire predict_ok = predict && icached && !ifault[6];
     wire [1:0] end_slot = (!icached || ifault[6]) ? iva[3:2] :
                          predict_ok ? slot : 2'd3;

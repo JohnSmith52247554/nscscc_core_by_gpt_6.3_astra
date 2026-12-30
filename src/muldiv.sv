@@ -47,7 +47,6 @@ module muldiv (
     wire [34:0] diff2 = {1'b0,shifted} - {2'b0,divisor,1'b0};
     wire [34:0] diff3 = {1'b0,shifted} - {1'b0,triple};
     wire [1:0] digit = {!diff2[34], !diff3[34] || (!diff1[34] && diff2[34])};
-    wire skip = steps>=9 && !(|remainder[31:16]) && {remainder[15:0],quotient[31:16]}<divisor;
     wire [31:0] magnitude = take_rem ? remainder : quotient;
     always_ff @(posedge clk) begin
         if (!resetn) begin
@@ -72,15 +71,29 @@ module muldiv (
             end else begin
                 if (steps == 18) begin
                     triple <= {2'b0,divisor} + {1'b0,divisor,1'b0};
-                    if (quotient < divisor) begin
-                        remainder <= quotient;
+                    // The shift test seeds the first partial remainder.
+                    // Every discarded quotient bit is known to be zero.
+                    if ((quotient >> 0) < divisor) begin
+                        remainder <= quotient >> 0;
                         quotient <= 0;
                         steps <= 1;
+                    end else if ((quotient >> 4) < divisor) begin
+                        remainder <= quotient >> 4;
+                        quotient <= quotient << 28;
+                        steps <= 3;
+                    end else if ((quotient >> 8) < divisor) begin
+                        remainder <= quotient >> 8;
+                        quotient <= quotient << 24;
+                        steps <= 5;
+                    end else if ((quotient >> 16) < divisor) begin
+                        remainder <= quotient >> 16;
+                        quotient <= quotient << 16;
+                        steps <= 9;
+                    end else if ((quotient >> 24) < divisor) begin
+                        remainder <= quotient >> 24;
+                        quotient <= quotient << 8;
+                        steps <= 13;
                     end
-                end else if (skip) begin
-                    quotient <= {quotient[15:0],16'b0};
-                    remainder <= {remainder[15:0],quotient[31:16]};
-                    steps <= steps - 8;
                 end else begin
                     quotient <= {quotient[29:0],digit};
                     remainder <= !diff3[34] ? diff3[31:0] :

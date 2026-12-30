@@ -4,9 +4,13 @@
 // in this mode. Exceptions still take effect at the current edge.
 // PIPE_TLB_WRITE uses the redirect cycle after TLBWR or TLBFILL.
 // Enable only with SERIALIZED and a redirect that squashes the next op.
+// With CHECK_LLSC_TRANSLATION, commit permits an LL/SC subject to
+// the current translation response. No other privileged operation
+// needs a data response to update its architectural state.
 module privileged #(
     parameter bit SERIALIZED = 0,
-    parameter bit PIPE_TLB_WRITE = 0
+    parameter bit PIPE_TLB_WRITE = 0,
+    parameter bit CHECK_LLSC_TRANSLATION = 0
 ) (
     input logic clk, resetn,
     input logic [7:0] intrpt,
@@ -163,7 +167,24 @@ module privileged #(
         if (FETCH) begin
             assign {iwait, ipa, ifault, icached} = {stalled, pa, fault, cached};
         end else begin
-            assign {dwait, dpa, dfault, dcached} = {stalled, pa, fault, cached};
+            // READY records a paged translation outside both windows.
+            // Window matching depends only on VA[31:29]. Any change of
+            // mode, privilege or window registers invalidates READY.
+            // A segment match therefore selects the PPN for the cache
+            // in parallel with the full VPN and store-permission check.
+            wire page_segment = step == READY && key[31:29] == va[31:29];
+            wire [2:0] high = ({3{!paging}} & va[31:29]) |
+                              ({3{window0}} & dmw0[27:25]) |
+                              ({3{window1 && !window0}} & dmw1[27:25]) |
+                              ({3{page_segment}} & result_ppn[19:17]);
+            assign dpa = {high, page_segment ? result_ppn[16:0] : va[28:12], va[11:0]};
+            assign {dwait, dfault, dcached} = {stalled, fault, cached};
+`ifndef SYNTHESIS
+            always @(posedge clk) if (resetn && valid && !stalled) begin
+                assert(page_segment == use_tlb);
+                assert(dpa == pa);
+            end
+`endif
         end
 
         // One-hot selection. No priority chain across the 32 comparators.
@@ -493,8 +514,9 @@ module privileged #(
                                         read_q.global_page, leaf_q.odd_page[5:0]} : 0;
                 end
                 default: begin
-                    if (qinst[31:24] == 8'h20) llbit <= 1;
-                    if (qinst[31:24] == 8'h21) llbit <= 0;
+                    if (qinst[31:25] == 7'h10 &&
+                        (!CHECK_LLSC_TRANSLATION || (!dwait && !dfault[6])))
+                        llbit <= !qinst[24];
                 end
             endcase
         end

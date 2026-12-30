@@ -28,8 +28,8 @@ module icache(
     wire [3:0] present_next, used_next;
     logic [25:0] cursor;
     logic [6:0] left;
-    logic background;
-    logic direct, wide;
+    logic background, background_q;
+    logic direct, wide, established;
     // M01 memory windows in the NSCSCC 2x3 crossbar. Speculation may
     // only use ordinary RAM, never CONFREG, UART or an unmapped range.
     wire ram = pa[31:24]==8'h1c || pa[31:28]==4'h0 ||
@@ -95,29 +95,42 @@ module icache(
         end
     end
     initial for (int i=0; i<128; i++) rr[i]=0;
+    wire can_offer = nominate && prefetch_ok && !filling && !i_req &&
+                     !(next_probe == fill_addr && |ready);
+    // A foreground miss can preempt a walk between probe and offer. Keep
+    // the cursor at the skipped address until the probe finds a resident
+    // line, a full set, or the speculative request enters the output slot.
+    wire walk_step = (probe && background && (|present_next || &used_next)) ||
+                     (background_q && can_offer && !busy);
+    // Give an initial region enough residence to cover a page. Once
+    // warmed, follow demand into other direct-mapped code regions.
+    always_ff @(posedge clk) begin
+        if (!resetn || invalidating || !prefetch_ok || (access && !cached)) established <= 0;
+        else if (wide && left==64 && walk_step) established <= 1;
+    end
     // Probe the physical next line independently of the active lookup.
     always_ff @(posedge clk) begin
         // Walk a cacheable 4 KiB page after a cold miss. DA and DMW
         // mappings are contiguous, so a direct access can extend to
         // an aligned 8 KiB region. Never evict a full set for the walk.
         if (!resetn || invalidating || !prefetch_ok || (access && !cached)) left <= 0;
-        else if (miss && line && ram && left==0) begin
+        else if (miss && line && ram && (left==0 ||
+                 (wide && direct && established && cursor[25:7]!=pa[31:13]))) begin
             wide <= direct;
             cursor <= direct ? {pa[31:13],pa[12:6]+7'd1} : {pa[31:12],pa[11:6]+6'd1};
             left <= direct ? 7'd127 : 7'd63;
-        end else if (advance) begin
+        end else if (walk_step && left!=0) begin
             cursor[6:0] <= wide ? cursor[6:0]+7'd1 : {cursor[6],cursor[5:0]+6'd1};
             left <= left - 1'b1;
         end
         probe <= resetn && prefetch_ok && (stream || advance);
         background <= !stream;
+        background_q <= probe && background;
         demand_next <= stream ? {pa[31:12],pa[11:6]+6'd1} : cursor;
         nominate <= prefetch_ok && probe && !(|present_next) &&
                     !(background && &used_next);
         next_probe <= demand_next;
     end
-    wire can_offer = nominate && prefetch_ok && !filling && !i_req &&
-                     !(next_probe == fill_addr && |ready);
     always_ff @(posedge clk) begin
         if (!busy) begin
             pa <= addr;

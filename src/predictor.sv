@@ -10,6 +10,21 @@ module predictor(
     input logic [31:0] packet_pc, branch_pc, branch_inst, branch_target,
     input logic taken
 );
+    // Without an explicit fetch handshake, use only resolved returns.
+    fetch_predictor impl(.accept_fetch(1'b0),.recover(1'b1),.*);
+endmodule
+
+module fetch_predictor(
+    input logic accept_fetch, recover,
+    input logic clk, resetn,
+    input logic [31:0] fetch_pc,
+    output logic predict,
+    output logic [31:0] target,
+    output logic [1:0] slot,
+    input logic update,
+    input logic [31:0] packet_pc, branch_pc, branch_inst, branch_target,
+    input logic taken
+);
     localparam integer SET_BITS = 7;
     localparam integer TAG_LSB = SET_BITS + 4;
     localparam integer SETS = 1 << SET_BITS;
@@ -23,92 +38,183 @@ module predictor(
     wire call_op = (branch_inst[31:26] == 6'h15) || (jirl && branch_inst[4:0] == 1);
     wire ret_op = jirl && branch_inst[25:0] == 26'h20; // jirl r0,r1,0
 
-    // RAS changes only on resolved branches. On overflow discard the oldest
-    // entry, on underflow keep the last indirect destination from the BTB.
+    // Resolved calls provide the recovery point for the speculative RAS.
+    // On overflow discard the oldest entry. Underflow uses the BTB.
     logic [31:0] ras [0:15];
     logic [3:0] tos;
     logic [4:0] depth;
+    wire push_call = update && taken && call_op;
+    wire pop_call = update && taken && ret_op && depth!=0;
+    wire [3:0] retired_top = push_call ? tos+4'd1 : pop_call ? tos-4'd1 : tos;
+    wire [4:0] retired_depth = push_call && !depth[4] ? depth+5'd1 :
+                               pop_call ? depth-5'd1 : depth;
     always_ff @(posedge clk) begin
         if (!resetn) begin
             tos <= 0;
             depth <= 0;
-        end else if (update && taken) begin
-            if (call_op) begin
-                ras[tos + 4'd1] <= branch_pc + 4;
-                tos <= tos + 1'b1;
-                if (!depth[4]) depth <= depth + 1'b1;
-            end else if (ret_op && depth != 0) begin
-                tos <= tos - 1'b1;
-                depth <= depth - 1'b1;
-            end
+        end else begin
+            if (push_call) ras[tos+4'd1] <= branch_pc+4;
+            tos <= retired_top;
+            depth <= retired_depth;
         end
     end
 
-    // Each conditional branch owns a seven-bit local outcome history.
-    // Resolve its next pattern in the training pipeline, leaving only
-    // the per-PC direction lookup on the fetch path.
-    logic pattern_update, actual;
-    logic [31:0] pattern_pc;
+    // The fetch stack shadows speculative writes. After a redirect the
+    // resolved stack is authoritative, including this cycle's update.
+    // Register push/pop intent so BTB selection does not feed a RAM WE.
+    logic [31:0] shadow [0:15];
+    logic [15:0] shadowed;
+    logic [3:0] top;
+    logic [4:0] level;
+    logic push, pop;
+    logic [31:0] predicted_call;
+    wire [31:0] return_pc = shadowed[top] ? shadow[top] : ras[top];
     always_ff @(posedge clk) begin
-        pattern_update <= resetn && update && branch_inst[31:26]>=6'h16;
-        pattern_pc <= branch_pc;
-        actual <= taken;
+        if (!resetn || recover) begin
+            shadowed <= 0;
+            top <= !resetn ? 0 : retired_top;
+            level <= !resetn ? 0 : retired_depth;
+        end else if (push) begin
+            shadow[top+4'd1] <= predicted_call+4;
+            shadowed[top+4'd1] <= 1;
+            top <= top+4'd1;
+            if (!level[4]) level <= level+5'd1;
+        end else if (pop && level!=0) begin
+            top <= top-4'd1;
+            level <= level-5'd1;
+        end
     end
-    wire [SET_BITS-1:0] local_pc = pattern_pc[TAG_LSB-1:4];
-    wire [1:0] bucket = pattern_pc[5:4] ^ pattern_pc[8:7] ^ pattern_pc[11:10];
-    logic [3:0] move, is_return;
+
+    // Conditional branches use two sources of evidence. A per-slot
+    // saturating counter reacts immediately. A shared background trainer
+    // compares several lengths of the same branch's own outcome history.
+    // Fetch only sees a two-bit cached recommendation per BTB entry.
+    logic [3:0] modal;
+    logic [5:0] learn, actual, base;
+    logic [13:0] key_pc [0:5];
+    always_ff @(posedge clk) begin
+        learn <= resetn ? {learn[4:0],update && branch_inst[31:26]>=6'h16} : 6'b0;
+        actual <= {actual[4:0],taken};
+        base <= {base[4:0],modal[branch_pc[3:2]]};
+        key_pc[0] <= branch_pc[15:2];
+        for (int j=1;j<6;j++) key_pc[j] <= key_pc[j-1];
+    end
+
+    (* ram_style="distributed" *) logic [31:0] outcomes [0:511];
+    initial for (int j=0;j<512;j++) outcomes[j]=0;
+    wire [8:0] local_id = key_pc[0][8:0];
+    logic [31:0] past, recent;
+    always_ff @(posedge clk) begin
+        past <= outcomes[local_id];
+        recent <= {outcomes[local_id][30:0],actual[0]};
+        if (learn[0]) outcomes[local_id] <= {outcomes[local_id][30:0],actual[0]};
+    end
+
+    // An entry holds valid, a five-bit signature and a two-bit counter.
+    // The signature rejects unrelated histories hashing to the same row.
+    function automatic logic [15:0] pattern(input logic [13:0] pc,
+                                           input logic [31:0] h);
+        pattern = {pc[4:0]^pc[9:5]^h[9:5]^h[24:20],
+                   h[10:0]^h[21:11]^{1'b0,h[31:22]}^{pc[7:0],3'b0}^{5'b0,pc[13:8]}};
+    endfunction
+    function automatic logic [1:0] count2(input logic [1:0] old,input logic up);
+        count2 = up ? (&old ? old : old+1'b1) : (|old ? old-1'b1 : old);
+    endfunction
+    localparam integer N = 6;
+    logic [N-1:0] before_valid, after_valid, before_sign, after_sign;
+    for (genvar r=0;r<N;r++) begin : lengths
+        localparam integer WIDTH = r==0 ? 2 : r==1 ? 5 : r==2 ? 8 : r==3 ? 12 :
+                                   r==4 ? 17 : 24;
+        localparam logic [31:0] MASK = 32'hffff_ffff >> (32-WIDTH);
+        logic [15:0] prev_key, next_key, write_key;
+        logic [4:0] next_tag;
+        // Two copies provide one training read and one look-ahead read
+        // per cycle using simple dual-port block memories.
+        (* ram_style="block" *) logic [7:0] trained [0:2047];
+        (* ram_style="block" *) logic [7:0] predicted [0:2047];
+        initial for (int j=0;j<2048;j++) begin
+            trained[j]=0;
+            predicted[j]=0;
+        end
+        logic [7:0] prior, likely;
+        wire matched = prior[7:2]=={1'b1,write_key[15:11]};
+        wire [1:0] adjusted = matched ? count2(prior[1:0],actual[3]) :
+                                        {actual[3],!actual[3]};
+        wire [7:0] value = {1'b1,write_key[15:11],adjusted};
+        always_ff @(posedge clk) begin
+            prev_key <= pattern(key_pc[1],past & MASK);
+            next_key <= pattern(key_pc[1],recent & MASK);
+            prior <= trained[prev_key[10:0]];
+            likely <= predicted[next_key[10:0]];
+            write_key <= prev_key;
+            next_tag <= next_key[15:11];
+            if (learn[3]) begin
+                trained[write_key[10:0]] <= value;
+                predicted[write_key[10:0]] <= value;
+            end
+            before_valid[r] <= matched && (prior[1]==prior[0]);
+            before_sign[r] <= prior[1];
+            after_valid[r] <= likely[7:2]=={1'b1,next_tag} && (likely[1]==likely[0]);
+            after_sign[r] <= likely[1];
+        end
+    end
+
+    // Use the longest confident match. The chooser only trains on
+    // disagreement, so a nearly random branch can keep its stable bias.
+    logic old_choice, new_choice;
+    always_comb begin
+        old_choice = 0;
+        new_choice = 0;
+        for (int n=0;n<N;n++) begin
+            if (before_valid[n]) old_choice = before_sign[n];
+            if (after_valid[n]) new_choice = after_sign[n];
+        end
+    end
+    logic change, correct, override_valid, override_sign;
+    always_ff @(posedge clk) begin
+        change <= |before_valid && old_choice!=base[4];
+        correct <= old_choice==actual[4];
+        override_valid <= |after_valid;
+        override_sign <= new_choice;
+    end
+    wire [1:0] decision_slot = key_pc[5][1:0];
+    wire [6:0] decision_index = key_pc[5][8:2];
+    logic [3:0] move, is_return, is_call;
+    wire conditional_op = branch_inst[31:26]>=6'h16;
     wire [3:0] active_slots = 4'b1111 << fetch_pc[3:2];
     logic [31:0] dest [0:3];
     for (genvar s = 0; s < 4; s++) begin : bank
         logic [SETS-1:0] valid;
         logic [HIGH:TAG_LSB] tags [0:SETS-1];
-        logic [1:0] history [0:SETS-1];
-        logic [34:0] destinations [0:SETS-1];
-        logic [6:0] outcomes [0:SETS-1];
-        (* ram_style="distributed" *) logic [1:0] patterns [0:511];
+        logic [3:0] history [0:SETS-1];
+        // Detect strict alternation locally. In a short loop the next
+        // fetch can arrive before the pattern trainer finishes.
+        logic [5:0] last_six [0:SETS-1];
+        logic [35:0] destinations [0:SETS-1];
         logic [1:0] direction [0:SETS-1];
-        initial begin
-            for (int n=0;n<SETS;n++) begin
-                outcomes[n]=0;
-                direction[n]=1;
-            end
-            for (int n=0;n<512;n++) patterns[n]=1;
+        logic [1:0] chooser [0:SETS-1];
+        initial for (int n=0;n<SETS;n++) begin
+            direction[n]=1;
+            chooser[n]=2;
+            history[n]=7;
+            last_six[n]=0;
         end
-        wire [6:0] past = outcomes[local_pc];
-        wire [6:0] recent = {past[5:0],actual};
-        wire learn = pattern_update && pattern_pc[3:2]==s;
-        logic [8:0] prev_key, next_key, save_key;
-        logic [SET_BITS-1:0] index1,index2;
-        logic valid1,valid2,taken1,taken2,same_pattern;
-        logic [1:0] prior, likely;
-        wire [1:0] adjusted = taken2 ? (&prior ? prior : prior+1'b1) :
-                                       (|prior ? prior-1'b1 : prior);
-        always_ff @(posedge clk) begin
-            if (learn) outcomes[local_pc] <= recent;
-            prev_key <= {bucket,past};
-            next_key <= {bucket,recent};
-            valid1 <= resetn && learn;
-            taken1 <= actual;
-            index1 <= local_pc;
-
-            prior <= patterns[prev_key];
-            likely <= patterns[next_key];
-            same_pattern <= prev_key==next_key;
-            save_key <= prev_key;
-            valid2 <= resetn && valid1;
-            taken2 <= taken1;
-            index2 <= index1;
-
-            if (valid2) begin
-                patterns[save_key] <= adjusted;
-                direction[index2] <= same_pattern ? adjusted : likely;
-            end
+        wire [1:0] trust = chooser[decision_index];
+        wire [1:0] confidence = change ? count2(trust,correct) : trust;
+        always_ff @(posedge clk) if (learn[5] && decision_slot==s) begin
+            chooser[decision_index] <= confidence;
+            direction[decision_index] <= confidence[1] && override_valid ? {2{override_sign}} : 2'b01;
         end
-        wire [1:0] h = history[train];
+        wire [3:0] h = history[train];
+        assign modal[s] = h[3];
         wire same = valid[train] && tags[train] == tag;
-        wire [1:0] next = !same ? {taken, !taken} :
-                          taken ? (&h ? 2'd3 : h + 1'b1) :
-                                  (|h ? h - 1'b1 : 2'd0);
+        wire [3:0] next = !same ? {taken, {3{!taken}}} :
+                          taken ? (&h ? h : h + 1'b1) :
+                                  (|h ? h - 1'b1 : h);
+        wire alternates = (last_six[train]==6'b010101 && !taken) ||
+                          (last_six[train]==6'b101010 && taken);
+        wire use_pattern = conditional_op && !alternates;
+        wire default_sign = !conditional_op || (alternates ? !taken : next[3]);
         wire train_bank = update && branch_pc[3:2] == s;
         always_ff @(posedge clk) begin
             if (!resetn) valid <= 0;
@@ -116,15 +222,14 @@ module predictor(
             if (train_bank) begin
                 tags[train] <= tag;
                 history[train] <= next;
-                // Keep the two-bit saturating counter local to the
-                // write port. Fetch only needs the updated sign bit.
-                destinations[train] <= {next[1],branch_inst[31:26]>=6'h16,ret_op,branch_target};
+                last_six[train] <= {last_six[train][4:0],taken};
+                destinations[train] <= {default_sign,use_pattern,call_op,ret_op,branch_target};
             end
         end
-        wire fallback, conditional;
-        assign {fallback,conditional,is_return[s],dest[s]} = destinations[lookup];
+        wire fallback, consult;
+        assign {fallback,consult,is_call[s],is_return[s],dest[s]} = destinations[lookup];
         wire [1:0] advice = direction[lookup];
-        wire positive = !conditional || (&advice) || (|advice && fallback);
+        wire positive = consult ? ((&advice) || (|advice && fallback)) : fallback;
         // The lookup splits across three parallel six-input LUTs:
         // three tag bits, two plus valid, and the direction vote with
         // the starting slot. No priority chain follows the tag match.
@@ -138,9 +243,16 @@ module predictor(
     assign predict = |move;
     assign slot = {!(|move[1:0]) && |move[3:2],
                    !move[0] && (move[1] || (!move[2] && move[3]))};
+    wire [3:0] first = {move[3] && !(|move[2:0]), move[2] && !(|move[1:0]),
+                        move[1] && !move[0], move[0]};
+    always_ff @(posedge clk) begin
+        push <= resetn && accept_fetch && !recover && |(first & is_call);
+        pop <= resetn && accept_fetch && !recover && |(first & is_return);
+        predicted_call <= {fetch_pc[31:4],slot,2'b0};
+    end
     wire [31:0] guess [0:3];
     for (genvar i=0; i<4; i++) begin : muxes
-        assign guess[i] = is_return[i] && depth!=0 ? ras[tos] : dest[i];
+        assign guess[i] = is_return[i] && level!=0 ? return_pc : dest[i];
     end
 
     // Resolve each pair in parallel. Fold the fall-through into the

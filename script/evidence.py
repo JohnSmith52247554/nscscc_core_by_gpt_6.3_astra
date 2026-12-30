@@ -163,11 +163,13 @@ def write_summary(out, summary, rows):
         lines += ["", "## 随机背压与定向相关测试", "",
                   f"共 {len(summary['pipeline_seeds'])} 组随机种子，"
                   f"顺序模型核对 {summary['pipeline_retired']:,} 条退休指令。"
-                  "每组均要求触发下列六种情况。见[流水线日志](pipeline.txt)。",
+                  "每组均要求触发下列九种情况。见[流水线日志](pipeline.txt)。",
                   "", "| 事件 | 总次数 |", "|---|---:|"]
         for key, label in [("dual_load", "同一行双读"), ("line_replay", "页内跨行重取"),
                            ("page_replay", "跨页重取"), ("annul_ale", "取消错误路径的未对齐整字加载"),
-                           ("late_cmp", "延迟分支比较"), ("late_store", "加载到存储转发")]:
+                           ("late_cmp", "延迟分支比较"), ("late_store", "加载到存储转发"),
+                           ("recovered", "命中分支恢复缓冲"), ("paired_off", "非零偏移的指针与访存配对"),
+                           ("mulh", "有符号或无符号高位乘法")]:
             lines.append(f"| {label} | {fields[key]:,} |")
     (out / "README.md").write_text("\n".join(lines) + "\n")
 
@@ -277,14 +279,14 @@ def main():
         (out / "xsim-perf.csv").unlink(missing_ok=True)
         (out / "xsim-perf.tar.gz").unlink(missing_ok=True)
     if args.unit:
-        check("Unit tests passed (11)." in read(args.unit), "Incomplete unit tests")
+        check("Unit tests passed (12)." in read(args.unit), "Incomplete unit tests")
         shutil.copyfile(args.unit, out / "unit.txt")
     if args.pipeline:
         trials = read(args.pipeline)
         seeds = re.findall(r"^seed (\d+)$", trials, re.M)
         counts = re.findall(r"^pipeline PASS cycles=\d+ retired=(\d+) ", trials, re.M)
         check(0 < len(seeds) == len(counts), "Incomplete pipeline tests")
-        keys = ("dual_load", "line_replay", "page_replay", "annul_ale", "late_cmp", "late_store")
+        keys = ("dual_load", "line_replay", "page_replay", "annul_ale", "late_cmp", "late_store", "recovered", "paired_off", "mulh")
         events = [dict(re.findall(r"(\w+)=(\d+)", line))
                   for line in trials.splitlines() if line.startswith("coverage ")]
         check(len(events) == len(seeds) and all(int(event.get(k, 0)) > 0

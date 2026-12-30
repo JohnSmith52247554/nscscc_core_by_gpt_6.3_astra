@@ -81,7 +81,33 @@ module dcache (
     wire store_hit = lookup && q_cmd == NORMAL && q_cached && usable && q_wr;
     wire allocating = state == ALLOC;
     wire filling = state == FILL_RESP && d_valid;
-    wire install = (filling && d_last) || allocating;
+    // Collect ascending full-word stores to physical RAM in a spare way.
+    // These stores still transact externally. A line becomes visible on
+    // completion of the sixteenth store, never after a partial sequence.
+    wire ordinary_ram = q_addr[31:28]==4'h0 || q_addr[31:24]==8'h1c ||
+                        q_addr[30] || q_addr[31:29]==3'b100;
+    logic [25:0] assembling;
+    logic [1:0] staging_way;
+    logic [3:0] expected;
+    logic collect, replace_valid;
+    // Victim and replacement validity have been latched by BYPASS_REQ.
+    // The chosen way must remain unchanged, including on RAM aliasing.
+    wire extending = q_addr[5:2] == expected && q_addr[31:6] == assembling &&
+                     victim == staging_way;
+    wire next_store = ordinary_ram && full_store && q_size==2 && q_addr[1:0]==0 &&
+                      !replace_valid && (q_addr[5:2]==0 || extending);
+    always_ff @(posedge clk) begin
+        if (!resetn || (lookup && (q_cmd!=NORMAL || q_cached))) expected <= 0;
+        else if (state==BYPASS_REQ && d_accept && q_wr) begin
+            assembling <= q_addr[31:6];
+            staging_way <= victim;
+            expected <= next_store ? q_addr[5:2]+1'b1 : 4'b0;
+        end
+        if (state==BYPASS_REQ) collect <= next_store;
+    end
+    wire observed = state == BYPASS_RESP && d_valid && d_last && collect;
+    wire publish = observed && &q_addr[5:2];
+    wire install = (filling && d_last) || allocating || publish;
     wire invalidate = lookup && (q_cmd == INIT_INDEX || q_cmd == WB_INDEX ||
                                    (q_cmd == WB_HIT && matched));
     wire [1:0] inv_way = q_cmd == WB_HIT ? hit_way : q_addr[1:0];
@@ -140,20 +166,27 @@ module dcache (
             upper_hit <= tags[read_set][18:15] == {1'b1,addr[31:29]};
         end
         assign hit[way] = lower_hit && upper_hit;
+        // The minimum 1 MiB physical memory can alias higher address
+        // bits. An uncached write discards a clean copy of any alias.
+        // Apply this in BYPASS_REQ, off the tag-lookup write port path.
+        logic discard;
         always_ff @(posedge clk) begin
+            if (lookup) discard <= q_wr && ordinary_ram && valid[way] &&
+                                   !dirty[way] && tag_q[way][5:0]==q_tag[5:0];
             tag_q[way] <= state == SCAN_ADDR ? tags[meta_set] : tags[read_set];
-            if (state == CLEAR || (invalidate && inv_way == way))
+            if (state == CLEAR || (invalidate && inv_way == way) ||
+                (state==BYPASS_REQ && discard))
                 tags[meta_set] <= '0;
             else if (install && victim == way)
                 tags[meta_set] <= {1'b1,q_tag};
             if (install && victim == way)
-                modified[meta_set] <= q_wr || keep_dirty;
+                modified[meta_set] <= !publish && (q_wr || keep_dirty);
             else if (store_hit && hit[way])
                 modified[meta_set] <= 1'b1;
             else if (state == SCAN_TEST && scan[1:0] == way)
                 modified[meta_set] <= 1'b0;
         end
-        wire [3:0] we = ((allocating || (filling && !saved_mask[beat])) && victim == way) ? 4'hf :
+        wire [3:0] we = ((allocating || observed || (filling && !saved_mask[beat])) && victim == way) ? 4'hf :
                         (store_hit && hit[way]) ? q_strb : 4'h0;
         always_ff @(posedge clk) begin
             data_q[way] <= words[read_index];
@@ -214,7 +247,6 @@ module dcache (
                           q_cmd == SYNC_ALL ? scan[1:0] : inv_way;
     wire write_cmd = valid[inv_way] && dirty[inv_way];
     wire write_scan = valid[scan_way] && dirty[scan_way];
-    logic replace_valid;
     wire write_victim = replace_valid && dirty[victim];
     always_ff @(posedge clk) begin
         if (!resetn) begin

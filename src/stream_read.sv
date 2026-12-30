@@ -33,6 +33,23 @@ module stream_read #(
     // competition RAM every unused burst delays the following demand.
     logic [25:0] prev [0:3];
     logic [3:0] history;
+    // Predict a repeated positive stride in the same physical page.
+    // prev stores the successor of each past line, hence the +1.
+    wire [6:0] stride = {1'b0,prev[0][5:0]} - {1'b0,prev[1][5:0]};
+    logic [6:0] expected;
+    logic [3:0] distance;
+    logic trained;
+    // A cacheable request occupies at least LOOKUP and a response
+    // cycle after IDLE, leaving time to compute its next prediction.
+    always_ff @(posedge clk) begin
+        expected <= {1'b0,prev[0][5:0]} + stride - 1'b1;
+        distance <= stride[3:0];
+        trained <= history[1] && stride>=2 && stride<16 &&
+                   prev[0][25:6]==prev[1][25:6] && |prev[1][5:0];
+    end
+    wire [6:0] next_offset = expected + {3'b0,distance};
+    wire striding = history[1] && trained && !next_offset[6] &&
+                    {prev[0][25:6],expected[5:0]}==d_addr[31:6];
     wire stream = (history[1] && d_addr[31:6] == prev[0] && prev[0] == prev[1]+1'b1)
                || (history[3] && d_addr[31:6] == prev[1] && prev[1] == prev[3]+1'b1);
     always_ff @(posedge clk) begin
@@ -88,8 +105,20 @@ module stream_read #(
     logic [3:0] mirror_index;
     logic clearing;
     logic [9:0] clear_index;
-    wire tag_matches = saved_meta[31:16] == saved_address[31:16];
-    wire mirror_hit = observing && tag_matches && &saved_meta[15:0];
+    // The BRAM outputs arrive late. Check the tag in LUT-sized groups.
+    // The mask update needs a full tag compare, but the read qualification
+    // can fold the complete-word checks into the reduction in parallel.
+    (* keep="true" *) wire [5:0] equal_group;
+    for (genvar g=0; g<5; g++) begin : check_tag
+        assign equal_group[g] = saved_meta[16+3*g+:3] == saved_address[16+3*g+:3];
+    end
+    assign equal_group[5] = saved_meta[31] == saved_address[31];
+    wire tag_matches = &equal_group;
+    (* keep="true" *) wire [2:0] complete = {&saved_meta[15:12], &saved_meta[11:6],
+                                              &saved_meta[5:0]};
+    (* keep="true" *) wire low_ok = (&equal_group[2:0]) && (&complete);
+    (* keep="true" *) wire high_ok = (&equal_group[5:3]) && observing;
+    wire mirror_hit = low_ok && high_ok;
     // Writes always replace. Preserve already collected words if a
     // source read aliases the destination of a memory copy in this set.
     wire read_space = tag_matches || !(|saved_meta[15:0]);
@@ -135,18 +164,32 @@ module stream_read #(
         mirror_data <= mirror_word;
     end
 
-    wire issue_demand = state == LOOKUP && !(|hits) && !mirror_hit;
-    wire try_ahead = remaining != 0 && !mirror_hit && following[25:6] == line[25:6] &&
-                     !(state == IDLE && d_req) && state != BYPASS && !issue_demand;
-    wire issue_extra = try_ahead && !(|prefetched);
-    wire reserve = (issue_demand || issue_extra) && !invalidate &&
-                   !launch && count < 3 && |free_lanes;
+    // Choose a candidate without waiting for the replica tags. A mirror
+    // hit vetoes the final reservation only. The output slot is idle
+    // whenever we form a candidate, so its payload can be staged early.
+    wire demand = state == LOOKUP && !(|hits);
+    wire lookahead = remaining != 0 && following[25:6] == line[25:6] &&
+                     !(state == IDLE && d_req) && state != BYPASS && !demand;
+    (* keep="true" *) wire propose = (demand || (lookahead && !(|prefetched))) &&
+                                    !invalidate && !launch && count < 3 && |free_lanes;
+    (* keep="true" *) wire step = lookahead && (|prefetched || propose);
+    wire [25:0] candidate = demand ? line : following;
+    wire reserve = propose && !mirror_hit;
+    wire use_mirror = demand && !invalidate && mirror_hit;
+    // Local lane enables avoid routing a late shared write enable through
+    // a second decoder to all 104 address bits.
+    wire [3:0] grant;
+    for (genvar lane=0; lane<4; lane++) begin : lane_select
+        (* keep="true" *) wire selected = propose && alloc==lane;
+        assign grant[lane] = selected && !mirror_hit;
+        always_ff @(posedge clk) if (grant[lane]) bases[lane] <= candidate;
+    end
     // Hits are stable throughout the burst, avoiding a late tag compare
     // from each line buffer through the data cache BRAM write enables.
     always_ff @(posedge clk) begin
         if (!resetn || invalidate) hits <= 0;
         else if (d_accept) hits <= conflicts;
-        else if (reserve && issue_demand) hits <= 4'd1 << alloc;
+        else if (reserve && demand) hits <= grant;
     end
     wire push = launch && m_accept;
     wire received = m_valid && state != BYPASS && count != 0;
@@ -185,13 +228,16 @@ module stream_read #(
             word_no <= 0;
             reply_word <= 0;
         end else begin
-            if (reserve) begin
-                launch <= 1;
-                launch_line <= issue_demand ? line : following;
+            if (propose) begin
+                launch_line <= candidate;
                 allocated <= alloc;
-                bases[alloc] <= issue_demand ? line : following;
-                present[alloc] <= 1;
-                filling[alloc] <= 1;
+            end
+            if (reserve) launch <= 1;
+            for (int lane=0; lane<4; lane++) begin
+                if (grant[lane]) begin
+                    present[lane] <= 1;
+                    filling[lane] <= 1;
+                end
             end
             if (received) word_no <= word_no + 1'b1;
             if (pop) begin
@@ -209,34 +255,35 @@ module stream_read #(
                 endcase
             end
             count <= count + {1'b0,push} - {1'b0,pop};
-            if (try_ahead && (|prefetched || reserve)) begin
+            if (step && !mirror_hit) begin
                 remaining <= remaining - 1'b1;
-                following <= following + 1'b1;
+                // A one-line stream is exhausted at the first step.
+                if (AHEAD > 1) following <= following + 1'b1;
             end
             case (state)
                 IDLE: if (d_accept) begin
                     if (want_cached) begin
                         state <= LOOKUP;
                         line <= d_addr[31:6];
-                        following <= d_addr[31:6] + 1'b1;
-                        remaining <= stream ? AHEAD[1:0] : 0;
+                        following <= striding ? {d_addr[31:12],next_offset[5:0]} : d_addr[31:6]+1'b1;
+                        remaining <= (stream || striding) && system_ram(d_addr) ? AHEAD[1:0] : 0;
                     end else begin
                         state <= BYPASS;
                         remaining <= 0;
                         if (d_write) present <= present & ~conflicts;
                     end
                 end
-                LOOKUP: if (direct) begin
+                LOOKUP: if (use_mirror) begin
+                    state <= PREPARE;
+                    remaining <= 0;
+                    reply_word <= 0;
+                end else if (direct) begin
                     active <= owner;
                     state <= STREAM;
                 end else if (|hits && !filling[match] && !invalidate) begin
                     active <= match;
                     reply_word <= 0;
                     state <= REPLAY;
-                end else if (!(|hits) && mirror_hit && !invalidate) begin
-                    state <= PREPARE;
-                    remaining <= 0;
-                    reply_word <= 0;
                 end
                 PREPARE: state <= MIRROR;
                 MIRROR: begin
