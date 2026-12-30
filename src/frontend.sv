@@ -44,33 +44,37 @@ module frontend(
     logic [1:0] head,tail,first;
     logic [2:0] count;
     logic pending;
+    wire fifo_valid0,fifo_valid1,fifo_valid2;
+    wire [6:0] fifo_fault0,fifo_fault1,fifo_fault2;
+    wire [31:0] fifo_pkt0,fifo_pkt1,fifo_pkt2,fifo_pc0,fifo_pc1,fifo_pc2;
+    wire [31:0] fifo_inst0,fifo_inst1,fifo_inst2,fifo_next0,fifo_next1,fifo_next2;
     wire [1:0] nhead = head + 1'b1;
     wire last0 = first == fifo[head].last;
     wire [1:0] second = last0 ? fifo[nhead].start_pc[3:2] : first+1'b1;
     wire [1:0] idx1 = last0 ? nhead : head;
     wire last1 = second == fifo[idx1].last;
-    assign valid0 = count!=0;
-    assign valid1 = count>1 || (count!=0 && !last0);
-    assign fault0 = fifo[head].fault;
-    assign fault1 = fifo[idx1].fault;
-    assign pkt0 = fifo[head].start_pc;
-    assign pkt1 = fifo[idx1].start_pc;
-    assign pc0 = {pkt0[31:4],first,pkt0[1:0]};
-    assign pc1 = {pkt1[31:4],second,pkt1[1:0]};
-    assign inst0 = words[head][32*first+:32];
+    assign fifo_valid0 = count!=0;
+    assign fifo_valid1 = count>1 || (count!=0 && !last0);
+    assign fifo_fault0 = fifo[head].fault;
+    assign fifo_fault1 = fifo[idx1].fault;
+    assign fifo_pkt0 = fifo[head].start_pc;
+    assign fifo_pkt1 = fifo[idx1].start_pc;
+    assign fifo_pc0 = {fifo_pkt0[31:4],first,fifo_pkt0[1:0]};
+    assign fifo_pc1 = {fifo_pkt1[31:4],second,fifo_pkt1[1:0]};
+    assign fifo_inst0 = words[head][32*first+:32];
     // Read both candidates before testing the packet boundary. The
     // comparison only selects a word and never drives the RAM address.
     wire [1:0] following = first+2'd1;
     wire [1:0] next_first = fifo[nhead].start_pc[3:2];
     wire [31:0] same_packet = words[head][32*following+:32];
     wire [31:0] next_packet = words[nhead][32*next_first+:32];
-    assign inst1 = last0 ? next_packet : same_packet;
-    assign next0 = last0 ? fifo[head].npc : {pkt0[31:4],first+2'd1,pkt0[1:0]};
+    assign fifo_inst1 = last0 ? next_packet : same_packet;
+    assign fifo_next0 = last0 ? fifo[head].npc : {fifo_pkt0[31:4],first+2'd1,fifo_pkt0[1:0]};
     wire [31:0] same_npc = following == fifo[head].last ? fifo[head].npc :
-                           {pkt0[31:4],first+2'd2,pkt0[1:0]};
+                           {fifo_pkt0[31:4],first+2'd2,fifo_pkt0[1:0]};
     wire [31:0] first_npc = next_first == fifo[nhead].last ? fifo[nhead].npc :
                             {fifo[nhead].start_pc[31:4],next_first+2'd1,fifo[nhead].start_pc[1:0]};
-    assign next1 = last0 ? first_npc : same_npc;
+    assign fifo_next1 = last0 ? first_npc : same_npc;
     // Read at most two fetch blocks per cycle. Adjacent one-word
     // blocks leave the third decoder idle.
     wire ends_here = !last0 && following==fifo[head].last;
@@ -78,13 +82,13 @@ module frontend(
     wire other_block = last0 || ends_here;
     wire [1:0] idx2 = other_block ? nhead : head;
     wire last2 = third == fifo[idx2].last;
-    assign valid2 = other_block ? count>1 && !(last0 && last1) : count!=0;
-    assign fault2 = fifo[idx2].fault;
-    assign pkt2 = fifo[idx2].start_pc;
-    assign pc2 = {pkt2[31:4],third,pkt2[1:0]};
-    assign inst2 = last0 ? words[nhead][{next_first+2'd1,5'b0}+:32] :
+    assign fifo_valid2 = other_block ? count>1 && !(last0 && last1) : count!=0;
+    assign fifo_fault2 = fifo[idx2].fault;
+    assign fifo_pkt2 = fifo[idx2].start_pc;
+    assign fifo_pc2 = {fifo_pkt2[31:4],third,fifo_pkt2[1:0]};
+    assign fifo_inst2 = last0 ? words[nhead][{next_first+2'd1,5'b0}+:32] :
                    ends_here ? next_packet : words[head][{first+2'd2,5'b0}+:32];
-    assign next2 = last2 ? fifo[idx2].npc : {pkt2[31:4],third+2'd1,pkt2[1:0]};
+    assign fifo_next2 = last2 ? fifo[idx2].npc : {fifo_pkt2[31:4],third+2'd1,fifo_pkt2[1:0]};
     wire [1:0] drop = {1'b0,(pop!=0 && last0)} + {1'b0,(pop>=2 && last1)}
                      + {1'b0,(pop==3 && last2)};
     wire [1:0] new_head = head + drop;
@@ -93,6 +97,32 @@ module frontend(
     wire stall, filling, draining;
     assign i_busy = draining || filling;
     wire push = pending && !stall;
+    // When the packet FIFO is empty, decode directly from the returning
+    // cache group. Any unconsumed words remain in the ordinary FIFO.
+    wire bypass = count==0;
+    wire [1:0] start = meta.start_pc[3:2];
+    wire [2:0] available = {1'b0,meta.last} - {1'b0,start} + 3'd1;
+    assign valid0 = bypass ? push && available>0 : fifo_valid0;
+    assign fault0 = bypass ? meta.fault : fifo_fault0;
+    assign pkt0 = bypass ? meta.start_pc : fifo_pkt0;
+    assign pc0 = bypass ? {meta.start_pc[31:4],start+2'd0,meta.start_pc[1:0]} : fifo_pc0;
+    assign inst0 = bypass ? data[{start+2'd0,5'b0}+:32] : fifo_inst0;
+    assign next0 = bypass ? (available==1 ? iva :
+                     {meta.start_pc[31:4],start+2'd1,meta.start_pc[1:0]}) : fifo_next0;
+    assign valid1 = bypass ? push && available>1 : fifo_valid1;
+    assign fault1 = bypass ? meta.fault : fifo_fault1;
+    assign pkt1 = bypass ? meta.start_pc : fifo_pkt1;
+    assign pc1 = bypass ? {meta.start_pc[31:4],start+2'd1,meta.start_pc[1:0]} : fifo_pc1;
+    assign inst1 = bypass ? data[{start+2'd1,5'b0}+:32] : fifo_inst1;
+    assign next1 = bypass ? (available==2 ? iva :
+                     {meta.start_pc[31:4],start+2'd2,meta.start_pc[1:0]}) : fifo_next1;
+    assign valid2 = bypass ? push && available>2 : fifo_valid2;
+    assign fault2 = bypass ? meta.fault : fifo_fault2;
+    assign pkt2 = bypass ? meta.start_pc : fifo_pkt2;
+    assign pc2 = bypass ? {meta.start_pc[31:4],start+2'd2,meta.start_pc[1:0]} : fifo_pc2;
+    assign inst2 = bypass ? data[{start+2'd2,5'b0}+:32] : fifo_inst2;
+    assign next2 = bypass ? (available==3 ? iva :
+                     {meta.start_pc[31:4],start+2'd3,meta.start_pc[1:0]}) : fifo_next2;
     wire issue = resetn && maintenance==0 && !iwait && !fence_i && !stall && count<4 && !(count==3 && pending);
     // A dedicated address register drives only the BTB tag and vote
     // arrays, leaving targets and translation on the ordinary PC.
@@ -159,14 +189,20 @@ module frontend(
             if (push) begin
                 tail <= tail + 1'b1;
             end
-            count <= count + {2'b0,push} - {1'b0,drop};
-            head <= new_head;
-            if (count == {1'b0,drop} && push)
-                first <= meta.start_pc[3:2];
-            else if (pop!=0) begin
-                if (pop==1) first <= second;
-                else if (pop==3) first <= last2 ? fifo[new_head].start_pc[3:2] : third+1'b1;
-                else first <= last1 ? fifo[new_head].start_pc[3:2] : second+1'b1;
+            if (bypass && pop!=0) begin
+                count <= {1'b0,pop}==available ? 0 : 1;
+                head <= {1'b0,pop}==available ? nhead : head;
+                first <= start+pop;
+            end else begin
+                count <= count + {2'b0,push} - {1'b0,drop};
+                head <= new_head;
+                if (count == {1'b0,drop} && push)
+                    first <= meta.start_pc[3:2];
+                else if (pop!=0) begin
+                    if (pop==1) first <= second;
+                    else if (pop==3) first <= last2 ? fifo[new_head].start_pc[3:2] : third+1'b1;
+                    else first <= last1 ? fifo[new_head].start_pc[3:2] : second+1'b1;
+                end
             end
         end
     end
