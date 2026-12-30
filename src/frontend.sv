@@ -83,9 +83,8 @@ module frontend(
     wire predict_ok = predict && icached && !ifault[6];
     wire [1:0] end_slot = (!icached || ifault[6]) ? iva[3:2] :
                          predict_ok ? slot : 2'd3;
-    wire [31:0] linear_pc = {iva[31:4]+1'b1,4'b0};
-    wire [31:0] predicted_pc = (!icached || ifault[6]) ? iva+4 :
-                              (target | ({32{!predict}} & linear_pc));
+    // The predictor returns the linear group address on a miss.
+    wire [31:0] predicted_pc = (!icached || ifault[6]) ? iva+4 : target;
     // Stop proposing speculative traffic when a maintenance command
     // starts to drain the instruction port.
     // Stop background fills during a D-cache miss stream. A single
