@@ -788,13 +788,6 @@ module core_top (
     end
     wire special = barrier_op || irq ||
                    (data_op && !annul_memory && !probe_load && (misaligned || dfault[6]));
-`ifndef SYNTHESIS
-    always @(posedge clk) if (resetn && mv0) begin
-        assert(special == (m0.sys || exception));
-        assert(ic_op == do_ic);
-        assert(iterative == (m0.md && !fast_mul(m0)));
-    end
-`endif
     logic authorized;
     always_ff @(posedge clk) begin
         if (!resetn || redirect || advance) authorized <= 0;
@@ -1027,6 +1020,19 @@ module core_top (
         end
     end
 `ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && mv0) begin
+        // dfault is data, valid only on a completed translation. While
+        // waiting, check the interlock instead of comparing a stale or
+        // uninitialized fault code. This includes wrong-path addresses.
+        if (dvalid && dwait) begin
+            assert(!advance && !commit && !launch && !exc && !sys_commit);
+            assert(!priv_permit || (m0.mem && !do_dc));
+        end else begin
+            assert(special == (m0.sys || exception));
+        end
+        assert(ic_op == do_ic);
+        assert(iterative == (m0.md && !fast_mul(m0)));
+    end
     always @(posedge clk) if (resetn && commit && probe_load) begin
         assert(!m1.store && delayed && !m0.mem && m1.sequential);
     end
