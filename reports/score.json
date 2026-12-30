@@ -1,16 +1,16 @@
 {
   "clock": {
-    "requested_mhz": "128.571",
-    "cpu_period_ns": "7.778",
-    "cpu_mhz": "128.5677552069941",
+    "requested_mhz": "130",
+    "cpu_period_ns": "7.692",
+    "cpu_mhz": "130.00520020800832",
     "sys_period_ns": "10.000",
-    "wns_ns": "0.144",
-    "whs_ns": "0.056"
+    "wns_ns": "0.024",
+    "whs_ns": "0.053"
   },
   "reference_mhz": 33.333,
   "ipc_ratio": 1.6539692826695203,
   "ipc": 1.1385584303904053,
-  "speedup": 6.379477330397579,
+  "speedup": 6.4508027399678065,
   "required_mhz": 161.22669434924575,
   "target_met": false,
   "func": 58,
@@ -18,7 +18,7 @@
   "extfunc": 81,
   "perf": 20,
   "allbench": 20,
-  "bitstream_sha256": "e2c533a5ce3a689a04e059f7c49769c40d169272038a04d135b50734b02f9468",
+  "bitstream_sha256": "0de55476ce045ecdc5757b1fb035cbd57fcdd5a7735c969aba33693da143af69",
   "rtl_sha256": {
     "axi_master.sv": "4e16323f9359313ba28d65cd00d0ce6785c5db9aeb3ef0d1c382acd00dd40d0d",
     "core_top.sv": "7e819f0f47d96a4fd6e7e04b4583e2ff1b479baef2ea3352380c0a22a5accefb",
@@ -62,6 +62,16 @@
       "whs_ns": "0.056",
       "passed": true,
       "report_sha256": "0754a617eaa86ec4aeede147a20b8e7c2734025dd8a1d35d78a60f203bcb1097"
+    },
+    {
+      "requested_mhz": "130",
+      "cpu_period_ns": "7.692",
+      "cpu_mhz": "130.00520020800832",
+      "sys_period_ns": "10.000",
+      "wns_ns": "0.024",
+      "whs_ns": "0.053",
+      "passed": true,
+      "report_sha256": "c7f7f7e74438816577de6a35710eeee3d1c6deb57f53826acbbbf84fd1e59806"
     },
     {
       "requested_mhz": "133.333",
