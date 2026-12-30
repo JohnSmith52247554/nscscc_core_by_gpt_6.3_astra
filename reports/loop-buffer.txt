@@ -1,0 +1,100 @@
+loop shape=0 store=0 timing=0
+PASS retired=213 groups=55 exits=1 replays=0 reject=0 collision=0 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=0 timing=1
+PASS retired=216 groups=47 exits=1 replays=1 reject=2 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=0 timing=2
+PASS retired=216 groups=55 exits=1 replays=0 reject=2 collision=1 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=0 timing=3
+PASS retired=216 groups=55 exits=1 replays=0 reject=1 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=0 timing=4
+PASS retired=216 groups=49 exits=1 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=1 timing=0
+PASS retired=213 groups=58 exits=1 replays=0 reject=0 collision=0 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=1 timing=1
+PASS retired=216 groups=46 exits=1 replays=1 reject=2 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=1 timing=2
+PASS retired=216 groups=57 exits=0 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=1 timing=3
+PASS retired=216 groups=58 exits=1 replays=0 reject=1 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=1 timing=4
+PASS retired=216 groups=48 exits=1 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=0 store=0 timing=5
+PASS retired=213 groups=55 exits=1 replays=1 reject=3 collision=1 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=0 timing=0
+PASS retired=277 groups=58 exits=1 replays=0 reject=0 collision=0 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=0 timing=1
+PASS retired=280 groups=53 exits=1 replays=1 reject=2 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=0 timing=2
+PASS retired=280 groups=58 exits=1 replays=0 reject=2 collision=1 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=0 timing=3
+PASS retired=280 groups=58 exits=1 replays=0 reject=1 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=0 timing=4
+PASS retired=280 groups=53 exits=1 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=1 timing=0
+PASS retired=277 groups=58 exits=1 replays=0 reject=0 collision=0 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=1 timing=1
+PASS retired=280 groups=53 exits=1 replays=1 reject=2 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=1 timing=2
+PASS retired=280 groups=57 exits=0 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=1 timing=3
+PASS retired=280 groups=58 exits=1 replays=0 reject=1 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=1 timing=4
+PASS retired=280 groups=53 exits=1 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=1 store=0 timing=5
+PASS retired=277 groups=58 exits=1 replays=1 reject=3 collision=1 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=0 timing=0
+PASS retired=277 groups=56 exits=1 replays=0 reject=0 collision=0 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=0 timing=1
+PASS retired=280 groups=49 exits=1 replays=1 reject=2 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=0 timing=2
+PASS retired=280 groups=56 exits=1 replays=0 reject=2 collision=1 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=0 timing=3
+PASS retired=280 groups=56 exits=1 replays=0 reject=1 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=0 timing=4
+PASS retired=280 groups=50 exits=1 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=1 timing=0
+PASS retired=277 groups=56 exits=1 replays=0 reject=0 collision=0 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=1 timing=1
+PASS retired=280 groups=49 exits=1 replays=1 reject=2 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=1 timing=2
+PASS retired=280 groups=55 exits=0 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=1 timing=3
+PASS retired=280 groups=56 exits=1 replays=0 reject=1 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=1 timing=4
+PASS retired=280 groups=50 exits=1 replays=1 reject=3 collision=0 traps=1
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+loop shape=2 store=0 timing=5
+PASS retired=277 groups=56 exits=1 replays=1 reject=3 collision=1 traps=0
+- tb/loop_buffer_tb.sv:219: Verilog $finish
+Loop buffer tests passed (33).
