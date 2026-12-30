@@ -84,8 +84,13 @@ module indexed_predictor(
     logic push, pop;
     logic [31:0] predicted_call;
     wire [31:0] return_pc = shadowed[top] ? shadow[top] : ras[top];
+    // A confirmed call can arrive one cycle after recovery when
+    // it depended on an older load comparison. No push or pop
+    // can already be pending on the first cycle after a redirect.
+    logic recovering;
+    always_ff @(posedge clk) recovering <= resetn && recover;
     always_ff @(posedge clk) begin
-        if (!resetn || recover) begin
+        if (!resetn || recover || recovering) begin
             shadowed <= 0;
             top <= !resetn ? 0 : retired_top;
             level <= !resetn ? 0 : retired_depth;
