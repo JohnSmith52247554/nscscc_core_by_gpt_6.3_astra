@@ -466,7 +466,7 @@ module core_top (
     // Registered outcome and target checks suppress a wrong-path access
     // before the translation and exception checks in M.
     logic early_taken, wrong_target0, wrong_target1;
-    wire memory_safe = !near_branch && !win[0].indirect;
+    wire memory_safe = (!near_branch || !q1.store) && !win[0].indirect;
     logic [1:0] xnear, mnear, xnear1, xslot1;
     wire forward_store0 = !(dual_x && q0.rb==x1.dest) && q0.store && !q0.sys &&
                           db0.from_x_load && !da0.from_x_load && !da0.late;
@@ -497,7 +497,7 @@ module core_top (
                         q0.alu==0 && !q0.md && !q0.mem &&
                         (!q1.store || l1.pair_b || !db1.wait_x);
     wire address_pair = can_add_address && !late0;
-    wire needs_early = (q0.branch && q1.mem) ||
+    wire needs_early = (q0.branch && q1.mem && !near_branch) ||
                        (!fuse_pair && (l1.pair_a || l1.pair_b));
     logic x_address_pair;
     wire irq;
@@ -686,7 +686,11 @@ module core_top (
 
     // All side effects are authorized at the head of the pipeline. When the
     // second operation faults the first one is still allowed to retire.
-    wire annul_memory = m0.branch && (early_taken ? wrong_target0 : wrong_fall0);
+    // A branch waiting for load data may speculatively read cached
+    // direct RAM. Resolve it while the data cache checks tags. Unmapped,
+    // device or faulting addresses instead reissue on the resolved path.
+    wire probe_load = m0.branch && |mnear && mv1 && m1.mem;
+    wire annul_memory = m0.branch && !(|mnear) && (early_taken ? wrong_target0 : wrong_fall0);
     wire secondary_mem = mv1 && m1.mem && !m0.mem && !annul_memory;
     wire [31:0] phys2 = {dpa[31:29],ddirect ? address2[28:12] : dpa[28:12],address2[11:0]};
     wire second_ram = phys2[31:24]==8'h1c || phys2[31:28]==0 ||
@@ -751,10 +755,14 @@ module core_top (
         else if (inst[31:15]==17'h054) ecode=12;
         else if (m0.illegal) ecode=13;
         else if (m0.kernel && user_mode) ecode=14;
-        else if (mem && misaligned) ecode=9;
-        else if ((mem || translate_op) && dfault[6]) ecode=dfault[5:0];
+        else if (mem && !probe_load && misaligned) ecode=9;
+        else if ((mem || translate_op) && !probe_load && dfault[6]) ecode=dfault[5:0];
         else begin exception=0; ecode=0; end
     end
+    wire probe_ram = dpa[31:24]==8'h1c || dpa[31:28]==0 ||
+                     dpa[30] || dpa[31:29]==3'b100;
+    wire deny_load = probe_load && (misaligned || !dcached || !ddirect ||
+                                   dwait || dfault[6] || !probe_ram);
     wire [31:0] epc = secondary_mem && !irq ? m1.pc : m0.pc;
     wire [31:0] badv = m0.fault[6] ? m0.pc : dva;
     // The privilege unit always sees stable inputs for one full cycle.
@@ -775,7 +783,7 @@ module core_top (
         iterative <= x0.md && x0.mdop[2];
     end
     wire special = barrier_op || irq ||
-                   (data_op && !annul_memory && (misaligned || dfault[6]));
+                   (data_op && !annul_memory && !probe_load && (misaligned || dfault[6]));
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn && mv0) begin
         assert(special == (m0.sys || exception));
@@ -820,7 +828,7 @@ module core_top (
 `endif
     wire commit = advance && mv0 && !exception && !redirect;
     wire ivalid = resetn;
-    assign dvalid = mv0 && (mem || translate_op);
+    assign dvalid = mv0 && (mem || translate_op) && !probe_load;
     privileged #(.SERIALIZED(1), .PIPE_TLB_WRITE(1), .CHECK_LLSC_TRANSLATION(1))
         priv(.commit(priv_permit), .rj(ma), .rd(mb), .esubcode(9'b0), .*);
 
@@ -880,8 +888,8 @@ module core_top (
         cmp_m.pkt = packet_pc;
         cmp_m.which = fused ? {ml1.pair_a,ml1.pair_b} : mnear;
         cmp_m.slot = fused ? 0 : m_slot;
-        cmp_m.bad_t = bad_target;
-        cmp_m.bad_f = m_use1 ? wrong_fall1 : wrong_fall0;
+        cmp_m.bad_t = deny_load || bad_target;
+        cmp_m.bad_f = deny_load || (m_use1 ? wrong_fall1 : wrong_fall0);
         cmp_m.both = fused;
         cmp_m.keep1 = m_use1 && !fused;
     end
@@ -956,7 +964,7 @@ module core_top (
                                (offset2[1] ? raw_second[31:24] : raw_second[15:8]) & {8{mid2}},
                                raw_second[8*offset2+:8]};
     wire launch = ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
-    dcache l1d(.access(launch && !late_wrong),.addr(op_addr),.cached(dcached),.wr(store),
+    dcache l1d(.access(launch && !late_wrong && !deny_load),.addr(op_addr),.cached(dcached),.wr(store),
                .dual(dual_access),.addr2(phys2),.rdata2(raw_second),
                .recent_store(mstore),.recent_data(last_load),
                .cmd(dcmd),.wdata(write_data),.strb(byte_mask),.busy(d_busy),
@@ -1015,10 +1023,14 @@ module core_top (
         end
     end
 `ifndef SYNTHESIS
-    always @(posedge clk) if (resetn && commit && !late_wrong && mv1 && m0.branch && m1.mem)
+    always @(posedge clk) if (resetn && commit && probe_load) begin
+        assert(!m1.store && delayed && !m0.mem && m1.sequential);
+    end
+    always @(posedge clk) if (resetn && commit && !late_wrong && mv1 && m0.branch && m1.mem && !probe_load)
         assert(annul_memory == mispredict && !delayed && !m0.mem);
     always @(posedge clk) if (resetn && late_valid) begin
-        assert(!d_busy && !sys_commit && !exc);
+        assert(!sys_commit && !exc);
+        if (d_busy) assert(planesel && pload && !cmp_w.both && !cmp_w.keep1);
         assert((|(cmp_w.slot & cmp_w.which)) ? w1.valid : w0.valid);
     end
 `endif
@@ -1105,6 +1117,7 @@ module core_top (
             w0.value <= w_value0;
             w1.value <= w_value1;
         end else begin
+            if (late_wrong) p1.valid <= 0;
             w0.valid<=0;
             w1.valid<=0;
         end
