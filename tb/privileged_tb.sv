@@ -1,5 +1,5 @@
 // Run with script/unit.sh privileged
-module privileged_tb;
+module privileged_tb #(parameter bit SERIALIZED=0);
     bit clk, resetn, store, commit, exc;
     bit [7:0] intrpt;
     bit [5:0] ecode;
@@ -11,7 +11,7 @@ module privileged_tb;
     wire iwait, dwait;
     wire icached, dcached, irq, user_mode, llbit;
 
-    privileged dut(.*);
+    privileged #(.SERIALIZED(SERIALIZED)) dut(.*);
     task automatic tick;
         #2 clk = 1;
         #2 clk = 0;
@@ -19,6 +19,7 @@ module privileged_tb;
     endtask
     task automatic execute(input logic [31:0] opcode);
         inst = opcode;
+        if (SERIALIZED) tick();
         commit = 1;
         tick();
         commit = 0;
@@ -29,6 +30,7 @@ module privileged_tb;
     endtask
     task automatic check(input logic [13:0] addr, input logic [31:0] expected);
         inst = {8'h04,addr,5'd0,5'd2};
+        if (SERIALIZED) tick();
         #1;
         if (csr_result !== expected)
             $fatal(1,"CSR %h reads %h, expected %h", addr, csr_result, expected);

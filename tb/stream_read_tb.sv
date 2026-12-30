@@ -19,6 +19,8 @@ module stream_read_tb;
     integer start_at[0:3], first[0:3], words[0:3];
     integer rd=0,wr=0, n=0,wi=0,wl=0, this_cycle=0, peak=0, reqs=0;
     integer line_reads=0, hits=0;
+    logic whole_word=0;
+    logic [31:0] region=0;
     logic response=0, accepted, valid, last, nxt, held=0;
     logic [31:0] data, haddr;
     logic [31:0] page;
@@ -81,8 +83,8 @@ module stream_read_tb;
             reqs=reqs+1;
             want=line ? 16 : 1; sent=0; seen=0;
             d_req=1; d_line=line; d_write=write_it;
-            d_size=line ? 2 : 0;
-            d_addr=idx*4; d_strb=line ? 15 : 1;
+            d_size=(line || whole_word) ? 2 : 0;
+            d_addr=region + idx*4; d_strb=(line || whole_word) ? 15 : 1;
             d_wdata=$urandom;
             tick();
             while (!accepted) tick();
@@ -104,6 +106,57 @@ module stream_read_tb;
             if (write_it && sent!=want) $fatal(1,"write count");
             if (!write_it && line && cycles<=17) hits=hits+1;
         end
+    endtask
+    task automatic expect_line(input integer idx, input bit memory_required);
+        integer pri;
+        pri=line_reads;
+        request(idx,1,0);
+        if (line_reads!=pri+int'(memory_required))
+            $fatal(1,"unexpected backing reads at %h: old=%d new=%d",idx,pri,line_reads);
+    endtask
+    task automatic mirror_checks;
+        // Finish the initial tag scrub, then collect an incomplete line.
+        repeat(1100) tick();
+        whole_word=1;
+        for (int j=1; j<16; j++) request(128+j,0,1);
+        expect_line(128,1);
+        request(128,0,1);
+        expect_line(128,0);
+        // A narrow write must discard the corresponding copy.
+        whole_word=0;
+        request(128,0,1);
+        expect_line(128,1);
+        whole_word=1;
+        for (int j=0; j<16; j++) request(128+j,0,0);
+        expect_line(128,0);
+        // A complete writeback must discard any prior replica.
+        request(128,1,1);
+        expect_line(128,1);
+        // Conflicting tags cannot combine disjoint partial writes.
+        for (int j=0; j<16; j++) request((j[0] ? 16384 : 0)+208+j,0,1);
+        expect_line(208,1);
+        expect_line(16384+208,1);
+        // The RAM aliases have independent tags, while MMIO is excluded.
+        region=32'h1c00_0000;
+        for (int j=0; j<16; j++) request(384+j,0,1);
+        expect_line(384,0);
+        region=32'h1fe0_0000;
+        for (int j=0; j<16; j++) request(384+j,0,1);
+        expect_line(384,1);
+        region=32'h1c00_0000;
+        // Memory contents may change while data caches are invalidated.
+        invalidate=1; tick(); invalidate=0;
+        mem[384]=$urandom;
+        expect_line(384,1);
+        repeat(1100) tick();
+        expect_line(384,1);
+        for (int j=0; j<16; j++) request(384+j,0,0);
+        expect_line(384,0);
+        resetn=0; tick(); resetn=1;
+        mem[384]=$urandom;
+        expect_line(384,1);
+        whole_word=0;
+        region=0;
     endtask
     integer idx, oldhits;
     initial begin
@@ -154,6 +207,7 @@ module stream_read_tb;
         request(1008,1,0);
         repeat(100) tick();
         page='1;
+        mirror_checks();
         for (integer i=0;i<900;i=i+1) begin
             idx=$urandom_range(2047)*16;
             if (i%9==0) begin invalidate=1; tick(); invalidate=0; end

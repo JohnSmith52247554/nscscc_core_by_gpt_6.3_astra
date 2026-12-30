@@ -27,6 +27,12 @@ module frontend(
     logic [31:0] target;
     logic [1:0] slot;
     predictor pred(.fetch_pc(iva),.*);
+    logic [2:0] maintenance;
+    logic [31:0] maintenance_addr;
+    always_ff @(posedge clk) begin
+        maintenance <= resetn ? icmd : 3'b0;
+        maintenance_addr <= iop_addr;
+    end
     typedef struct packed {
         logic [31:0] start_pc;
         logic [31:0] npc;
@@ -60,24 +66,30 @@ module frontend(
     wire [31:0] same_packet = words[head][32*following+:32];
     wire [31:0] next_packet = words[nhead][32*next_first+:32];
     assign inst1 = last0 ? next_packet : same_packet;
-    assign next0 = last0 ? fifo[head].npc : pc0+4;
-    assign next1 = last1 ? fifo[idx1].npc : pc1+4;
+    assign next0 = last0 ? fifo[head].npc : {pkt0[31:4],first+2'd1,pkt0[1:0]};
+    assign next1 = last1 ? fifo[idx1].npc : {pkt1[31:4],second+2'd1,pkt1[1:0]};
     wire [1:0] drop = {1'b0,(pop!=0 && last0)} + {1'b0,(pop==2 && last1)};
     wire [1:0] new_head = head + drop;
-    wire push = pending && !i_busy;
-    wire issue = resetn && !iwait && !fence_i && !i_busy && count<4 && !(count==3 && pending);
+    // Maintenance waits for the complete burst. An ordinary fetch
+    // proceeds as soon as the requested group is available.
+    wire stall, filling;
+    assign i_busy = stall || filling;
+    wire push = pending && !stall;
+    wire issue = resetn && maintenance==0 && !iwait && !fence_i && !stall && count<4 && !(count==3 && pending);
     wire predict_ok = predict && icached && !ifault[6];
     wire [1:0] end_slot = (!icached || ifault[6]) ? iva[3:2] :
                          predict_ok ? slot : 2'd3;
     wire [31:0] predicted_pc = predict_ok ? target :
                                (!icached || ifault[6]) ? iva+4 : {iva[31:4]+1'b1,4'b0};
-    icache l1i(.addr(icmd!=0 ? iop_addr : ipa),.cmd(icmd),
-               .access((issue && !redirect && !ifault[6]) || icmd!=0), .cached(icached),.busy(i_busy),.*);
+    icache l1i(.addr(maintenance!=0 ? maintenance_addr : ipa),.cmd(maintenance),
+               .access((issue && !redirect && !ifault[6]) || maintenance!=0), .cached(icached),.busy(stall),.*);
     // Redirect discards pending. Speculative metadata and FIFO slots
     // can be overwritten without placing redirect on the data RAM enables.
     always_ff @(posedge clk) begin
         if (issue) meta <= {iva,predicted_pc,end_slot,ifault};
-        if (push) begin
+        // Pending already owns its FIFO slot. Speculative data writes
+        // during misses avoid coupling the tag comparison to RAM enables.
+        if (pending) begin
             words[tail] <= data;
             fifo[tail] <= meta;
         end
@@ -91,7 +103,7 @@ module frontend(
             pending <= 0;
             first <= 0;
         end else begin
-            if (!i_busy) pending <= issue;
+            if (!stall) pending <= issue;
             if (issue) begin
                 iva <= predicted_pc;
             end

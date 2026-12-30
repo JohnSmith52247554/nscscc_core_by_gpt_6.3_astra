@@ -88,7 +88,17 @@ module core_top (
     logic [1:0] pop;
     logic [2:0] icmd,dcmd;
     logic fv0,fv1,iwait,dwait;
-    stream_read prefetch(.invalidate(|icmd || |dcmd),.*);
+    // Cache maintenance and subsequent misses cannot issue on adjacent
+    // cycles. Synchronously discard prefetched lines in that gap.
+    logic pf_kill;
+    always_ff @(posedge clk) pf_kill <= resetn && (|icmd || |dcmd);
+    stream_read prefetch(.invalidate(pf_kill),.*);
+    typedef struct packed {
+        logic [31:0] pc, inst, npc, packet_pc;
+        logic [6:0] fault;
+    } raw_t;
+    raw_t raw[0:1], fd[0:1];
+    logic [1:0] ndec;
     decoded_t f[0:1];
     wire [31:0] fetched [0:1];
     logic [31:0] op_addr;
@@ -100,13 +110,21 @@ module core_top (
         if (!resetn || advance) ic_ready <= 0;
         else if (drain_ic && !i_busy) ic_ready <= 1;
     end
-    frontend fe(
+    logic train, train_taken;
+    logic [31:0] train_pkt, train_pc, train_inst, train_target;
+    frontend fe(.update(train),.taken(train_taken),.branch_pc(train_pc),
+        .branch_inst(train_inst),.branch_target(train_target),.packet_pc(train_pkt),
         .fence_i(fence_i || drain_ic),.valid0(fv0),.valid1(fv1),.iop_addr(op_addr),
-        .pc0(f[0].pc),.pc1(f[1].pc),.inst0(fetched[0]),.inst1(fetched[1]),
-        .pkt0(f[0].packet_pc),.pkt1(f[1].packet_pc),
-        .next0(f[0].npc),.next1(f[1].npc),.fault0(f[0].fault),.fault1(f[1].fault),.*);
+        .pc0(raw[0].pc),.pc1(raw[1].pc),.inst0(raw[0].inst),.inst1(raw[1].inst),
+        .pkt0(raw[0].packet_pc),.pkt1(raw[1].packet_pc),
+        .next0(raw[0].npc),.next1(raw[1].npc),.fault0(raw[0].fault),.fault1(raw[1].fault),.*);
     for (genvar l=0;l<2;l++) begin: dec
-        assign f[l].inst = fetched[l];
+        assign fetched[l] = fd[l].inst;
+        assign f[l].inst = fd[l].inst;
+        assign f[l].pc = fd[l].pc;
+        assign f[l].packet_pc = fd[l].packet_pc;
+        assign f[l].npc = fd[l].npc;
+        assign f[l].fault = fd[l].fault;
         decoder d(.inst(fetched[l]),.ra(f[l].ra),.rb(f[l].rb),.dest(f[l].dest),
                   .imm(f[l].imm),.alu(f[l].alu),.use_pc(f[l].use_pc),
                   .use_imm(f[l].use_imm),.mem(f[l].mem),.store(f[l].store),
@@ -124,20 +142,30 @@ module core_top (
     decoded_t q0,q1;
     assign q0 = queue[qhead];
     assign q1 = queue[h1];
-    assign pop = (qcount>=4 || !fv0) ? 0 : (qcount==3 || !fv1) ? 1 : 2;
+    // A small elastic buffer isolates the fetch word selector from decode.
+    wire accept = qcount+{1'b0,ndec} <= 4;
+    assign pop = !accept || !fv0 ? 0 : fv1 ? 2 : 1;
+    wire [1:0] push = accept ? ndec : 0;
     always_ff @(posedge clk) begin
-        if (pop!=0) queue[qtail] <= f[0];
-        if (pop==2) queue[qtail+2'd1] <= f[1];
+        if (accept) begin
+            fd[0] <= raw[0];
+            fd[1] <= raw[1];
+        end
+        if (!resetn || redirect) ndec <= 0;
+        else if (accept) ndec <= pop;
+        if (push!=0) queue[qtail] <= f[0];
+        if (push==2) queue[qtail+2'd1] <= f[1];
     end
+    wire [2:0] qtotal = qcount+{1'b0,push};
     always_ff @(posedge clk) begin
         if (!resetn || redirect) begin
             qhead<=0;
             qtail<=0;
             qcount<=0;
         end else begin
-            qhead <= qhead+issue;
-            qtail <= qtail+pop;
-            qcount <= qcount+{1'b0,pop}-{1'b0,issue};
+            qhead <= issue==2 ? qhead+2'd2 : issue==1 ? h1 : qhead;
+            qtail <= qtail+push;
+            qcount <= issue==2 ? qtotal-2 : issue==1 ? qtotal-1 : qtotal;
         end
     end
 
@@ -252,6 +280,18 @@ module core_top (
                   ((op.sys || op.md || op.inst[31:26]==6'h13) && |l) ||
                   (op.mem && (l.load_a || l.pair_a || |l.prev_a));
     endfunction
+    // Conditional branches may consume a load in the same packet or
+    // the preceding packet. They compare when the load reaches W.
+    function automatic logic load_x(input logic [4:0] n);
+        load_x = n!=0 && ((xv1 && x1.mem && !x1.store && x1.dest==n) ||
+                (xv0 && x0.mem && !x0.store && x0.dest==n && !(xv1 && x1.dest==n)));
+    endfunction
+    wire xfused = xv1 && x0.mem && x1.branch && (xl1.pair_a || xl1.pair_b);
+    wire fuse_pair = q0.mem && !q0.store && q1.branch && q1.inst[31:26]>=6'h16;
+    wire [1:0] near_args = {load_x(q0.ra),load_x(q0.rb)};
+    wire near_branch = !xfused && q0.branch && q0.inst[31:26]>=6'h16 && |near_args;
+    logic [1:0] xnear, mnear;
+    logic xslot,m_slot;
     logic pair_ok;
     wire irq;
     always_comb begin
@@ -266,8 +306,11 @@ module core_top (
                && (!q0.md || fast_mul(q0)) && !q1.md
                && !(q0.branch && (q1.branch || q1.mem))
                && !((q0.mem || q0.md) && q1.mem)
-               && (q0.branch || q0.npc==q0.pc+4) && !((q0.mem || q0.md || |l0) && (l1.pair_a || l1.pair_b));
-        issue = (!advance || (sleeping && !irq) || qcount==0 || blocked(q0,l0)) ?
+               && (q0.branch || q0.npc==q0.pc+4) && (fuse_pair || !((q0.mem || q0.md || |l0) && (l1.pair_a || l1.pair_b)))
+               && !(xfused && q1.mem) && (!near_branch || q1.npc==q1.pc+4);
+        issue = (!advance || (sleeping && !irq) || qcount==0 ||
+                 (xfused && (q0.mem || q0.sys || q0.md || q0.fault[6])) ||
+                 (!near_branch && blocked(q0,l0))) ?
                         0 : (pair_ok && !blocked(q1,l1)) ? 2 : 1;
     end
 
@@ -345,6 +388,10 @@ module core_top (
             mv1 <= xv1;
         end
         if (advance) begin
+            xnear <= near_branch ? near_args : 0;
+            mnear <= xnear;
+            xslot <= xv1 && x1.mem;
+            m_slot <= xslot;
             x0 <= q0;
             x1 <= q1;
             m0 <= x0;
@@ -402,34 +449,47 @@ module core_top (
     end
     wire [31:0] epc = secondary_mem && !irq ? m1.pc : m0.pc;
     wire [31:0] badv = m0.fault[6] ? m0.pc : dva;
-    wire exc = advance && mv0 && exception;
-    wire commit = advance && mv0 && !exception;
-    wire ivalid = resetn;
-    wire dvalid = mv0 && (mem || translate_op);
-    privileged priv(.rj(ma),.rd(mb),.esubcode(9'b0),.*);
-
+    // The privilege unit always sees stable inputs for one full cycle.
+    // This is a local retirement barrier. The preceding data transaction
+    // must have completed, so its tag comparison need not gate CSR writes.
+    wire dvalid;
+    wire serial_md;
     logic md_started,md_done;
-    wire serial_md = m0.md && !fast_mul(m0);
-    wire md_start = mv0 && serial_md && !md_started && !d_busy;
+    wire special = m0.sys || exception;
+    logic authorized;
+    always_ff @(posedge clk) begin
+        if (!resetn || redirect || advance) authorized <= 0;
+        else if (mv0 && special && !d_busy && !pending_cmp) authorized <= 1;
+    end
+    wire ready = !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
+                 !(mv0 && serial_md && !(md_started && md_done));
+    wire exc = authorized && ready && mv0 && exception && !redirect;
+    wire sys_commit = authorized && ready && mv0 && m0.sys && !exception && !redirect;
+    wire commit = advance && mv0 && !exception && !redirect;
+    wire ivalid = resetn;
+    assign dvalid = mv0 && (mem || translate_op);
+    privileged #(.SERIALIZED(1)) priv(.commit(sys_commit),.rj(ma),.rd(mb),.esubcode(9'b0),.*);
+
+    assign serial_md = m0.md && !fast_mul(m0);
+    wire md_start = !redirect && mv0 && serial_md && !md_started && !d_busy;
     wire [31:0] md_result;
     muldiv md_unit(.start(md_start),.op(m0.mdop),.a(ma),.b(mb),
                    .done(md_done),.result(md_result),.*);
     always_ff @(posedge clk) begin
-        if (!resetn || advance) md_started <= 0;
+        if (!resetn || advance || redirect) md_started <= 0;
         else if (md_start) md_started <= 1;
         if (!resetn || irq) sleeping <= 0;
-        else if (commit && is_idle) sleeping <= 1;
+        else if (sys_commit && is_idle) sleeping <= 1;
     end
     // An IBAR writes back D before the next instruction can refill I.
     always_ff @(posedge clk) begin
         if (!resetn) fence_i <= 0;
-        else if (!d_busy) fence_i <= commit && is_ibar;
+        else if (!d_busy) fence_i <= sys_commit && is_ibar;
     end
     assign drain_ic = mv0 && do_ic;
-    assign advance = !(dvalid && dwait) && !d_busy && !(drain_ic && !ic_ready) &&
-                     !(mv0 && serial_md && !(md_started && md_done));
-    assign icmd = commit && do_ic ? cache_cmd : 3'd0;
-    assign dcmd = commit && do_dc ? cache_cmd : 3'd0;
+    assign advance = ready && !d_busy && !(mv0 && special && !authorized);
+    assign icmd = sys_commit && do_ic ? cache_cmd : 3'd0;
+    assign dcmd = sys_commit && do_dc ? cache_cmd : 3'd0;
     assign packet_pc = m_use1 ? m1.packet_pc : m0.packet_pc;
     assign branch_inst = m_use1 ? m1.inst : m0.inst;
     assign branch_pc = m_use1 ? m1.pc : m0.pc;
@@ -441,9 +501,60 @@ module core_top (
     wire bad_target = branch_target!=predicted;
     wire mispredict = taken ? bad_target : (m_use1 ? wrong_fall1 : wrong_fall0);
     wire stale_slot = m0.branch && mv1 && wrong_fall1;
-    assign redirect = exc || (commit && (serialize || mispredict || stale_slot));
-    assign redirect_pc = (exc || is_ertn) ? trap_pc :
-                         (!mispredict && stale_slot) ? fall1 : resolved;
+    wire fused = mv1 && m0.mem && m1.branch && (ml1.pair_a || ml1.pair_b);
+    wire delayed = fused || |mnear;
+    typedef struct packed {
+        logic [31:0] a,b;
+        logic [31:0] pc, target, inst, pkt;
+        logic [1:0] which;
+        logic slot,bad_t,bad_f,both;
+    } compare_t;
+    compare_t cmp_m,cmp_p,cmp_w;
+    logic pending_cmp,late_valid;
+    always_comb begin
+        cmp_m.a = fused ? la1 : la0;
+        cmp_m.b = fused ? lb1 : lb0;
+        cmp_m.pc = branch_pc;
+        cmp_m.target = branch_target;
+        cmp_m.inst = branch_inst;
+        cmp_m.pkt = packet_pc;
+        cmp_m.which = fused ? {ml1.pair_a,ml1.pair_b} : mnear;
+        cmp_m.slot = !fused && m_slot;
+        cmp_m.bad_t = bad_target;
+        cmp_m.bad_f = m_use1 ? wrong_fall1 : wrong_fall0;
+        cmp_m.both = fused;
+    end
+    wire [31:0] from_load = cmp_w.slot ? w1.value : w0.value;
+    wire late_taken = condition(cmp_w.inst[31:26],cmp_w.which[1] ? from_load : cmp_w.a,
+                               cmp_w.which[0] ? from_load : cmp_w.b);
+    wire late_wrong = late_valid && (late_taken ? cmp_w.bad_t : cmp_w.bad_f);
+    wire [31:0] recovery = late_taken ? cmp_w.target : cmp_w.pc+4;
+    // No memory or serial instruction is admitted in the first shadow
+    // packet behind a fused branch. On a miss cancel the second packet
+    // at the D-cache request register and the first at the register file.
+    always_ff @(posedge clk) begin
+        if (!resetn || late_wrong) begin
+            late_valid <= 0;
+            pending_cmp <= 0;
+        end else begin
+            late_valid <= !d_busy && (pending_cmp || (commit && |mnear));
+            if (!d_busy) pending_cmp <= commit && fused;
+        end
+        if (!d_busy) cmp_p <= cmp_m;
+        cmp_w <= pending_cmp ? cmp_p : cmp_m;
+        train <= resetn && (late_valid || (update && !delayed));
+        train_taken <= late_valid ? late_taken : taken;
+        train_pc <= late_valid ? cmp_w.pc : branch_pc;
+        train_target <= late_valid ? cmp_w.target : branch_target;
+        train_inst <= late_valid ? cmp_w.inst : branch_inst;
+        train_pkt <= late_valid ? cmp_w.pkt : packet_pc;
+        if (!resetn) redirect <= 0;
+        else if (late_wrong) redirect <= 1;
+        else if (redirect) redirect <= 0;
+        else redirect <= exc || (commit && (serialize || (!delayed && (mispredict || stale_slot))));
+        redirect_pc <= late_wrong ? recovery : (exc || is_ertn) ? trap_pc :
+                       (!mispredict && stale_slot) ? fall1 : resolved;
+    end
 
     logic [31:0] write_data;
     logic [3:0] byte_mask;
@@ -455,8 +566,8 @@ module core_top (
         endcase
     end
     wire [31:0] load_data;
-    wire launch = commit && ((mem && (!is_sc || llbit)) || do_dc);
-    dcache l1d(.access(launch),.addr(op_addr),.cached(dcached),.wr(store),
+    wire launch = ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
+    dcache l1d(.access(launch && !late_wrong),.addr(op_addr),.cached(dcached),.wr(store),
                .cmd(dcmd),.wdata(write_data),.strb(byte_mask),.busy(d_busy),
                .rdata(load_data),.*);
     wire [31:0] value0 = m0.md ? md_result : is_sc ? {31'b0,llbit} :
@@ -487,6 +598,12 @@ module core_top (
             deferred_data <= extended;
         end
     end
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && late_valid) begin
+        assert(!d_busy && !sys_commit && !exc);
+        assert(cmp_w.slot ? w1.valid : w0.valid);
+    end
+`endif
     wire [31:0] shifted = load_data >> {poff,3'b0};
     always_comb begin
         if (pmul) extended=product;
@@ -503,8 +620,8 @@ module core_top (
             w0.valid<=0;
             w1.valid<=0;
         end else if (!d_busy) begin
-            p0 <= {m0.pc,m0.inst,value0,m0.dest,commit || (exc && secondary_mem && !irq)};
-            p1 <= {m1.pc,m1.inst,final_alu1,m1.dest,commit && mv1 && !(m0.branch && mispredict)};
+            p0 <= {m0.pc,m0.inst,value0,m0.dest,(commit && !late_wrong) || (exc && secondary_mem && !irq)};
+            p1 <= {m1.pc,m1.inst,final_alu1,m1.dest,commit && mv1 && !late_wrong && !(m0.branch && !delayed && mispredict)};
             // If P retires during an M interlock, keep these bypass
             // values available until the next M-to-P transfer.
             if (!advance) begin
@@ -519,6 +636,8 @@ module core_top (
             planesel <= secondary_mem;
             w0 <= p0;
             w1 <= p1;
+            if (late_wrong && cmp_w.both) w0.valid <= 0;
+            if (late_wrong) w1.valid <= 0;
             if (pload && !planesel) w0.value <= extended;
             if (pload && planesel) w1.value <= extended;
         end else begin

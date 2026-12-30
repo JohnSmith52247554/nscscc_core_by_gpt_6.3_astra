@@ -15,7 +15,10 @@ module predictor(
     localparam integer SETS = 1 << SET_BITS;
     wire [SET_BITS-1:0] lookup = fetch_pc[TAG_LSB-1:4];
     wire [SET_BITS-1:0] train = branch_pc[TAG_LSB-1:4];
-    wire [31:TAG_LSB] tag = branch_pc[31:TAG_LSB];
+    // Short tags only affect the speculation hit rate. Every predicted
+    // destination, even for a non-branch, is checked before retirement.
+    localparam integer HIGH = TAG_LSB+4;
+    wire [HIGH:TAG_LSB] tag = branch_pc[HIGH:TAG_LSB];
     wire jirl = branch_inst[31:26] == 6'h13;
     wire call_op = (branch_inst[31:26] == 6'h15) || (jirl && branch_inst[4:0] == 1);
     wire ret_op = jirl && branch_inst[25:0] == 26'h20; // jirl r0,r1,0
@@ -45,7 +48,7 @@ module predictor(
     logic [31:0] dest [0:3];
     for (genvar s = 0; s < 4; s++) begin : bank
         logic [SETS-1:0] valid;
-        logic [31:TAG_LSB] tags [0:SETS-1];
+        logic [HIGH:TAG_LSB] tags [0:SETS-1];
         logic [1:0] history [0:SETS-1];
         logic [32:0] destinations [0:SETS-1];
         wire [1:0] h = history[train];
@@ -55,6 +58,7 @@ module predictor(
                                   (|h ? h - 1'b1 : 2'd0);
         wire train_bank = update && branch_pc[3:2] == s;
         always_ff @(posedge clk) begin
+
             if (!resetn) valid <= 0;
             else if (train_bank) valid[train] <= 1;
             if (train_bank) begin
@@ -65,7 +69,7 @@ module predictor(
         end
         assign {is_return[s],dest[s]} = destinations[lookup];
         assign candidate[s] = valid[lookup] && history[lookup][1] &&
-                              tags[lookup] == fetch_pc[31:TAG_LSB];
+                              tags[lookup] == fetch_pc[HIGH:TAG_LSB];
     end
 
     wire [3:0] move = candidate & (4'b1111 << fetch_pc[3:2]);
@@ -73,9 +77,12 @@ module predictor(
                            move[1] && !move[0], move[0]};
     assign predict = |move;
     assign slot = {selected[3] | selected[2], selected[3] | selected[1]};
-    assign target = (|(selected & is_return) && depth != 0) ? ras[tos] :
-                    ({32{selected[0]}} & dest[0]) | ({32{selected[1]}} & dest[1]) |
-                    ({32{selected[2]}} & dest[2]) | ({32{selected[3]}} & dest[3]);
+    wire [31:0] selected_dest [0:3];
+    for (genvar i=0; i<4; i++) begin : muxes
+        wire [31:0] guess = is_return[i] && depth!=0 ? ras[tos] : dest[i];
+        assign selected_dest[i] = {32{selected[i]}} & guess;
+    end
+    assign target = selected_dest[0] | selected_dest[1] | selected_dest[2] | selected_dest[3];
 
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn && update)

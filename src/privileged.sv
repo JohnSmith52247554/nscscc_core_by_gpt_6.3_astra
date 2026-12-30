@@ -1,4 +1,8 @@
-module privileged(
+// SERIALIZED allows system operations to use a preparation cycle.
+// Hold inst, rj and rd stable for at least one full cycle before commit
+// of a system operation. Only assert commit for system instructions
+// in this mode. Exceptions still take effect at the current edge.
+module privileged #(parameter bit SERIALIZED = 0) (
     input logic clk, resetn,
     input logic [7:0] intrpt,
     input logic [31:0] iva, dva,
@@ -55,19 +59,31 @@ module privileged(
         logic [9:0] context_id;
         logic global_page;
         logic huge;
+    } tag_t;
+    typedef struct packed {
         logic [27:0] even_page;
         logic [27:0] odd_page;
-    } entry_t;
-    entry_t tlb [0:31];
+    } leaf_t;
+
+    // Only the tags participate in the associative search. An encoded
+    // match indexes a small RAM holding both halves of each translation.
+    tag_t tlb [0:31];
+    (* ram_style = "distributed" *) logic [55:0] leaves [0:31];
     logic [31:0] enabled;
     logic [4:0] victim;
     wire [4:0] idx = tlbidx[4:0];
     wire [4:0] write_idx = (inst == TLBFILL) ? victim : idx;
     wire [13:0] addr = inst[23:10];
-    wire write_csr = commit && inst[31:24] == 8'h04 && inst[9:5] != 0;
-    wire invalidate = commit && inst[31:15] == 17'hc93;
+    logic [31:0] qinst;
+    if (SERIALIZED) begin
+        always_ff @(posedge clk) qinst <= inst;
+    end else begin
+        assign qinst = inst;
+    end
+    wire write_csr = commit && qinst[31:24] == 8'h04 && qinst[9:5] != 0;
+    wire invalidate = commit && qinst[31:15] == 17'hc93;
 
-    function automatic logic same_pair(input entry_t tag, input logic [31:0] va);
+    function automatic logic same_pair(input tag_t tag, input logic [31:0] va);
         same_pair = tag.vpn[18:9] == va[31:22] &&
                     (tag.huge || tag.vpn[8:0] == va[21:13]);
     endfunction
@@ -77,7 +93,7 @@ module privileged(
     // A stalled operation may withdraw its request or change its address.
     // Waiting never feeds the current request-valid signal back into itself.
     wire invalidate_lookup = exc || write_csr || invalidate ||
-        (commit && (inst == ERTN || inst == TLBWR || inst == TLBFILL || inst == TLBRD));
+        (commit && (qinst == ERTN || qinst == TLBWR || qinst == TLBFILL || qinst == TLBRD));
     wire paging = crmd[4] && !crmd[3];
     wire enable0 = paging && dmw0[{3'b0,crmd[1:0]}];
     wire enable1 = paging && dmw1[{3'b0,crmd[1:0]}];
@@ -100,12 +116,16 @@ module privileged(
         logic [31:0] key;
         logic write_key;
         logic [31:0] hits, odd;
-        logic [27:0] selected, page;
-        logic big_selected, big_page, found_q;
+        logic [4:0] selected, index;
+        logic use_odd, big_selected, big_page, found_q;
+        wire [55:0] pair = leaves[index];
+        wire [27:0] page = use_odd ? pair[27:0] : pair[55:28];
         logic [19:0] result_ppn;
         logic [6:0] result_fault;
         logic result_cached;
-        wire same = va == key && writing == write_key;
+        // A translation remains valid throughout its 4 KiB subpage.
+        // The byte offset always comes directly from the current request.
+        wire same = va[31:12] == key[31:12] && writing == write_key;
         wire stalled = use_tlb && (step != READY || !same);
         wire [31:0] pa = use_tlb ? {result_ppn, va[11:0]} : {segment, va[28:0]};
         wire [6:0] fault = misalign ? {1'b1, ADE} : use_tlb ? result_fault : 7'b0;
@@ -122,7 +142,7 @@ module privileged(
             big_selected = 0;
             for (int n = 0; n < 32; n++) begin
                 if (hits[n]) begin
-                    selected |= odd[n] ? tlb[n].odd_page : tlb[n].even_page;
+                    selected |= n[4:0];
                     big_selected |= tlb[n].huge;
                 end
             end
@@ -146,13 +166,15 @@ module privileged(
                     step <= CHOOSE;
                 end else step <= EMPTY;
             end else if (step == CHOOSE) begin
-                page <= selected;
+                index <= selected;
+                use_odd <= |(odd & hits);
                 big_page <= big_selected;
                 found_q <= |hits;
                 step <= CHECK;
             end else if (step == CHECK) begin
-                result_ppn <= big_page ? {page[27:17], key[20:12]} : page[27:8];
-                result_cached <= page[5:4] == 2'b01;
+                result_ppn <= !found_q ? 0 :
+                              big_page ? {page[27:17], key[20:12]} : page[27:8];
+                result_cached <= found_q && page[5:4] == 2'b01;
                 if (!found_q)
                     result_fault <= {1'b1, TLBR};
                 else if (!page[0])
@@ -168,18 +190,17 @@ module privileged(
         end
     end
 
-    logic found;
-    logic [4:0] search_idx;
-    logic [31:0] inv_mask;
+    logic [31:0] match_mask, inv_mask, wr_mask;
+    logic [31:0] match_q, inv_q, wr_q;
+    tag_t read_q;
+    leaf_t leaf_q;
+    logic [4:0] write_idx_q;
+    logic valid_q;
     always_comb begin
-        found = 0;
-        search_idx = 0;
         for (int i = 0; i < 32; i++) begin
-            if (enabled[i] && same_pair(tlb[i], tlbehi) &&
-                (tlb[i].global_page || tlb[i].context_id == asid)) begin
-                found = 1;
-                search_idx |= i[4:0];
-            end
+            match_mask[i] = enabled[i] && same_pair(tlb[i], tlbehi) &&
+                            (tlb[i].global_page || tlb[i].context_id == asid);
+            wr_mask[i] = write_idx == i[4:0] && (inst == TLBWR || inst == TLBFILL);
             case (inst[4:0])
                 0, 1: inv_mask[i] = 1;
                 2: inv_mask[i] = tlb[i].global_page;
@@ -194,17 +215,53 @@ module privileged(
         end
     end
 
+    // The preparation cycle performs the associative comparisons and
+    // TLBRD's indexed array read. Only commit authorizes a state update.
+    if (SERIALIZED) begin
+        always_ff @(posedge clk) begin
+            match_q <= match_mask;
+            inv_q <= inv_mask;
+            wr_q <= wr_mask;
+            read_q <= tlb[idx];
+            leaf_q <= leaves[idx];
+            write_idx_q <= write_idx;
+            valid_q <= enabled[idx];
+        end
+    end else begin
+        assign match_q = match_mask;
+        assign inv_q = inv_mask;
+        assign wr_q = wr_mask;
+        assign read_q = tlb[idx];
+        assign leaf_q = leaves[idx];
+        assign write_idx_q = write_idx;
+        assign valid_q = enabled[idx];
+    end
+    wire found = |match_q;
+    logic [4:0] search_idx;
+    always_comb begin
+        search_idx = 0;
+        for (int i = 0; i < 32; i++)
+            if (match_q[i]) search_idx |= i[4:0];
+    end
+    always_ff @(posedge clk) begin
+        if (commit && (qinst == TLBWR || qinst == TLBFILL))
+            leaves[write_idx_q] <= {tlbelo0[27:0],tlbelo1[27:0]};
+    end
     always_ff @(posedge clk) begin
         if (!resetn) begin
             enabled <= 0;
             victim <= 0;
         end else if (invalidate) begin
-            enabled <= enabled & ~inv_mask;
-        end else if (commit && (inst == TLBWR || inst == TLBFILL)) begin
-            enabled[write_idx] <= !tlbidx[31] || cause == TLBR;
-            tlb[write_idx] <= {tlbehi[31:13], asid, tlbelo0[6] & tlbelo1[6],
-                               tlbidx[29:24] == 6'd21, tlbelo0[27:0], tlbelo1[27:0]};
-            if (inst == TLBFILL) victim <= victim + 1'b1;
+            enabled <= enabled & ~inv_q;
+        end else if (commit) begin
+            for (int i=0; i<32; i++) begin
+                if (wr_q[i]) begin
+                    enabled[i] <= !tlbidx[31] || cause == TLBR;
+                    tlb[i] <= {tlbehi[31:13], asid, tlbelo0[6] & tlbelo1[6],
+                               tlbidx[29:24] == 6'd21};
+                end
+            end
+            if (qinst == TLBFILL) victim <= victim + 1'b1;
         end
     end
 
@@ -212,13 +269,20 @@ module privileged(
     // every bit not selected by rj. Unimplemented CSRs read as zero.
     logic [31:0] old;
     wire [31:0] mask = (inst[9:5] == 1) ? 32'hffff_ffff : rj;
-    wire [31:0] value = (mask & rd) | (~mask & old);
+    logic [31:0] read_data, set_bits, preserve;
+    logic [3:0] live_q;
+    wire [3:0] live_read = {inst[31:10] == 22'h18 && inst[4:0] != 0,
+                            inst[31:10] == 22'h19,
+                            inst[31:10] == {8'h04,TVAL},
+                            inst[31:10] == {8'h04,ESTAT}};
+    wire [31:0] value = set_bits | (preserve & read_data);
+    wire [13:0] qaddr = qinst[23:10];
     always_comb begin
         case (addr)
             CRMD:      old = {23'b0, crmd};
             PRMD:      old = {29'b0, prmd};
             ECFG:      old = {19'b0, ecfg};
-            ESTAT:     old = {1'b0, subcause, cause, 3'b0, pending};
+            ESTAT:     old = {1'b0, subcause, cause, 14'b0, sw_irq};
             ERA:       old = era;
             BADV:      old = badaddr;
             EENTRY:    old = eentry;
@@ -236,28 +300,45 @@ module privileged(
             SAVE3:     old = save3;
             TID:       old = tid;
             TCFG:      old = tcfg;
-            TVAL:      old = tval;
+            TVAL:      old = 0;
             LLBCTL:    old = {29'b0, keep_ll, 1'b0, llbit};
             TLBRENTRY: old = tlbrentry;
             DMW0:      old = dmw0;
             DMW1:      old = dmw1;
             default:   old = 0;
         endcase
-        case (inst[31:10])
-            22'h18: csr_result = (inst[4:0] == 0) ? tid : counter[31:0];
-            22'h19: csr_result = counter[63:32];
-            22'h1b: begin
-                case (rj)
-                    1:  csr_result = 32'h0001_f1f4; // LA32R, paging, 32-bit PA and VA
-                    16: csr_result = 32'h0000_0005; // split L1 I/D
-                    17: csr_result = 32'h0607_0003; // 4 ways, 128 sets, 64 B
-                    18: csr_result = 32'h0608_0003; // 4 ways, 256 sets, 64 B
-                    default: csr_result = 0;
-                endcase
-            end
-            default: csr_result = old;
-        endcase
+        if (inst[31:10] == 22'h18) old = inst[4:0]==0 ? tid : 0;
+        if (inst[31:10] == 22'h19) old = 0;
+        if (inst[31:10] == 22'h1b) begin
+            case (rj)
+                1:  old = 32'h0001_f1f4; // LA32R, paging, 32-bit PA and VA
+                16: old = 32'h0000_0005; // split L1 I/D
+                17: old = 32'h0607_0003; // 4 ways, 128 sets, 64 B
+                18: old = 32'h0608_0003; // 4 ways, 256 sets, 64 B
+                default: old = 0;
+            endcase
+        end
     end
+
+    if (SERIALIZED) begin
+        always_ff @(posedge clk) begin
+            read_data <= old;
+            live_q <= live_read;
+            set_bits <= mask & rd;
+            preserve <= ~mask;
+        end
+    end else begin
+        assign read_data = old;
+        assign live_q = live_read;
+        assign set_bits = mask & rd;
+        assign preserve = ~mask;
+    end
+    // Counter, timer and interrupt status can change between preparation
+    // and commit. Use the live value for these reads.
+    assign csr_result = read_data | ({32{live_q[3]}} & counter[31:0]) |
+                        ({32{live_q[2]}} & counter[63:32]) |
+                        ({32{live_q[1]}} & tval) |
+                        ({32{live_q[0]}} & {19'b0,pending});
 
     always_ff @(posedge clk) begin
         if (!resetn) begin
@@ -267,7 +348,7 @@ module privileged(
             timer_irq <= 0;
         end else begin
             counter <= counter + 1'b1;
-            if (write_csr && addr == TCFG) begin
+            if (write_csr && qaddr == TCFG) begin
                 tcfg <= value;
                 if (value[0]) tval <= {value[31:2], 2'b0};
             end else if (tcfg[0] && !(&tval)) begin
@@ -275,7 +356,7 @@ module privileged(
                 else tval <= tcfg[1] ? {tcfg[31:2], 2'b0} : 32'hffff_ffff;
             end
             if (tcfg[0] && tval == 0) timer_irq <= 1;
-            else if (write_csr && addr == TICLR && value[0]) timer_irq <= 0;
+            else if (write_csr && qaddr == TICLR && value[0]) timer_irq <= 0;
         end
     end
 
@@ -323,7 +404,7 @@ module privileged(
                 default: ;
             endcase
         end else if (write_csr) begin
-            case (addr)
+            case (qaddr)
                 CRMD:   crmd <= value[8:0];
                 PRMD:   prmd <= value[2:0];
                 ECFG:   ecfg <= value[12:0] & 13'h1bff;
@@ -353,7 +434,7 @@ module privileged(
                 default: ;
             endcase
         end else if (commit) begin
-            case (inst)
+            case (qinst)
                 ERTN: begin
                     crmd[2:0] <= prmd;
                     if (cause == TLBR) crmd[4:3] <= 2'b10;
@@ -365,18 +446,18 @@ module privileged(
                     if (found) tlbidx[4:0] <= search_idx;
                 end
                 TLBRD: begin
-                    tlbidx[31] <= !enabled[idx];
-                    tlbidx[29:24] <= enabled[idx] ? (tlb[idx].huge ? 6'd21 : 6'd12) : 0;
-                    asid <= enabled[idx] ? tlb[idx].context_id : 0;
-                    tlbehi <= enabled[idx] ? {tlb[idx].vpn, 13'b0} : 0;
-                    tlbelo0 <= enabled[idx] ? {4'b0, tlb[idx].even_page[27:7],
-                                        tlb[idx].global_page, tlb[idx].even_page[5:0]} : 0;
-                    tlbelo1 <= enabled[idx] ? {4'b0, tlb[idx].odd_page[27:7],
-                                        tlb[idx].global_page, tlb[idx].odd_page[5:0]} : 0;
+                    tlbidx[31] <= !valid_q;
+                    tlbidx[29:24] <= valid_q ? (read_q.huge ? 6'd21 : 6'd12) : 0;
+                    asid <= valid_q ? read_q.context_id : 0;
+                    tlbehi <= valid_q ? {read_q.vpn, 13'b0} : 0;
+                    tlbelo0 <= valid_q ? {4'b0, leaf_q.even_page[27:7],
+                                        read_q.global_page, leaf_q.even_page[5:0]} : 0;
+                    tlbelo1 <= valid_q ? {4'b0, leaf_q.odd_page[27:7],
+                                        read_q.global_page, leaf_q.odd_page[5:0]} : 0;
                 end
                 default: begin
-                    if (inst[31:24] == 8'h20) llbit <= 1;
-                    if (inst[31:24] == 8'h21) llbit <= 0;
+                    if (qinst[31:24] == 8'h20) llbit <= 1;
+                    if (qinst[31:24] == 8'h21) llbit <= 0;
                 end
             endcase
         end

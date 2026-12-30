@@ -24,7 +24,7 @@ module dcache (
                            WB_HIT=3, SYNC_ALL=4;
     typedef enum logic [3:0] {
         CLEAR, LOOKUP, BYPASS_REQ, BYPASS_RESP, EVICT_REQ, EVICT_RESP,
-        FILL_REQ, FILL_RESP, SCAN_ADDR, SCAN_TEST, FINISH, ALLOC
+        FILL_REQ, FILL_RESP, SCAN_ADDR, SCAN_TEST, FINISH, ALLOC, REPLACE
     } state_t;
     state_t state;
 
@@ -35,11 +35,14 @@ module dcache (
     logic [2:0] q_cmd;
     wire [7:0] q_set = q_addr[13:6];
     wire [17:0] q_tag = q_addr[31:14];
-    logic [9:0] scan;
+    logic [1:0] scan_way;
+    wire [9:0] scan = {q_set,scan_way};
     logic [3:0] beat;
     logic [1:0] victim;
     logic [31:0] evict_addr;
-    wire [7:0] meta_set = (state == CLEAR || q_cmd == SYNC_ALL) ? scan[9:2] : q_set;
+    // During maintenance q_set walks the data RAM. Keep the set index
+    // registered for the distributed tag, presence, dirty and PLRU arrays.
+    wire [7:0] meta_set = q_set;
     wire [7:0] read_set = (state == SCAN_ADDR) ? scan[9:2] : addr[13:6];
 
     logic [18:0] tag_q [0:3];
@@ -57,9 +60,11 @@ module dcache (
     logic [15:0] saved_mask;
     logic keep_dirty;
     wire full_store = q_wr && &q_strb;
-    wire [3:0] readable = have_word | {4{full_store || (|fwd)}};
+    logic full_store_init;
+    logic same_store;
+    wire [3:0] readable = have_word | {4{full_store_init || same_store}};
     wire usable = |(hit & readable);
-    wire store_hit = lookup && q_cmd == NORMAL && q_cached && matched && usable && q_wr;
+    wire store_hit = lookup && q_cmd == NORMAL && q_cached && usable && q_wr;
     wire allocating = state == ALLOC;
     wire filling = state == FILL_RESP && d_valid;
     wire install = (filling && d_last) || allocating;
@@ -109,7 +114,15 @@ module dcache (
         (* ram_style = "block" *) logic [31:0] words [0:4095];
         assign valid[way] = tag_q[way][18];
         assign dirty[way] = modified[meta_set];
-        assign hit[way] = valid[way] && tag_q[way][17:0] == q_tag;
+        // Compare the page offset and page-frame tags at lookup launch.
+        // The translation window selects the segment late, so leave those
+        // three bits for a small equality gate after this register.
+        logic lower_hit, upper_hit;
+        always_ff @(posedge clk) begin
+            lower_hit <= tags[read_set][14:0] == addr[28:14];
+            upper_hit <= tags[read_set][18:15] == {1'b1,addr[31:29]};
+        end
+        assign hit[way] = lower_hit && upper_hit;
         always_ff @(posedge clk) begin
             tag_q[way] <= tags[read_set];
             if (state == CLEAR || (invalidate && inv_way == way))
@@ -136,14 +149,19 @@ module dcache (
     // Forward only the bytes of the immediately preceding store.
     logic [31:0] fwd_data;
     always_ff @(posedge clk) begin
-        fwd <= store_hit && addr[31:2] == q_addr[31:2] ? q_strb : 4'd0;
+        // An accepted successor of a store is either a hit, or follows
+        // FINISH after the BRAM already has the new data.
+        fwd <= lookup && q_wr && addr[31:2] == q_addr[31:2] ? q_strb : 4'd0;
+        full_store_init <= wr && &strb;
+        same_store <= lookup && q_wr && addr[31:2] == q_addr[31:2];
         fwd_data <= q_data;
     end
     wire [31:0] hit_data = ({32{hit[0]}} & data_q[0]) | ({32{hit[1]}} & data_q[1]) |
                            ({32{hit[2]}} & data_q[2]) | ({32{hit[3]}} & data_q[3]);
+    logic direct;
+    always_ff @(posedge clk) direct <= cached && cmd==NORMAL;
     always_comb begin
-        busy = state == LOOKUP ? pending && (q_cmd != NORMAL || !q_cached || !usable)
-                               : state != FINISH;
+        busy = state == LOOKUP ? pending && (!direct || !usable) : state != FINISH;
         for (int lane=0; lane<4; lane=lane+1)
             rdata[lane*8+:8] = state == FINISH ? saved[lane*8+:8] :
                                fwd[lane] ? fwd_data[lane*8+:8] : hit_data[lane*8+:8];
@@ -161,17 +179,21 @@ module dcache (
     // been captured. A maintenance operation is complete only after B.
     wire [1:0] selected = q_cmd == NORMAL ? (matched ? hit_way : repl) :
                           q_cmd == SYNC_ALL ? scan[1:0] : inv_way;
-    wire needs_write = valid[selected] && dirty[selected];
+    wire write_cmd = valid[inv_way] && dirty[inv_way];
+    wire write_scan = valid[scan_way] && dirty[scan_way];
+    logic replace_valid;
+    wire write_victim = replace_valid && dirty[victim];
     always_ff @(posedge clk) begin
         if (!resetn) begin
             pending <= 0;
             state <= CLEAR;
-            scan <= 0;
+            q_addr <= 0;
+            scan_way <= 0;
             beat <= 0;
             q_cmd <= NORMAL;
         end else begin
             pending <= !busy && access;
-            if (!busy && access) begin
+            if (!busy) begin
                 q_addr <= addr;
                 q_cached <= cached;
                 q_wr <= wr;
@@ -182,6 +204,7 @@ module dcache (
             end
             if (lookup || state == SCAN_TEST) begin
                 victim <= selected;
+                replace_valid <= valid[selected];
                 keep_dirty <= matched && dirty[selected];
                 saved_mask <= word_valid[selected];
                 evict_addr <= {tag_q[selected][17:0],meta_set,6'd0};
@@ -189,22 +212,26 @@ module dcache (
             end
             case (state)
                 CLEAR: begin
-                    scan <= scan + 10'd4;
+                    q_addr[13:6] <= q_set+8'd1;
                     if (&scan[9:2]) state <= LOOKUP;
                 end
                 LOOKUP: if (pending) begin
                     case (q_cmd)
                         NORMAL: begin
                             if (!q_cached) state <= BYPASS_REQ;
-                            else if (!matched) begin
-                                state <= needs_write ? EVICT_REQ : full_store ? ALLOC : FILL_REQ;
-                                if (!needs_write) saved_mask <= 0;
-                            end else if (!usable) state <= FILL_REQ;
+                            else if (!matched) state <= REPLACE;
+                            else if (!usable) state <= FILL_REQ;
                         end
-                        WB_INDEX, WB_HIT: state <= invalidate && needs_write ? EVICT_REQ : FINISH;
-                        SYNC_ALL: begin scan <= 0; state <= SCAN_ADDR; end
+                        WB_INDEX, WB_HIT: state <= invalidate && write_cmd ? EVICT_REQ : FINISH;
+                        SYNC_ALL: begin q_addr[13:6] <= 0; scan_way <= 0; state <= SCAN_ADDR; end
                         default: state <= FINISH;
                     endcase
+                end
+                // Select a victim before testing its dirty state. Hits keep
+                // the one-cycle turnaround and miss arbitration is off-path.
+                REPLACE: begin
+                    state <= write_victim ? EVICT_REQ : full_store ? ALLOC : FILL_REQ;
+                    if (!write_victim) saved_mask <= 0;
                 end
                 BYPASS_REQ: if (d_accept) state <= BYPASS_RESP;
                 BYPASS_RESP: if (d_valid && d_last) begin
@@ -221,7 +248,7 @@ module dcache (
                             saved_mask <= 0;
                         end
                         else if (q_cmd == SYNC_ALL && !(&scan)) begin
-                            scan <= scan + 1'b1;
+                            {q_addr[13:6],scan_way} <= scan + 1'b1;
                             state <= SCAN_ADDR;
                         end else state <= FINISH;
                     end
@@ -235,9 +262,9 @@ module dcache (
                 end
                 SCAN_ADDR: state <= SCAN_TEST;
                 SCAN_TEST: begin
-                    if (needs_write) state <= EVICT_REQ;
+                    if (write_scan) state <= EVICT_REQ;
                     else if (&scan) state <= FINISH;
-                    else begin scan <= scan + 1'b1; state <= SCAN_ADDR; end
+                    else begin {q_addr[13:6],scan_way} <= scan + 1'b1; state <= SCAN_ADDR; end
                 end
                 FINISH: state <= LOOKUP;
                 default: state <= CLEAR;

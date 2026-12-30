@@ -23,7 +23,7 @@ module stream_read #(
     input logic [31:0] m_data,
     input logic m_next
 );
-    typedef enum logic [2:0] {IDLE, LOOKUP, STREAM, REPLAY, BYPASS} state_t;
+    typedef enum logic [2:0] {IDLE, LOOKUP, STREAM, REPLAY, BYPASS, PREPARE, MIRROR} state_t;
     state_t state;
     logic [25:0] line, following;
     logic [1:0] remaining;
@@ -72,8 +72,64 @@ module stream_read #(
     logic [25:0] launch_line;
     wire bypass_req = state == IDLE && d_req && !want_cached && !invalidate &&
                       count == 0 && !launch;
-    wire issue_demand = state == LOOKUP && !(|hits);
-    wire try_ahead = remaining != 0 && following[25:6] == line[25:6] &&
+    // A physically tagged, direct-mapped copy of completed RAM transfers.
+    // All uncached operations still transact externally. Only a cacheable
+    // line read can use this replica, and only if every word belongs to
+    // the same physical line. Explicit maintenance empties it completely.
+    // The allowed regions are RAM windows M01 of the ChipLab crossbar.
+    function automatic logic system_ram(input logic [31:0] a);
+        system_ram = a[31:28] == 4'h0 || a[31:24] == 8'h1c ||
+                     a[31:30] == 2'b01 || a[31:29] == 3'b100 ||
+                     a[31:30] == 2'b11;
+    endfunction
+    (* ram_style="block" *) logic [31:0] mirror [0:16383];
+    (* ram_style="block" *) logic [31:0] metadata [0:1023];
+    logic [31:0] saved_address, saved_meta, mirror_word, mirror_data;
+    logic observing, observed_write, observed_full;
+    logic [3:0] mirror_index;
+    logic clearing;
+    logic [9:0] clear_index;
+    wire tag_matches = saved_meta[31:16] == saved_address[31:16];
+    wire mirror_hit = observing && tag_matches && &saved_meta[15:0];
+    wire capture = state == BYPASS && observing &&
+                   (observed_write ? m_next : m_valid);
+    wire whole = observed_full && (!observed_write || (&d_strb));
+    wire [15:0] word_en = 16'h1 << saved_address[5:2];
+    wire [15:0] new_mask = (tag_matches ? saved_meta[15:0] : 16'b0) | word_en;
+    // Discard a stale copy on any writeback, including a masked writeback.
+    // A subsequent uncached read may establish a fresh copy.
+    always_ff @(posedge clk) begin
+        if (!resetn || invalidate) begin
+            clear_index <= 0;
+            clearing <= 1;
+            observing <= 0;
+        end else if (clearing) begin
+            clear_index <= clear_index + 1'b1;
+            if (&clear_index) clearing <= 0;
+        end else if (d_accept) begin
+            saved_address <= d_addr;
+            observing <= system_ram(d_addr) && !(d_write && d_line);
+            observed_write <= d_write;
+            observed_full <= d_size == 2 && d_addr[1:0] == 0;
+        end
+        if (clearing) metadata[clear_index] <= 0;
+        else if (d_accept && d_write && d_line) metadata[d_addr[15:6]] <= 0;
+        else if (capture && (whole || observed_write))
+            metadata[saved_address[15:6]] <= whole ?
+                {saved_address[31:16],new_mask} : 32'b0;
+        if (d_accept) saved_meta <= metadata[d_addr[15:6]];
+    end
+    always_ff @(posedge clk) begin
+        if (capture && whole)
+            mirror[saved_address[15:2]] <= observed_write ? d_wdata : m_data;
+        if (d_accept) mirror_index <= 0;
+        else mirror_index <= mirror_index + 1'b1;
+        mirror_word <= mirror[{saved_address[15:6],mirror_index}];
+        mirror_data <= mirror_word;
+    end
+
+    wire issue_demand = state == LOOKUP && !(|hits) && !mirror_hit;
+    wire try_ahead = remaining != 0 && !mirror_hit && following[25:6] == line[25:6] &&
                      !(state == IDLE && d_req) && state != BYPASS && !issue_demand;
     wire issue_extra = try_ahead && !(|prefetched);
     wire reserve = (issue_demand || issue_extra) && !invalidate &&
@@ -97,10 +153,10 @@ module stream_read #(
     // Otherwise replay the entire completed line from the buffer.
     wire direct = state == LOOKUP && received && word_no == 0 &&
                   hits[owner] && !invalidate;
-    assign d_valid = state == REPLAY || direct ||
+    assign d_valid = state == REPLAY || state == MIRROR || direct ||
                      ((state == STREAM || state == BYPASS) && m_valid);
-    assign d_last = d_valid && (state == REPLAY ? &reply_word : m_last);
-    assign d_data = state == REPLAY ? words[{active,reply_word}] : m_data;
+    assign d_last = d_valid && ((state == REPLAY || state == MIRROR) ? &reply_word : m_last);
+    assign d_data = state == MIRROR ? mirror_data : state == REPLAY ? words[{active,reply_word}] : m_data;
     always_ff @(posedge clk) begin
         if (received) words[{owner,word_no}] <= m_data;
         if (!resetn) begin
@@ -159,6 +215,15 @@ module stream_read #(
                     active <= match;
                     reply_word <= 0;
                     state <= REPLAY;
+                end else if (!(|hits) && mirror_hit && !invalidate) begin
+                    state <= PREPARE;
+                    remaining <= 0;
+                    reply_word <= 0;
+                end
+                PREPARE: state <= MIRROR;
+                MIRROR: begin
+                    reply_word <= reply_word + 1'b1;
+                    if (&reply_word) state <= IDLE;
                 end
                 STREAM,REPLAY: begin
                     if (state == REPLAY) reply_word <= reply_word + 1'b1;
