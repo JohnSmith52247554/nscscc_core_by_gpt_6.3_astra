@@ -137,7 +137,11 @@ module core_top (
         if (!resetn || advance) ic_ready <= 0;
         else if (drain_ic && !i_busy) ic_ready <= 1;
     end
-    logic train, train_taken;
+    logic train, train_taken, train_speculative;
+    // The instruction following a fused load/branch may already
+    // have reached the training register when the comparison resolves.
+    // Gate its write before it can update the recovery RAS or BTB.
+    logic train_confirmed;
     logic [31:0] train_pkt, train_pc, train_inst, train_target;
     // Short recovery traces. Each entry replays the first four fetch
     // pairs of a previous restart on a direct, cached 4 KiB page.
@@ -221,7 +225,7 @@ module core_top (
         end
     end
     frontend fe(.redirect(redirect || rec_hit),.redirect_pc(redirect ? redirect_pc : cached[3].next_pc),
-                .update(train),.taken(train_taken),.branch_pc(train_pc),
+                .update(train_confirmed),.taken(train_taken),.branch_pc(train_pc),
         .branch_inst(train_inst),.branch_target(train_target),.packet_pc(train_pkt),
         .fence_i(fence_i || drain_ic),.valid2(fv2),.valid0(fv0),.valid1(fv1),.iop_addr(op_addr),
         .pc0(raw[0].pc),.pc1(raw[1].pc),.inst0(raw[0].inst),.inst1(raw[1].inst),
@@ -1417,6 +1421,7 @@ module core_top (
     wire late_taken = condition(cmp_w.inst[31:26],cmp_w.which[1] ? from_a : cmp_w.a,
                                cmp_w.which[0] ? from_b : cmp_w.b);
     wire late_wrong = late_valid && (late_taken ? cmp_w.bad_t : cmp_w.bad_f);
+    assign train_confirmed = train && !(train_speculative && late_wrong);
     // Separate the branch condition from target selection. Both possible
     // addresses enter the recovery registers before a redirect is used.
     logic [31:0] jump_q, linear_q, fault_q, cmp_jump_q, cmp_linear_q;
@@ -1465,6 +1470,7 @@ module core_top (
             cmp_w.bad_t <= 1;
             cmp_w.bad_f <= 1;
         end
+        train_speculative <= pending_cmp && immediate_branch;
         train <= resetn && (immediate_branch ? update && !late_wrong : late_valid || saved_cmp);
         train_taken <= immediate_branch ? taken : late_valid ? late_taken : saved_taken;
         train_pc <= immediate_branch ? branch_pc : late_valid ? cmp_w.pc : saved_pc;
