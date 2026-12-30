@@ -112,11 +112,11 @@ module icache(
         walk_hit <= resetn && !miss && prefetch_ok && probe && background &&
                     (|present_next || &used_next);
     wire walk_step = walk_hit || (background_q && can_offer && !busy);
-    // Give an initial region enough residence to cover a page. Once
+    // Give an initial region enough residence to cover six KiB. Once
     // warmed, follow demand into other direct-mapped code regions.
     always_ff @(posedge clk) begin
         if (!resetn || invalidating || !prefetch_ok || (active && !line)) established <= 0;
-        else if (wide && left==64 && walk_step) established <= 1;
+        else if (wide && left==32 && walk_step) established <= 1;
     end
     // Probe the physical next line independently of the active lookup.
     always_ff @(posedge clk) begin

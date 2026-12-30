@@ -1,7 +1,7 @@
 // Bench-only monitor, called in the same always block as commit(). Sampling
-// measuring before either lane retires yields exactly timer interval (A, B].
+// measuring before retirement yields exactly timer interval (A, B].
 // Events in other pipeline stages are cycle-local and may include speculation.
-longint unsigned one_issue, two_issue, redirected, branch_count, wrong_npc;
+longint unsigned one_issue, two_issue, three_issue, loop_issue, redirected, branch_count, wrong_npc;
 longint unsigned d_stall, i_stall, md_stall, tlb_stall, ctrl_stall;
 longint unsigned q_empty, deps, i_misses, d_misses, writebacks, pref_bus;
 longint unsigned single_q, single_serial, single_branch, single_mem, single_dep;
@@ -9,6 +9,21 @@ longint unsigned uncached_stall, store_misses, cache_stall;
 longint unsigned cond_branch, cond_misses, load_dep, squashed;
 task automatic sample_issue;
     if (measuring) begin
+        // The jump and comparison in a stream are checked against
+        // their original instruction words. Count them once per
+        // surviving iteration, even when a cache miss stalls M.
+        if (dut.u_cpu.group_end) begin
+            cond_branch++;
+            branch_count++;
+            if (dut.u_cpu.stream.direct) branch_count++;
+        end
+        if (dut.u_cpu.leave_stream) begin
+            cond_misses++;
+            wrong_npc++;
+        end
+        if (dut.u_cpu.update && dut.u_cpu.mv1 && dut.u_cpu.m0.branch &&
+            dut.u_cpu.m1.branch && !dut.u_cpu.wrong0 && !dut.u_cpu.late_wrong)
+            branch_count++;
         // Fused and adjacent load/branch pairs resolve against W.
         // M operands are still speculative for these comparisons.
         if (dut.u_cpu.late_valid) begin
@@ -52,7 +67,11 @@ task automatic sample_issue;
             if (dut.u_cpu.xv0) squashed++;
             if (dut.u_cpu.xv1) squashed++;
             if (dut.u_cpu.xv2) squashed++;
-        end else if (dut.u_cpu.issue >= 2) two_issue++;
+        end else if (dut.u_cpu.issue == 3) three_issue++;
+        else if (dut.u_cpu.issue == 2) begin
+            if (dut.u_cpu.repeating) loop_issue++;
+            else two_issue++;
+        end
         else if (dut.u_cpu.issue == 1) begin
             one_issue++;
             if (dut.u_cpu.qcount < 2) single_q++;
@@ -79,13 +98,13 @@ task automatic sample_issue;
 endtask
 
 task automatic finish_profile;
-    if (measured_cycles != one_issue + two_issue + redirected + d_stall
+    if (measured_cycles != one_issue + two_issue + three_issue + loop_issue + redirected + d_stall
             + i_stall + md_stall + tlb_stall + ctrl_stall + q_empty + deps)
         $fatal(1, "Issue profile cycle count mismatch");
     if (one_issue != single_q + single_serial + single_branch + single_mem + single_dep)
         $fatal(1, "One-wide count mismatch");
-    $display("\nISSUE single=%0d dual=%0d redirect=%0d dbusy=%0d ibusy=%0d md=%0d tlb=%0d ctrl=%0d empty=%0d dep=%0d",
-             one_issue,two_issue,redirected,d_stall,i_stall,md_stall,tlb_stall,ctrl_stall,q_empty,deps);
+    $display("\nISSUE single=%0d dual=%0d triple=%0d streaming=%0d redirect=%0d dbusy=%0d ibusy=%0d md=%0d tlb=%0d ctrl=%0d empty=%0d dep=%0d",
+             one_issue,two_issue,three_issue,loop_issue,redirected,d_stall,i_stall,md_stall,tlb_stall,ctrl_stall,q_empty,deps);
     $display("ISSUE branches=%0d missed=%0d cond=%0d cond_missed=%0d squashed=%0d ld_dep=%0d",
              branch_count,wrong_npc,cond_branch,cond_misses,squashed,load_dep);
     $display("ISSUE i_miss=%0d d_miss=%0d st_miss=%0d wb=%0d bus_reads=%0d uncached=%0d maintenance=%0d",

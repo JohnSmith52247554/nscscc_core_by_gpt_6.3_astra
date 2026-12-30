@@ -1,4 +1,4 @@
-// Generate small integer programs and compare both retirement lanes, in
+// Generate small integer programs and compare all retirement lanes, in
 // order, against a sequential model. Random AXI stalls include the last beat.
 module pipeline_tb;
     bit aclk, aresetn;
@@ -20,7 +20,7 @@ module pipeline_tb;
     localparam logic [31:0] BASE=32'h1c00_0000, DATA=32'h0800_0000;
     localparam logic [31:0] BARRIER=32'h3872_8000, END_PC=BASE+N*4;
     bit [31:0] rom[0:N+15],ram[0:N-1],shadow[0:N-1],regs[0:31];
-    integer cycles=0, retired=0, dual=0, reads=0, writes=0;
+    integer cycles=0, retired=0, dual=0, triple=0, reads=0, writes=0;
     bit [31:0] next_pc=BASE;
     integer same_line=0, cross_line=0, cross_page=0, annul_ale=0;
     integer result_compare=0, late_store=0, recovered=0, paired_off=0, mulh=0;
@@ -107,7 +107,9 @@ module pipeline_tb;
             rom[i+10]= 32'h3872_0000;         // DBAR leaves the branch in slot zero
             rom[i+11]= 32'h5800_0884;         // beq r4,r4,+8
             rom[i+12]= 32'h2880_0627;         // must never fault
-            rom[i+13]= 32'h2880_0003 | base;
+            // Alternate a single skipped load and an entire read pair.
+            // The pair scheduler can keep two reads behind the branch.
+            rom[i+13]= i[0] ? (32'h2880_0003 | base) : 32'h0340_0000;
             rom[i+14]= 32'h2880_1003 | base;  // WAW, younger value wins
             rom[i+15]= 32'h0010_0c66;
             rom[i+16]= 32'h2980_2006 | base;
@@ -132,6 +134,16 @@ module pipeline_tb;
         rom[4108]=32'h02bf_fe52; // r18 -= 1
         rom[4109]=32'h5fff_d640; // bne r18,r0,-44
         rom[4110]=BARRIER;
+        // DIV.W and MUL.W share the low two bits of the operation code.
+        // Only MUL.W may combine with a dependent add. Vary the position
+        // of the divide within each four-instruction fetch block.
+        for (int i=4111; i<4151; i+=5) begin
+            rom[i+0]=32'h0280_1c01; // r1 = 7
+            rom[i+1]=32'h02bf_ec02; // r2 = -5
+            rom[i+2]=32'h0020_0825; // r5 = r1 / r2
+            rom[i+3]=32'h0010_00a5; // r5 = r5 + r0
+            rom[i+4]=32'h0010_04a5; // r5 = r5 + r1
+        end
         for (int i=N-5; i<N-1; i++) rom[i]=32'h0340_0000;
         rom[N-1]=BARRIER;
         for (int i=N; i<N+16; i++) rom[i]=32'h5000_0000;
@@ -150,10 +162,10 @@ module pipeline_tb;
                 $fatal(1,"RAM mismatch at word %0d, got %h expected %h",i,ram[i],shadow[i]);
             $display("coverage dual_load=%0d line_dual=%0d page_dual=%0d annul_ale=%0d late_cmp=%0d late_store=%0d recovered=%0d paired_off=%0d mulh=%0d",
                      same_line,cross_line,cross_page,annul_ale,result_compare,late_store,recovered,paired_off,mulh);
-            if (same_line==0 || cross_line==0 || cross_page==0 || annul_ale==0 ||
+            if (triple==0 || same_line==0 || cross_line==0 || cross_page==0 || annul_ale==0 ||
                 result_compare==0 || late_store==0 || recovered==0 || paired_off==0 || mulh==0) $fatal(1,"missing coverage");
-            $display("pipeline PASS cycles=%0d retired=%0d pairs=%0d AR=%0d AW=%0d",
-                     cycles,retired,dual,reads,writes);
+            $display("pipeline PASS cycles=%0d retired=%0d pairs=%0d triples=%0d AR=%0d AW=%0d",
+                     cycles,retired,dual,triple,reads,writes);
             $finish;
         end else begin
             retired++;
@@ -259,7 +271,10 @@ module pipeline_tb;
                 dual++;
                 check_retire(dut.pc1,dut.ins1,dut.w1.dest,dut.w1.value);
             end
-            if (dut.retire2) check_retire(dut.pc2,dut.ins2,dut.w2.dest,dut.w2.value);
+            if (dut.retire2) begin
+                triple++;
+                check_retire(dut.pc2,dut.ins2,dut.w2.dest,dut.w2.value);
+            end
             if (dut.final_jump) check_retire(dut.stream.jump.pc,dut.stream.jump.inst,0,0);
             if (dut.group_end) check_retire(dut.stream.test.pc,dut.stream.test.inst,0,0);
             if (arvalid && arready) begin

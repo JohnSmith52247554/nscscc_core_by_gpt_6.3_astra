@@ -46,7 +46,7 @@ module frontend_tb;
             ptr=ptr+4;
             i_last=beats==1;
             beats--;
-        end else if (i_req && $urandom_range(2)!=0) begin
+        end else if (i_req && $urandom_range(3)!=0) begin
             if (beats!=0) $fatal(1,"overlapping fetch");
             if (i_line && i_addr[5:0]!=0) $fatal(1,"unaligned line");
             if (i_line==i_addr[16]) $fatal(1,"wrong cacheability");
@@ -60,9 +60,13 @@ module frontend_tb;
         else if (slots>0 && valid0) begin
             consume(pc0,inst0,next0,fault0);
             pop=1;
-            if (slots==2 && valid1) begin
+            if (slots>=2 && valid1) begin
                 consume(pc1,inst1,next1,fault1);
                 pop=2;
+                if (slots>=3 && valid2) begin
+                    consume(pc2,inst2,next2,fault2);
+                    pop=3;
+                end
             end
         end
         #1 clk=1;
@@ -80,7 +84,7 @@ module frontend_tb;
         target=checked+count;
         while (checked<target) begin
             iwait=$urandom_range(5)==0;
-            tick($urandom_range(2));
+            tick($urandom_range(3));
         end
         iwait=0;
     endtask
@@ -116,7 +120,7 @@ module frontend_tb;
         icmd=0;
         epoch=32'h55aa0000;
         repeat(10) begin
-            tick(2);
+            tick(3);
             if (i_req || valid0) $fatal(1,"fetch escaped instruction barrier");
         end
         fence_i=0;

@@ -68,15 +68,16 @@ def report(binary, names):
         "# Dispatch profile",
         "",
         "Each row covers only the CPU cycles in all get_count() windows combined.",
-        "IPC is retired instructions per cycle. The next ten columns partition cycles as percentages.",
+        "IPC is retired instructions per cycle. The next twelve columns partition cycles as percentages.",
+        "Streaming counts two execution lanes with a checked loop branch and an optional direct jump.",
         "I-wait counts fetch stalls exposed by an empty queue. D-wait includes uncached MMIO.",
         "Empty covers the rest of front-end starvation including redirect recovery.",
         "RAW counts cycles with work queued but no issue. A redirect suppresses same-cycle issue.",
         "",
-        "|Bench|IPC|Single|Dual|Redirect|D-wait|I-wait|Mul/div|TLB|Control|Empty|RAW|",
-        "|---|" + "---:|" * 11]
+        "|Bench|IPC|Single|Dual|Triple|Streaming|Redirect|D-wait|I-wait|Mul/div|TLB|Control|Empty|RAW|",
+        "|---|" + "---:|" * 13]
     for r in rows:
-        keys = "single dual redirect dbusy ibusy md tlb ctrl empty dep".split()
+        keys = "single dual triple streaming redirect dbusy ibusy md tlb ctrl empty dep".split()
         summary = "|".join(f"{100 * r[k] / r['cycles']:.1f}" for k in keys)
         lines.append(f"|{r['bench']}|{r['ipc']:.3f}|{summary}|")
     lines.extend([
