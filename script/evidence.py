@@ -60,8 +60,10 @@ def timing_trials(files):
         text = read(report)
         section = re.search(r"^\s*WNS\(ns\).*\n.*\n\s*(.*)", text, re.M)
         fields = section[1].split() if section else []
-        check(len(fields) >= 5 and fields[0] == row["wns_ns"] and fields[4] == row["whs_ns"],
+        check(len(fields) >= 8 and fields[0] == row["wns_ns"] and fields[4] == row["whs_ns"],
               f"Inconsistent timing summary for {path}")
+        row.update(tns_ns=fields[1], setup_failures=int(fields[2]),
+                   ths_ns=fields[5], hold_failures=int(fields[6]))
         check(float(row["sys_period_ns"]) == 10 and
               read(run / "create_project.tcl") ==
               read(sim.CHIP / "fpga/nscscc-team/run_vivado/create_project.tcl"),
@@ -150,11 +152,12 @@ def write_summary(out, summary, rows):
         lines += ["", "## 同版 RTL 的布线结果", "",
                   "各轮使用同一个建工程脚本和 100 MHz 系统时钟。"
                   "时序未通过的结果不参与计分。见[频率扫描记录](sweep.csv)。", "",
-                  "| CPU 频率 (MHz) | WNS (ns) | WHS (ns) | 时序 |", "|---:|---:|---:|---|"]
+                  "| CPU 频率 (MHz) | WNS (ns) | WHS (ns) | 建立时间违规端点 | 保持时间违规端点 | 时序 |",
+                  "|---:|---:|---:|---:|---:|---|"]
         for r in summary["timing_trials"]:
             status = "通过" if r["passed"] else "未通过"
             lines.append(f"| {float(r['cpu_mhz']):.6f} | {float(r['wns_ns']):+.3f} | "
-                         f"{float(r['whs_ns']):+.3f} | {status} |")
+                         f"{float(r['whs_ns']):+.3f} | {r['setup_failures']} | {r['hold_failures']} | {status} |")
     if "coverage" in summary:
         fields = summary["coverage"]
         lines += ["", "## 随机背压与定向相关测试", "",
