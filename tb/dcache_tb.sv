@@ -1,0 +1,195 @@
+`timescale 1ns/1ps
+module dcache_tb;
+    logic clk=0, resetn=0, access=0, cached, wr;
+    logic [31:0] addr,wdata;
+    logic [1:0] size;
+    logic [3:0] strb;
+    logic [2:0] cmd;
+    wire busy;
+    wire [31:0] rdata;
+    wire d_req, d_line, d_write;
+    wire [31:0] d_addr, d_wdata;
+    wire [1:0] d_size;
+    wire [3:0] d_strb;
+    logic d_accept=0, d_valid=0, d_last=0, d_next=0;
+    logic [31:0] d_data;
+    dcache dut(.*);
+    always #5 clk=~clk;
+
+    logic [31:0] memory[0:65535], reference[0:65535];
+    integer ptr, count=0, misses=0, stores=0, requests=0, index;
+    logic writing, reply=0;
+    logic [15:0] last_write_mask;
+    logic [31:0] last_write_address;
+    integer wait_cycles;
+    task automatic tick;
+        begin
+            #1;
+            d_accept=0; d_valid=0; d_last=0; d_next=0;
+            if (reply) begin
+                if ($urandom_range(2)!=0) begin
+                    d_valid=1; d_last=1; reply=0;
+                end
+            end else if (count>0) begin
+                if ($urandom_range(3)!=0) begin
+                    if (writing) begin
+                        d_next=1;
+                        if (d_line) begin
+                            if (d_strb!==4'hf && d_strb!==4'h0)
+                                $fatal(1,"word strobe %h at %h",d_strb,ptr*4);
+                            last_write_mask[ptr[3:0]]=d_strb[0];
+                            if (d_strb[0] && d_wdata!==reference[ptr])
+                                $fatal(1,"bad writeback at %h expected %h got %h",
+                                       ptr*4,reference[ptr],d_wdata);
+                        end
+                        for (integer i=0;i<4;i=i+1) if (d_strb[i])
+                            memory[ptr][i*8+:8]=d_wdata[i*8+:8];
+                        reply=(count==1);
+                    end else begin
+                        d_valid=1;
+                        d_last=(count==1);
+                        d_data=memory[ptr];
+                    end
+                    count=count-1; ptr=ptr+1;
+                end
+            end else if (d_req && $urandom_range(2)!=0) begin
+                d_accept=1;
+                if (d_line && (d_addr[5:0]!=0 || d_size!=2)) $fatal(1,"line alignment");
+                ptr={16'b0,d_addr[17:2]}; count=d_line ? 16 : 1;
+                writing=d_write;
+                if (writing && d_line) begin
+                    last_write_mask=0;
+                    last_write_address=d_addr;
+                end
+                if (writing) stores=stores+1;
+                else misses=misses+1;
+            end
+            @(posedge clk); #1;
+        end
+    endtask
+
+    task automatic issue(input logic [31:0] pa, input logic is_cached,
+                         input logic [3:0] lanes, input logic [31:0] value,
+                         input logic [2:0] op);
+        begin
+            if (busy !== 0) $fatal(1,"access while busy");
+            addr=pa; cached=is_cached; wr=|lanes; strb=lanes; size=2;
+            wdata=value; cmd=op; access=1;
+            tick();
+            access=0;
+            wait_cycles=0;
+            while (busy) begin
+                tick();
+                wait_cycles=wait_cycles+1;
+            end
+            if (op==0) begin
+                requests=requests+1;
+                if (lanes!=0) begin
+                    for (integer i=0;i<4;i=i+1) if (lanes[i])
+                        reference[pa[17:2]][8*i+:8]=value[8*i+:8];
+                end else if (rdata!==reference[pa[17:2]]) begin
+                    $fatal(1,"load %h expected %h got %h after %d requests",
+                           pa,reference[pa[17:2]],rdata,requests);
+                end
+            end
+        end
+    endtask
+    task automatic load(input logic [31:0] pa);
+        issue(pa,1,0,0,0);
+    endtask
+    task automatic sparse_lines;
+        integer reads_before,writes_before;
+        localparam logic [31:0] A=32'h1240, B=32'h1280, C=32'h12c0;
+        begin
+            reads_before=misses;
+            writes_before=stores;
+            // A full-word miss should allocate locally. Fill in the line
+            // out of order and read each new word in the very next cycle.
+            issue(A+60,1,15,32'hffffaaaa,0);
+            load(A+60);
+            if (wait_cycles!=0) $fatal(1,"allocated word did not hit");
+            issue(A,1,15,32'h12345678,0);
+            issue(A+20,1,15,32'haaaaaaaa,0);
+            load(A+20);
+            if (wait_cycles!=0) $fatal(1,"adjacent store/load stalled");
+            issue(A+32,1,15,32'h87654321,0);
+            issue(A+32,1,4'b0010,32'h0000ff00,0);
+            load(A+32);
+            if (wait_cycles!=0 || misses!=reads_before || stores!=writes_before)
+                $fatal(1,"unwanted fill or stall on sparse stores");
+            issue(A,1,0,0,3);
+            if (last_write_address!==A || last_write_mask!==16'h8121 ||
+                stores!=writes_before+1) $fatal(1,"sparse write strobe mask %h",last_write_mask);
+            for (integer i=0;i<16;i++)
+                if (memory[(A>>2)+i]!==reference[(A>>2)+i])
+                    $fatal(1,"sparse store damaged word %0d",i);
+
+            // Reading a hole fetches one line and preserves dirty words.
+            issue(B+4,1,15,32'h00112233,0);
+            issue(B+12,1,15,32'h44556677,0);
+            load(B+8);
+            if (misses!=reads_before+1) $fatal(1,"missing word must cause one fill");
+            for (integer i=0;i<16;i++) begin
+                load(B+i*4);
+                if (wait_cycles!=0) $fatal(1,"line remained incomplete");
+            end
+            issue(B,1,0,0,3);
+            if (last_write_address!==B || last_write_mask!==16'hffff ||
+                stores!=writes_before+2) $fatal(1,"dirty bit lost on fill");
+
+            // A partial store to a hole must merge the old bytes from RAM.
+            issue(C,1,15,32'h77aa44dd,0);
+            issue(C+12,1,4'b1100,32'h99880000,0);
+            load(C+12);
+            load(C);
+            if (misses!=reads_before+2) $fatal(1,"incorrect partial-write fill count");
+        end
+    endtask
+    initial begin
+        for (integer i=0;i<65536;i=i+1) begin
+            memory[i]=$urandom;
+            reference[i]=memory[i];
+        end
+        repeat (3) tick();
+        resetn=1;
+        repeat (256) tick();
+        // Repeated hits test forwarding across overlapping stores.
+        load(0);
+        issue(0,1,4'h3,32'hcafebeef,0);
+        load(0);
+        issue(0,1,4'h6,32'h12345678,0);
+        issue(0,1,4'hc,32'hcafe0000,0);
+        load(0);
+        if (misses!=1 || stores!=0) $fatal(1,"unexpected cache traffic");
+        // Hit and index maintenance, including a miss and a dropped dirty line.
+        issue(32'h4000,1,0,0,3);
+        if (stores!=0) $fatal(1,"nonmatching invalidation");
+        issue(0,1,0,0,3);
+        issue(0,0,0,0,0);
+        issue(0,0,15,32'h12345678,0);
+        load(0);
+        issue(0,1,1,32'hfe,0);
+        issue(0,1,0,0,2);
+        if (memory[0]!==reference[0]) $fatal(1,"writeback by index");
+        issue(0,1,15,32'habcd,0);
+        issue(0,1,0,0,1);
+        reference[0]=memory[0];
+        load(0);
+        sparse_lines();
+        for (integer i=0; i<2000; i=i+1) begin
+            index=$urandom_range(65535);
+            if (i%3==0) index=index & 32'hf00f;
+            issue(index*4,1,4'($urandom_range(15)),$urandom,0);
+            load(index*4);
+        end
+        issue(0,1,0,0,4);
+        for (integer i=0;i<65536;i=i+1)
+            if (memory[i]!==reference[i]) $fatal(1,"sync mismatch at %h",i*4);
+        index=stores;
+        issue(0,1,0,0,4);
+        if (stores!=index) $fatal(1,"clean line written twice");
+        $display("dcache PASS (%0d requests, %0d reads, %0d writes)",requests,misses,stores);
+        $finish;
+    end
+    initial #3000000 $fatal(1,"timeout");
+endmodule

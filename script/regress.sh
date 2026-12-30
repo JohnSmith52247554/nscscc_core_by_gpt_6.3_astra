@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# A full run from a pristine checkout. Background Linux uses one simulation
+# slot, plus at most three NSCSCC simulations. Vivado uses its default recipes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mhz=${1:?Usage: script/regress.sh CPU_MHz}
+mkdir -p build
+logs=$(mktemp -d "$PWD/build/regress-XXXXXX")
+echo "Logs: $logs"
+verilator --lint-only --top-module core_top src/*.sv
+script/unit.sh >"$logs/unit.log" 2>&1
+script/pipeline.sh >"$logs/pipeline.log" 2>&1
+script/extfunc.sh >"$logs/extfunc.log" 2>&1
+script/vivado.sh impl "$mhz" >"$logs/implementation.log" 2>&1 &
+implementation=$!
+LINUX_BUILD="$logs/linux" script/linux.sh >"$logs/linux.log" 2>&1 &
+kernel=$!
+# Always collect the two long-running jobs if a simulator fails.
+finish() {
+    wait "$kernel" || true
+    wait "$implementation" || true
+}
+trap finish EXIT
+script/sim.py build func
+script/sim.py run func | tee "$logs/func.log"
+script/sim.py build perf
+script/sim.py run perf -j 3 | tee "$logs/perf.log"
+script/allbench.py -j 2 >"$logs/allbench.log" 2>&1
+script/vivado.sh func "$mhz" >"$logs/xsim.log" 2>&1
+wait "$kernel" || { tail "$logs/linux.log"; exit 1; }
+wait "$implementation" || { tail "$logs/implementation.log"; exit 1; }
+trap - EXIT
+get_project_dir() { sed -n '1s/^Vivado build: //p' "$1"; }
+script/evidence.py --unit "$logs/unit.log" --pipeline "$logs/pipeline.log" \
+    --impl "$(get_project_dir "$logs/implementation.log")" \
+    --xsim "$(get_project_dir "$logs/xsim.log")" --linux "$logs/linux"

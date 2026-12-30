@@ -1,0 +1,12 @@
+/chiplab/
+/build/
+/.aws/
+/.agents/
+/.codex/
+__pycache__/
+*.log
+*.jou
+*.str
+.Xil/
+obj_dir/
+*.pb

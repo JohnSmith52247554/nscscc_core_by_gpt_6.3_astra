@@ -1,0 +1,345 @@
+=== bitcount ===
+bitcount test begin.
+bitcount PASS!Bits: 811
+bitcount: Total Count(SoC count) = 0x6de2
+bitcount: Total Count(CPU count) = 0x62e8
+
+RESULT segments=1 instructions=30746 cycles=25572 total_cycles=85216346 total_retired=410825
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== bubble_sort ===
+bubble sort test begin.
+bubble sort PASS!
+bubble sort: Total Count(SoC count) = 0x2897e
+bubble sort: Total Count(CPU count) = 0x24d3d
+
+RESULT segments=1 instructions=93708 cycles=151154 total_cycles=85337710 total_retired=473039
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== coremark ===
+coremark test begin.
+arg : 0, 0, 102, 1, 7, 1, 2000 
+test start
+computation done 
+2K performance run parameters for coremark.
+CoreMark Size    : 666
+Total ticks      : 290833
+Total time (secs): 0.008813
+Iterations/Sec   : 113.467179
+Iterations       : 1
+Compiler version : GCC8.3.0
+Compiler flags   : -O3 -funroll-all-loops -falign-jumps=16 -falign-functions=16 -fgcse-sm -fgcse-las -finline-functions -finline-limit=1000 -msoft-float 
+Memory location  : STACK
+seedcrc          : 0xe9f5
+[0]crclist       : 0xe714
+[0]crcmatrix     : 0x1fd7
+[0]crcstate      : 0x8e3a
+[0]crcfinal      : 0xe714
+Correct operation validated. See readme.txt for run and reporting rules.
+
+
+Print Personal Added Addtional Info to Easy Visual Analysis
+
+     (Iterations is: 1
+     (total_ticks is: 290833
+     So the CoreMark/MHz can be caculated by: 
+     (Iterations*1000000/total_ticks) = 3.438399 CoreMark/MHz
+
+coremark PASS!
+coremark: Total Count(SoC count) = 0x4e2d8
+coremark: Total Count(CPU count) = 0x47011
+
+RESULT segments=1 instructions=285576 cycles=291106 total_cycles=85811310 total_retired=757994
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== crc32 ===
+crc32 test begin.
+start
+len: 200
+end
+5F772A9B, 00000200
+crc32 PASS!
+crc32: Total Count(SoC count) = 0x3024e
+crc32: Total Count(CPU count) = 0x2bb4e
+
+RESULT segments=1 instructions=170915 cycles=179270 total_cycles=85383451 total_retired=555079
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== dhrystone ===
+dhrystone test begin.
+
+Dhrystone Benchmark, Version 2.1 (Language: C)
+
+Program compiled without 'register' attribute
+
+Execution starts, 10 runs through Dhrystone
+Execution ends
+
+Final values of the variables used in the benchmark:
+
+Int_Glob:            5
+        should be:   5
+Bool_Glob:           1
+        should be:   1
+Ch_1_Glob:           A
+        should be:   A
+Ch_2_Glob:           B
+        should be:   B
+Arr_1_Glob[8]:       7
+        should be:   7
+Arr_2_Glob[8][7]:    20
+        should be:   20
+Ptr_Glob->
+  Ptr_Comp:          470566496
+        should be:   (implementation-dependent)
+  Discr:             0
+        should be:   0
+  Enum_Comp:         2
+        should be:   2
+  Int_Comp:          17
+        should be:   17
+  Str_Comp:          DHRYSTONE PROGRAM, SOME STRING
+        should be:   DHRYSTONE PROGRAM, SOME STRING
+Next_Ptr_Glob->
+  Ptr_Comp:          470566496
+        should be:   (implementation-dependent), same as above
+  Discr:             0
+        should be:   0
+  Enum_Comp:         1
+        should be:   1
+  Int_Comp:          18
+        should be:   18
+  Str_Comp:          DHRYSTONE PROGRAM, SOME STRING
+        should be:   DHRYSTONE PROGRAM, SOME STRING
+Int_1_Loc:           5
+        should be:   5
+Int_2_Loc:           13
+        should be:   13
+Int_3_Loc:           7
+        should be:   7
+Enum_Loc:            1
+        should be:   1
+Str_1_Loc:           DHRYSTONE PROGRAM, 1'ST STRING
+        should be:   DHRYSTONE PROGRAM, 1'ST STRING
+Str_2_Loc:           DHRYSTONE PROGRAM, 2'ND STRING
+        should be:   DHRYSTONE PROGRAM, 2'ND STRING
+
+Begin ns: 791410
+End ns: 890890
+Total ns: 99480
+Dhrystones per ms:                      100 
+
+ (*) User_Cycle for total run through Dhrystone with loops 10: 
+8214 
+       So the DMIPS/MHz can be caculated by: 
+       1000000/(User_Cycle/Number_Of_Runs)/1757 = 0.692905 DMIPS/MHz
+
+dhrystone PASS!
+dhrystone: Total Count(SoC count) = 0x23ac
+dhrystone: Total Count(CPU count) = 0x2016
+
+RESULT segments=1 instructions=3227 cycles=8302 total_cycles=85684305 total_retired=523738
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== quick_sort ===
+quick sort test begin.
+quick sort PASS!
+quick sort: Total Count(SoC count) = 0x292c6
+quick sort: Total Count(CPU count) = 0x2543e
+
+RESULT segments=1 instructions=132615 cycles=153315 total_cycles=85338937 total_retired=511756
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== select_sort ===
+select sort test begin.
+select sort PASS!
+select sort: Total Count(SoC count) = 0x15e1a
+select sort: Total Count(CPU count) = 0x13d0d
+
+RESULT segments=1 instructions=75181 cycles=81478 total_cycles=85268460 total_retired=454522
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== sha ===
+sha test begin.
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+sha PASS!
+sha: Total Count(SoC count) = 0x2dc02
+sha: Total Count(CPU count) = 0x297c5
+
+RESULT segments=1 instructions=152630 cycles=170358 total_cycles=85454512 total_retired=564983
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== stream_copy ===
+stream copy test begin.
+stream copy PASS!
+stream copy: Total Count(SoC count) = 0x4a63
+stream copy: Total Count(CPU count) = 0x42a8
+
+RESULT segments=1 instructions=7853 cycles=17312 total_cycles=85203600 total_retired=387085
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== stringsearch ===
+string search test begin.
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+string search PASS!
+string search: Total Count(SoC count) = 0x61be
+string search: Total Count(CPU count) = 0x4719
+
+RESULT segments=57 instructions=15979 cycles=22721 total_cycles=85971965 total_retired=674462
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== fireye_A0 ===
+fireye A0 test begin.
+ans_A0=3367
+fireye A0 PASS!
+fireye A0: Total Count(SoC count) = 0x6da60
+fireye A0: Total Count(CPU count) = 0x639eb
+
+RESULT segments=1 instructions=481407 cycles=408291 total_cycles=85601570 total_retired=862135
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== fireye_B2 ===
+fireye B2 test begin.
+ans_B2=64
+fireye B2 PASS!
+fireye B2: Total Count(SoC count) = 0xbaae
+fireye B2: Total Count(CPU count) = 0xa8bd
+
+RESULT segments=1 instructions=37471 cycles=43445 total_cycles=85235369 total_retired=417724
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== fireye_C0 ===
+fireye C0 test begin.
+62
+fireye C0 PASS!
+fireye C0: Total Count(SoC count) = 0x32843
+fireye C0: Total Count(CPU count) = 0x2ddd0
+
+RESULT segments=1 instructions=114361 cycles=188104 total_cycles=85379564 total_retired=494319
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== fireye_D1 ===
+fireye D1 test begin.
+253649
+fireye D1 PASS!
+fireye D1: Total Count(SoC count) = 0x32bde
+fireye D1: Total Count(CPU count) = 0x2e118
+
+RESULT segments=1 instructions=201238 cycles=188944 total_cycles=85383124 total_retired=581918
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== fireye_I2 ===
+fireye I2 test begin.
+0 0 1
+fireye I2 PASS!
+fireye I2: Total Count(SoC count) = 0x4b77e
+fireye I2: Total Count(CPU count) = 0x448ba
+
+RESULT segments=1 instructions=281432 cycles=281016 total_cycles=85471166 total_retired=661909
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== inner_product ===
+inner product test begin.
+inner product PASS!
+inner product: Total Count(SoC count) = 0x6582a
+inner product: Total Count(CPU count) = 0x5c38c
+
+RESULT segments=1 instructions=452588 cycles=377987 total_cycles=85566978 total_retired=832353
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== lookup_table ===
+lookup table test begin.
+lookup table PASS!
+lookup table: Total Count(SoC count) = 0x2ceca
+lookup table: Total Count(CPU count) = 0x28c7a
+
+RESULT segments=1 instructions=129851 cycles=167282 total_cycles=85355341 total_retired=509402
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== loop_induction ===
+loop induction test begin.
+loop induction PASS!
+loop induction: Total Count(SoC count) = 0x66e38
+loop induction: Total Count(CPU count) = 0x5d798
+
+RESULT segments=1 instructions=532612 cycles=383120 total_cycles=85572629 total_retired=912576
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== my_memcmp ===
+memcmp test begin.
+memcmp PASS!
+memcmp: Total Count(SoC count) = 0x23045
+memcmp: Total Count(CPU count) = 0x1fc5e
+
+RESULT segments=1 instructions=125226 cycles=130390 total_cycles=85314495 total_retired=503607
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+
+=== minmax_sequence ===
+minmax sequence test begin.
+minmax sequence PASS!
+minmax sequence: Total Count(SoC count) = 0x4eed5
+minmax sequence: Total Count(CPU count) = 0x47a4b
+
+RESULT segments=1 instructions=260049 cycles=293895 total_cycles=85484355 total_retired=640204
+- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish

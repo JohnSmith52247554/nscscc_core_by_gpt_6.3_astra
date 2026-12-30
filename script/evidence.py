@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Verify that all results describe this RTL and collect reproducible evidence."""
+import argparse
+import csv
+import hashlib
+import json
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+import sim
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read(path):
+    return path.read_text(errors="replace")
+
+
+def rtl_hashes():
+    return {p.name: sha(p) for p in sim.rtl_sources()}
+
+
+def same_rtl(impl):
+    files = sorted((impl / "IP/myCPU").glob("*.sv"))
+    check({p.name: sha(p) for p in files} == rtl_hashes(), f"RTL mismatch in {impl}")
+    chip = subprocess.check_output(["git", "-C", sim.CHIP, "rev-parse", "HEAD"], text=True)
+    check(chip == read(impl / "chiplab.commit"), "ChipLab revision mismatch")
+
+
+def check_logs(mode, names):
+    out = sim.BUILD / ("sim-" + mode)
+    binary = sim.binary_id(out)
+    lines = []
+    for name in names:
+        log = out / f"{name}.log"
+        row = sim.parse_log(name, log)
+        row.update(binary=binary, image=sim.digest([sim.image_path(name)]))
+        check(row == json.loads(read(out / f"{name}.json")), f"Stale {name} log")
+        lines.append(f"=== {name} ===\n" + read(log).replace("\x01", ""))
+    return binary, "\n".join(lines)
+
+
+def write_summary(out, summary, rows):
+    c = summary["clock"]
+    passed = "达标" if summary["target_met"] else "未达标"
+    lines = [
+        "# LA32R 测试与实现结果", "",
+        f"综合加速比为 **{summary['speedup']:.6f} 倍**，目标 8 倍，{passed}。",
+        f"20 项 IPC 的几何平均值为 {summary['ipc']:.6f}，"
+        f"相对参考核的几何平均比为 {summary['ipc_ratio']:.8f}。"
+        f"保持本轮 IPC 不变，达到 8 倍需要 {summary['required_mhz']:.3f} MHz。",
+        "",
+        "| 指标 | 实测结果 |", "|---|---:|",
+        "| NSCSCC 功能测试 | Verilator 58/58，XSim 58/58 |",
+        "| 单独编译的性能测试 | 20/20 |", "| 合并镜像拨码测试 | 20/20 |",
+        "| Linux | 已执行用户态 shell 命令 |",
+        f"| CPU 时钟 | {float(c['cpu_mhz']):.6f} MHz |",
+        f"| 系统时钟 | {1000 / float(c['sys_period_ns']):.3f} MHz |",
+        f"| 全 SoC WNS | {float(c['wns_ns']):+.3f} ns |",
+        f"| 全 SoC WHS | {float(c['whs_ns']):+.3f} ns |",
+        "", "## 独立镜像的计时区间", "",
+        "| 程序 | 退休指令 | CPU 周期 | IPC | 参考 IPC | IPC 比 |",
+        "|---|---:|---:|---:|---:|---:|"]
+    for r in rows:
+        lines.append(f"| {r['bench']} | {r['instructions']} | {r['cycles']} | "
+                     f"{float(r['ipc']):.6f} | {float(r['ref_ipc']):.6f} | {float(r['ratio']):.4f} |")
+    lines += ["", "CPU 周期与指令均在 `get_count()` 对应的 SoC 计时器读取指令退休时取样。"
+              "合并镜像只检查功能，未计入几何平均。",
+              "", "完整精度见 [ipc.csv](ipc.csv) 和 [score.json](score.json)。",
+              "时序见 [timing_summary.rpt](timing_summary.rpt)，串口输出见 [uart.txt](uart.txt)。"]
+    (out / "README.md").write_text("\n".join(lines) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--impl", type=Path, required=True, help="Directory containing timing.csv")
+    parser.add_argument("--xsim", type=Path, required=True, help="Directory containing func.log")
+    parser.add_argument("--linux", type=Path, required=True, help="Directory containing uart.log")
+    parser.add_argument("--unit", type=Path, help="Output of script/unit.sh")
+    parser.add_argument("--pipeline", type=Path, help="Output of script/pipeline.sh")
+    parser.add_argument("--profile", type=Path, help="Validated issue counter CSV from profile_perf.py")
+    parser.add_argument("--output", type=Path, default=sim.ROOT / "reports")
+    args = parser.parse_args()
+    perf = sim.BUILD / "sim-perf"
+    cases = sim.BUILD / "sim-allbench"
+    ext = sim.BUILD / "extfunc"
+    same_rtl(args.impl)
+    same_rtl(args.xsim)
+    timing = args.impl / "timing.csv"
+    mhz = sim.implementation_clock(timing)
+    with timing.open(newline="") as f:
+        clock, = csv.DictReader(f)
+    project = args.impl / "fpga/nscscc-team/run_vivado"
+    bit = project / "project/loongson.runs/impl_1/soc_top.bit"
+    check(bit.stat().st_size > 0, "Missing bitstream")
+    check(re.search(r"nets with routing errors[. ]+:\s+0\s+:", read(project / "route_status.rpt")),
+          "Routing errors")
+    timing_rpt = read(project / "timing_summary.rpt")
+    check("All user specified timing constraints are met." in timing_rpt, "Timing summary failed")
+    check(read(project / "create_project.tcl") == read(sim.CHIP / "fpga/nscscc-team/run_vivado/create_project.tcl"),
+          "Project script changed")
+    for p in (sim.CHIP / "fpga/nscscc-team/constraints").glob("*.xdc"):
+        check(sha(p) == sha(args.impl / p.relative_to(sim.CHIP)), f"Constraint changed: {p}")
+    benches = sim.reference()
+    _, func = check_logs("func", ["func"])
+    model, results = check_logs("perf", benches)
+    xlog = read(args.xsim / "func.log")
+    points = re.findall(r"Number 8'd(\d+) Functional Test Point PASS", xlog)
+    check(list(map(int, points)) == list(range(1, 59)) and "----PASS!!!" in xlog, "XSim failed")
+    config = json.loads(read(cases / "cases.json"))
+    switches = {b: sim.allbench_switch(b) for b in benches}
+    check(config["binary"] == model and config["switches"] == switches and
+          config["image"] == sim.digest([sim.image_path("allbench")]), "Stale allbench")
+    combined = []
+    for name in benches:
+        log = cases / f"{name}.log"
+        sim.parse_log(name, log)
+        combined.append(f"=== {name} ===\n" + read(log).replace("\x01", ""))
+    linux = args.linux
+    inputs = {Path(name).name: value for value, name in
+              (line.split(maxsplit=1) for line in read(linux / "inputs.sha256").splitlines())}
+    for path in [*sim.rtl_sources(), sim.TB / "linux.cpp", sim.TB / "linux_tb.sv",
+                 sim.CHIP / "software/examples/linux/vmlinux", linux / "image/obj/rom.vlog"]:
+        check(inputs[path.name] == sha(path), f"Linux input changed: {path}")
+    check("LA32R_LINUX_OK" in read(linux / "uart.log").splitlines()
+          and "LINUX PASS" in read(linux / "status.log").splitlines(), "Linux failed")
+    extra_log = read(ext / "status.log")
+    check("EXTFUNC PASS 81/81" in extra_log and
+          list(map(int, re.findall(r"^Test (\d+) PASS", extra_log, re.M))) == list(range(1, 82)),
+          "Supplementary tests failed")
+    subprocess.run(["sha256sum", "--quiet", "--check", ext / "inputs.sha256"],
+                   cwd=sim.ROOT, check=True)
+
+    sim.score(argparse.Namespace(mhz=None, timing=None), perf)
+    with (perf / "ipc.csv").open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    ratio = statistics.geometric_mean(float(r["ratio"]) for r in rows)
+    speedup = ratio * mhz / 33.333
+    summary = dict(clock=clock, reference_mhz=33.333, ipc_ratio=ratio,
+                   ipc=statistics.geometric_mean(float(r["ipc"]) for r in rows),
+                   speedup=speedup, required_mhz=8 * 33.333 / ratio, target_met=speedup >= 8,
+                   func=58, xsim_func=58, extfunc=81, perf=len(rows), allbench=len(combined),
+                   bitstream_sha256=sha(bit), rtl_sha256=rtl_hashes(),
+                   chip=read(args.impl / "chiplab.commit").strip())
+    out = args.output
+    out.mkdir(parents=True, exist_ok=True)
+    if args.unit:
+        check("Unit tests passed (8)." in read(args.unit), "Incomplete unit tests")
+        shutil.copyfile(args.unit, out / "unit.txt")
+    if args.pipeline:
+        trials = read(args.pipeline)
+        seeds = re.findall(r"^seed (\d+)$", trials, re.M)
+        counts = re.findall(r"^pipeline PASS cycles=\d+ retired=(\d+) ", trials, re.M)
+        check(0 < len(seeds) == len(counts), "Incomplete pipeline tests")
+        summary.update(pipeline_seeds=list(map(int, seeds)), pipeline_retired=sum(map(int, counts)))
+        shutil.copyfile(args.pipeline, out / "pipeline.txt")
+    if args.profile:
+        with args.profile.open(newline="") as f:
+            samples = list(csv.DictReader(f))
+        def windows(items):
+            return sorted((r["bench"], r["cycles"], r["instructions"]) for r in items)
+        check(windows(rows) == windows(samples), "Profile disagrees with timing windows")
+        shutil.copyfile(args.profile, out / "profile.csv")
+    for path, arg in [("unit.txt", args.unit), ("pipeline.txt", args.pipeline), ("profile.csv", args.profile)]:
+        if not arg:
+            (out / path).unlink(missing_ok=True)
+    for p in [timing, perf / "ipc.csv", linux / "inputs.sha256", cases / "cases.json",
+              bit.parent / "soc_top_drc_routed.rpt", bit.parent / "soc_top_bus_skew_routed.rpt",
+              *(project / f"{name}.rpt" for name in
+                ("timing_summary", "utilization", "clocks", "route_status", "critical_paths"))]:
+        shutil.copyfile(p, out / p.name)
+    for p in [linux / "uart.log", linux / "status.log", args.xsim / "func.log"]:
+        shutil.copyfile(p, out / (p.stem + ".txt"))
+    (out / "func-verilator.txt").write_text(func)
+    (out / "perf.txt").write_text(results)
+    (out / "allbench.txt").write_text("\n".join(combined))
+    (out / "extfunc.txt").write_text(extra_log)
+    (out / "score.json").write_text(json.dumps(summary, indent=2) + "\n")
+    write_summary(out, summary, rows)
+    release = sim.BUILD / "release"
+    release.mkdir(exist_ok=True)
+    shutil.copyfile(bit, release / "soc_top.bit")
+    (release / "project.txt").write_text(str((project / "project/loongson.xpr").resolve()) + "\n")
+    files = [*sim.rtl_sources(), sim.ROOT / "ref.csv", *sorted(sim.TB.glob("*.*")),
+             *sorted((sim.ROOT / "script").glob("*.*")), release / "soc_top.bit"]
+    (out / "manifest.sha256").write_text("".join(
+        f"{sha(path)}  {path.relative_to(sim.ROOT)}\n" for path in files if path.is_file()))
+    with tarfile.open(release / "la32r.tar.gz", "w:gz") as archive:
+        for path in [*files, sim.ROOT / "README.md", sim.ROOT / ".gitignore"]:
+            if path.is_file():
+                archive.add(path, arcname=path.relative_to(sim.ROOT))
+        archive.add(out, arcname="reports")
+    print(f"Verified logs, reports and bitstream for {mhz:.6f} MHz. Measured speedup {speedup:.8f}x")
+    if speedup < 8:
+        raise ValueError("Evidence saved. Speedup below 8x")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

@@ -1,0 +1,173 @@
+// Generate small integer programs and compare both retirement lanes, in
+// order, against a sequential model. Random AXI stalls include the last beat.
+module pipeline_tb;
+    bit aclk, aresetn;
+    always #5 aclk = ~aclk;
+    wire [3:0] arid,awid,wid,wstrb;
+    wire [7:0] arlen,awlen;
+    wire [31:0] araddr,awaddr,wdata;
+    wire arvalid,awvalid,wvalid,rready,bready,wlast;
+    bit [3:0] rid,bid;
+    bit arready,awready,wready,rvalid,bvalid,rlast;
+    bit [31:0] rdata;
+    core_top dut(.intrpt(8'd0),.break_point(1'b0),.infor_flag(1'b0),.reg_num(5'd0),
+      .arburst(),.arlock(),.arcache(),.arprot(),.arsize(),.awsize(),.awburst(),
+      .awlock(),.awcache(),.awprot(),.rresp(2'd0),.bresp(2'd0),.ws_valid(),
+      .rf_rdata(),.debug0_wb_pc(),.debug0_wb_rf_wen(),.debug0_wb_rf_wnum(),
+      .debug0_wb_rf_wdata(),.*);
+
+    localparam int N=32768;
+    localparam logic [31:0] BASE=32'h1c00_0000, DATA=32'h1000_0000;
+    localparam logic [31:0] BARRIER=32'h3872_8000, END_PC=BASE+N*4;
+    bit [31:0] rom[0:N+15],ram[0:N-1],shadow[0:N-1],regs[0:31];
+    integer cycles=0, retired=0, dual=0, reads=0, writes=0;
+    bit [31:0] next_pc=BASE;
+    task automatic make_program;
+        bit [31:0] dest, a, b, base, delta, kind;
+        for (int i=0; i<N; i++) begin
+            ram[i]=$urandom;
+            shadow[i]=ram[i];
+        end
+        // Direct addressing, cacheable instruction and data accesses.
+        rom[0]=32'h0282_a002;
+        rom[1]=32'h0400_0022;
+        for (int i=1; i<=8; i++) begin
+            rom[1+i]=32'h1400_0000 | (($urandom & 32'hfffff) << 5) | i;
+            rom[9+i]=32'h1400_0000 | ((DATA+((i-1)<<14))>>7) | (i+8);
+        end
+        for (int i=18; i<N-5; i++) begin
+            dest=$urandom_range(8,1);
+            a=$urandom_range(8);
+            b=$urandom_range(8);
+            base=$urandom_range(16,9);
+            // Eight bases map to identical cache indices in four ways.
+            delta=$urandom_range(127);
+            kind=$urandom_range(19);
+            case (kind)
+                0,1: rom[i]=32'h0010_0000 | (b<<10) | (a<<5) | dest;
+                2: rom[i]=32'h0011_0000 | (b<<10) | (a<<5) | dest;
+                3: rom[i]=32'h0015_8000 | (b<<10) | (a<<5) | dest;
+                4: rom[i]=32'h0017_0000 | (b<<10) | (a<<5) | dest;
+                5: rom[i]=32'h0018_0000 | (b<<10) | (a<<5) | dest;
+                6,7: rom[i]=32'h001c_0000 | (b<<10) | (a<<5) | dest;
+                8: rom[i]=32'h0280_0000 | (($urandom & 4095)<<10) | (a<<5) | dest;
+                9,10: rom[i]=32'h2880_0000 | ((delta&124)<<10) | (base<<5) | dest;
+                11: rom[i]=32'h2800_0000 | (delta<<10) | (base<<5) | dest;
+                12: rom[i]=32'h2a40_0000 | ((delta&126)<<10) | (base<<5) | dest;
+                13,14: rom[i]=32'h2980_0000 | ((delta&124)<<10) | (base<<5) | dest;
+                15: rom[i]=32'h2900_0000 | (delta<<10) | (base<<5) | dest;
+                16: rom[i]=32'h2940_0000 | ((delta&126)<<10) | (base<<5) | dest;
+                17: rom[i]=32'h5800_0c00 | (a<<5) | dest;
+                18: rom[i]=32'h5c00_0800 | (a<<5) | dest;
+                19: rom[i]=32'h6000_1000 | (a<<5) | dest;
+            endcase
+        end
+        for (int i=N-5; i<N-1; i++) rom[i]=32'h0340_0000;
+        rom[N-1]=BARRIER;
+        for (int i=N; i<N+16; i++) rom[i]=32'h5000_0000;
+    endtask
+
+    task automatic check_retire(input bit [31:0] pc, ins, input bit [4:0] dest,
+                                input bit [31:0] actual);
+        bit [31:0] x,y,z,result,addr,word,imm,mask;
+        bit [4:0] rd,offset;
+        bit jump;
+        if (pc!=next_pc || ins!=rom[(pc-BASE)>>2])
+            $fatal(1,"retired %h at %h, expected PC %h",ins,pc,next_pc);
+        if (pc==END_PC) begin
+            for (int i=0; i<N; i++) if (ram[i]!=shadow[i])
+                $fatal(1,"RAM mismatch at word %0d, got %h expected %h",i,ram[i],shadow[i]);
+            $display("pipeline PASS cycles=%0d retired=%0d pairs=%0d AR=%0d AW=%0d",
+                     cycles,retired,dual,reads,writes);
+            $finish;
+        end else begin
+            retired++;
+            rd=ins[4:0];
+            x=regs[ins[9:5]];
+            y=regs[ins[14:10]];
+            z=regs[rd];
+            imm={{20{ins[21]}},ins[21:10]};
+            addr=x+imm;
+            offset={addr[1:0],3'b0};
+            word=shadow[addr[16:2]] >> offset;
+            result=0;
+            mask=0;
+            jump=0;
+            if (ins==BARRIER) rd=0;
+            else if (ins==32'h0400_0022) result=8;
+            else if (ins[31:25]==7'h0a) result={ins[24:5],12'd0};
+            else if (ins[31:26]>=6'h16) begin
+                jump=ins[31:26]==6'h16 ? x==z : ins[31:26]==6'h17 ? x!=z :
+                     $signed(x)<$signed(z);
+                rd=0;
+            end else case(ins[31:22])
+                10'h00a: result=x+imm;
+                10'h00d: result=x & {20'd0,ins[21:10]};
+                10'h0a2: result=word;
+                10'h0a0: result={{24{word[7]}},word[7:0]};
+                10'h0a9: result=word & 65535;
+                10'h0a4: mask=255;
+                10'h0a5: mask=65535;
+                10'h0a6: mask='1;
+                default: case(ins[31:15])
+                    17'h020: result=x+y;
+                    17'h022: result=x-y;
+                    17'h02b: result=x^y;
+                    17'h02e: result=x<<y[4:0];
+                    17'h030: result=$signed(x)>>>y[4:0];
+                    17'h038: result=x*y;
+                    default: $fatal(1,"unmodeled %h",ins);
+                endcase
+            endcase
+            if (mask!=0) begin
+                shadow[addr[16:2]]=(shadow[addr[16:2]] & ~(mask<<offset)) | ((z&mask)<<offset);
+                rd=0;
+            end
+            if (dest!=rd || (rd!=0 && actual!=result))
+                $fatal(1,"%h %h wrote r%0d=%h expected r%0d=%h",pc,ins,dest,actual,rd,result);
+            if (rd!=0) regs[rd]=result;
+            next_pc=pc+(jump ? {14'd0,ins[25:10],2'b0} : 32'd4);
+        end
+    endtask
+
+    bit [31:0] ra,wa;
+    int nr=0,nw=0;
+    bit reply;
+    initial begin
+        make_program();
+        repeat (8) @(negedge aclk);
+        aresetn=1;
+        forever begin
+            arready=nr==0 && $urandom_range(4)!=0;
+            awready=nw==0 && !reply && $urandom_range(4)!=0;
+            rvalid=nr>0 && $urandom_range(3)!=0;
+            rlast=nr==1;
+            rdata=ra>=BASE ? rom[(ra-BASE)>>2] : ram[ra[16:2]];
+            wready=nw>0 && $urandom_range(3)!=0;
+            bvalid=reply && $urandom_range(3)!=0;
+            @(posedge aclk);
+            if (dut.priv.exc || (dut.retire1 && !dut.retire0)) $fatal(1,"invalid retirement");
+            if (dut.retire0) check_retire(dut.pc0,dut.ins0,dut.w0.dest,dut.w0.value);
+            if (dut.retire1) begin
+                dual++;
+                check_retire(dut.pc1,dut.ins1,dut.w1.dest,dut.w1.value);
+            end
+            if (arvalid && arready) begin
+                ra=araddr; nr=int'(arlen)+1; rid=arid; reads++;
+            end
+            if (rvalid && rready) begin nr--; ra+=4; end
+            if (awvalid && awready) begin
+                wa=awaddr; nw=int'(awlen)+1; bid=awid; writes++;
+            end
+            if (wvalid && wready) begin
+                if (wid!=bid || wlast!=(nw==1)) $fatal(1,"AXI write framing");
+                for (int i=0; i<4; i++)
+                    if (wstrb[i]) ram[wa[16:2]][i*8+:8]=wdata[i*8+:8];
+                nw--; wa+=4; reply=(nw==0);
+            end
+            if (bvalid && bready) reply=0;
+            if (++cycles>2000000) $fatal(1,"timeout");
+            @(negedge aclk);
+        end
+    end
+endmodule

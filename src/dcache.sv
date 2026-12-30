@@ -1,0 +1,247 @@
+// 64 KiB physically indexed, physically tagged, four-way write-back cache.
+// One new request per cycle on hits. busy extends the previous request.
+module dcache (
+    input  logic clk, resetn, access,
+    input  logic [31:0] addr,
+    input  logic cached, wr,
+    input  logic [1:0] size,
+    input  logic [31:0] wdata,
+    input  logic [3:0] strb,
+    input  logic [2:0] cmd,
+    output logic busy,
+    output logic [31:0] rdata,
+
+    output logic d_req, d_line, d_write,
+    output logic [31:0] d_addr,
+    output logic [1:0] d_size,
+    output logic [31:0] d_wdata,
+    output logic [3:0] d_strb,
+    input  logic d_accept, d_valid, d_last,
+    input  logic [31:0] d_data,
+    input  logic d_next
+);
+    localparam logic [2:0] NORMAL=0, INIT_INDEX=1, WB_INDEX=2,
+                           WB_HIT=3, SYNC_ALL=4;
+    typedef enum logic [3:0] {
+        CLEAR, LOOKUP, BYPASS_REQ, BYPASS_RESP, EVICT_REQ, EVICT_RESP,
+        FILL_REQ, FILL_RESP, SCAN_ADDR, SCAN_TEST, FINISH, ALLOC
+    } state_t;
+    state_t state;
+
+    logic pending, q_cached, q_wr;
+    logic [31:0] q_addr, q_data, saved;
+    logic [3:0] q_strb;
+    logic [1:0] q_size;
+    logic [2:0] q_cmd;
+    wire [7:0] q_set = q_addr[13:6];
+    wire [17:0] q_tag = q_addr[31:14];
+    logic [9:0] scan;
+    logic [3:0] beat;
+    logic [1:0] victim;
+    logic [31:0] evict_addr;
+    wire [7:0] meta_set = (state == CLEAR || q_cmd == SYNC_ALL) ? scan[9:2] : q_set;
+    wire [7:0] read_set = (state == SCAN_ADDR) ? scan[9:2] : addr[13:6];
+
+    logic [18:0] tag_q [0:3];
+    logic [31:0] data_q [0:3];
+    logic [3:0] valid, dirty, hit;
+    wire matched = |hit;
+    wire [1:0] hit_way = {hit[2] | hit[3], hit[1] | hit[3]};
+    wire lookup = state == LOOKUP && pending;
+    // Allocate a full-word store without reading the rest of the line.
+    // The mask records which words can be read or written back. Missing
+    // words are fetched on first use, preserving all earlier stores.
+    logic [15:0] word_valid [0:3];
+    logic [3:0] have_word;
+    logic [3:0] fwd;
+    logic [15:0] saved_mask;
+    logic keep_dirty;
+    wire full_store = q_wr && &q_strb;
+    wire [3:0] readable = have_word | {4{full_store || (|fwd)}};
+    wire usable = |(hit & readable);
+    wire store_hit = lookup && q_cmd == NORMAL && q_cached && matched && usable && q_wr;
+    wire allocating = state == ALLOC;
+    wire filling = state == FILL_RESP && d_valid;
+    wire install = (filling && d_last) || allocating;
+    wire invalidate = lookup && (q_cmd == INIT_INDEX || q_cmd == WB_INDEX ||
+                                   (q_cmd == WB_HIT && matched));
+    wire [1:0] inv_way = q_cmd == WB_HIT ? hit_way : q_addr[1:0];
+
+    // Tree PLRU bits point away from the most recently accessed way.
+    (* ram_style = "distributed" *) logic [2:0] plru [0:255];
+    wire [2:0] tree = plru[meta_set];
+    wire [1:0] repl = !valid[0] ? 2'd0 : !valid[1] ? 2'd1 :
+                      !valid[2] ? 2'd2 : !valid[3] ? 2'd3 :
+                      {tree[2], tree[2] ? tree[1] : tree[0]};
+    wire [1:0] touched = install ? victim : hit_way;
+    always_ff @(posedge clk) begin
+        if (state == CLEAR) plru[meta_set] <= 3'd0;
+        else if (install || (lookup && q_cached && q_cmd == NORMAL && matched))
+            plru[meta_set] <= {~touched[1],
+                               touched[1] ? ~touched[0] : tree[1],
+                               touched[1] ? tree[0] : ~touched[0]};
+    end
+
+    // On a write miss merge the bytes into the refill before writing BRAM.
+    wire [31:0] mask = {{8{q_strb[3]}},{8{q_strb[2]}},{8{q_strb[1]}},{8{q_strb[0]}}};
+    wire [31:0] fill_word = q_wr && beat == q_addr[5:2] ?
+                             (d_data & ~mask) | (q_data & mask) : d_data;
+    wire [31:0] data_in = filling ? fill_word : q_data;
+    wire [11:0] write_index = filling ? {q_set,beat} : q_addr[13:2];
+    // Prime the eviction read before the first d_next and hold it on stalls.
+    wire [3:0] next_word = beat + {3'd0,d_next};
+    wire [11:0] read_index = (state == EVICT_REQ || state == EVICT_RESP) ?
+                             {evict_addr[13:6],next_word} : addr[13:2];
+
+    wire [15:0] store_bit = 16'h1 << q_addr[5:2];
+    for (genvar way=0; way<4; way=way+1) begin : ways
+        (* ram_style = "distributed" *) logic [18:0] tags [0:255];
+        (* ram_style = "distributed" *) logic [15:0] present [0:255];
+        assign word_valid[way] = present[meta_set];
+        always_ff @(posedge clk) begin
+            have_word[way] <= present[read_set][addr[5:2]];
+            if (install && victim == way)
+                present[meta_set] <= allocating ? store_bit : 16'hffff;
+            else if (store_hit && hit[way])
+                present[meta_set] <= present[meta_set] | store_bit;
+        end
+        (* ram_style = "distributed" *) logic modified [0:255];
+        (* ram_style = "block" *) logic [31:0] words [0:4095];
+        assign valid[way] = tag_q[way][18];
+        assign dirty[way] = modified[meta_set];
+        assign hit[way] = valid[way] && tag_q[way][17:0] == q_tag;
+        always_ff @(posedge clk) begin
+            tag_q[way] <= tags[read_set];
+            if (state == CLEAR || (invalidate && inv_way == way))
+                tags[meta_set] <= '0;
+            else if (install && victim == way)
+                tags[meta_set] <= {1'b1,q_tag};
+            if (install && victim == way)
+                modified[meta_set] <= q_wr || keep_dirty;
+            else if (store_hit && hit[way])
+                modified[meta_set] <= 1'b1;
+            else if (state == SCAN_TEST && scan[1:0] == way)
+                modified[meta_set] <= 1'b0;
+        end
+        wire [3:0] we = ((allocating || (filling && !saved_mask[beat])) && victim == way) ? 4'hf :
+                        (store_hit && hit[way]) ? q_strb : 4'h0;
+        always_ff @(posedge clk) begin
+            data_q[way] <= words[read_index];
+            for (int lane=0; lane<4; lane=lane+1)
+                if (we[lane]) words[write_index][8*lane+:8] <= data_in[8*lane+:8];
+        end
+    end
+
+    // Synchronous read-first RAM returns the old word for colliding ports.
+    // Forward only the bytes of the immediately preceding store.
+    logic [31:0] fwd_data;
+    always_ff @(posedge clk) begin
+        fwd <= store_hit && addr[31:2] == q_addr[31:2] ? q_strb : 4'd0;
+        fwd_data <= q_data;
+    end
+    wire [31:0] hit_data = ({32{hit[0]}} & data_q[0]) | ({32{hit[1]}} & data_q[1]) |
+                           ({32{hit[2]}} & data_q[2]) | ({32{hit[3]}} & data_q[3]);
+    always_comb begin
+        busy = state == LOOKUP ? pending && (q_cmd != NORMAL || !q_cached || !usable)
+                               : state != FINISH;
+        for (int lane=0; lane<4; lane=lane+1)
+            rdata[lane*8+:8] = state == FINISH ? saved[lane*8+:8] :
+                               fwd[lane] ? fwd_data[lane*8+:8] : hit_data[lane*8+:8];
+    end
+
+    assign d_req = state == EVICT_REQ || state == BYPASS_REQ || state == FILL_REQ;
+    assign d_line = state != BYPASS_REQ && state != BYPASS_RESP;
+    assign d_write = d_line ? (state == EVICT_REQ || state == EVICT_RESP) : q_wr;
+    assign d_addr = !d_line ? q_addr : d_write ? evict_addr : {q_addr[31:6],6'b0};
+    assign d_size = d_line ? 2'd2 : q_size;
+    assign d_wdata = d_line ? data_q[victim] : q_data;
+    assign d_strb = d_line ? {4{saved_mask[beat]}} : q_strb;
+
+    // Metadata is never overwritten until the old writeback address has
+    // been captured. A maintenance operation is complete only after B.
+    wire [1:0] selected = q_cmd == NORMAL ? (matched ? hit_way : repl) :
+                          q_cmd == SYNC_ALL ? scan[1:0] : inv_way;
+    wire needs_write = valid[selected] && dirty[selected];
+    always_ff @(posedge clk) begin
+        if (!resetn) begin
+            pending <= 0;
+            state <= CLEAR;
+            scan <= 0;
+            beat <= 0;
+            q_cmd <= NORMAL;
+        end else begin
+            pending <= !busy && access;
+            if (!busy && access) begin
+                q_addr <= addr;
+                q_cached <= cached;
+                q_wr <= wr;
+                q_size <= size;
+                q_data <= wdata;
+                q_strb <= strb;
+                q_cmd <= cmd;
+            end
+            if (lookup || state == SCAN_TEST) begin
+                victim <= selected;
+                keep_dirty <= matched && dirty[selected];
+                saved_mask <= word_valid[selected];
+                evict_addr <= {tag_q[selected][17:0],meta_set,6'd0};
+                beat <= 0;
+            end
+            case (state)
+                CLEAR: begin
+                    scan <= scan + 10'd4;
+                    if (&scan[9:2]) state <= LOOKUP;
+                end
+                LOOKUP: if (pending) begin
+                    case (q_cmd)
+                        NORMAL: begin
+                            if (!q_cached) state <= BYPASS_REQ;
+                            else if (!matched) begin
+                                state <= needs_write ? EVICT_REQ : full_store ? ALLOC : FILL_REQ;
+                                if (!needs_write) saved_mask <= 0;
+                            end else if (!usable) state <= FILL_REQ;
+                        end
+                        WB_INDEX, WB_HIT: state <= invalidate && needs_write ? EVICT_REQ : FINISH;
+                        SYNC_ALL: begin scan <= 0; state <= SCAN_ADDR; end
+                        default: state <= FINISH;
+                    endcase
+                end
+                BYPASS_REQ: if (d_accept) state <= BYPASS_RESP;
+                BYPASS_RESP: if (d_valid && d_last) begin
+                    saved <= d_data;
+                    state <= FINISH;
+                end
+                EVICT_REQ: if (d_accept) state <= EVICT_RESP;
+                EVICT_RESP: begin
+                    if (d_next) beat <= beat + 1'b1;
+                    if (d_valid && d_last) begin
+                        beat <= 0;
+                        if (q_cmd == NORMAL) begin
+                            state <= full_store ? ALLOC : FILL_REQ;
+                            saved_mask <= 0;
+                        end
+                        else if (q_cmd == SYNC_ALL && !(&scan)) begin
+                            scan <= scan + 1'b1;
+                            state <= SCAN_ADDR;
+                        end else state <= FINISH;
+                    end
+                end
+                ALLOC: state <= FINISH;
+                FILL_REQ: if (d_accept) state <= FILL_RESP;
+                FILL_RESP: if (d_valid) begin
+                    if (beat == q_addr[5:2]) saved <= fill_word;
+                    beat <= beat + 1'b1;
+                    if (d_last) state <= FINISH;
+                end
+                SCAN_ADDR: state <= SCAN_TEST;
+                SCAN_TEST: begin
+                    if (needs_write) state <= EVICT_REQ;
+                    else if (&scan) state <= FINISH;
+                    else begin scan <= scan + 1'b1; state <= SCAN_ADDR; end
+                end
+                FINISH: state <= LOOKUP;
+                default: state <= CLEAR;
+            endcase
+        end
+    end
+endmodule
