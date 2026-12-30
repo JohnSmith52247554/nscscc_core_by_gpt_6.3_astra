@@ -2313,4 +2313,4 @@ Test begin!
 ==============================================================
 Test end!
 ----PASS!!!
-$finish called at time : 22534964500 ps : File "/home/hyh/dev/loongson/pure_ai/build/r22/build/vivado-func-125-MqwhJa/fpga/nscscc-team/testbench/mycpu_tb.sv" Line 241
+$finish called at time : 22534964500 ps : File "/home/hyh/dev/loongson/pure_ai/build/r24/build/vivado-func-133.333-ve0shp/fpga/nscscc-team/testbench/mycpu_tb.sv" Line 241

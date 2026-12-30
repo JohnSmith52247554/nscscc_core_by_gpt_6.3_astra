@@ -1,5 +1,5 @@
 4e16323f9359313ba28d65cd00d0ce6785c5db9aeb3ef0d1c382acd00dd40d0d  src/axi_master.sv
-f640462ad3fc4b5b492d61a268c6d7f9ac904c4dc16eff4fdbb628c3a952f3e3  src/core_top.sv
+7e819f0f47d96a4fd6e7e04b4583e2ff1b479baef2ea3352380c0a22a5accefb  src/core_top.sv
 75ca3a8943db4aca6c26bcd55a7647880c604c32739d6b3cbdeaec6b80a8e8b0  src/dcache.sv
 fae4845a022ff0ba952765985757ed3ab2a15fbb289923568a5a0c955a0d4445  src/decoder.sv
 9b5ce0ae5325c725ca557d0a7658fd068e359a812f9a016d6b3fa755809f35d1  src/frontend.sv
@@ -10,5 +10,5 @@ f400ca02205a24f45e78c7482dc24e53d0088c1973ef79e3f2cf3a7c30605e3b  src/privileged
 0e83cd11d03507b404081c6ab5c700e3cf7a8228bb38f3d7ef4c202f7b040970  src/stream_read.sv
 018167987169e3c738e8e81291883bab4736e2342128c16ef253344223c5183b  tb/linux.cpp
 841070763a5bc37b8c3f6ad405e19c13c54bc5784e200adc20efd73a8d2fa2bf  tb/linux_tb.sv
-d19514524a4e14a290df36f0c7bc16019fb564b75e3ed543c2a53af7edce985a  /home/hyh/dev/loongson/pure_ai/build/r22/build/linux/image/vmlinux
-9173bf3bd90170139f89a542f3ba2304781edea136b91273b5e09e838fbe12c8  /home/hyh/dev/loongson/pure_ai/build/r22/build/linux/image/obj/rom.vlog
+d19514524a4e14a290df36f0c7bc16019fb564b75e3ed543c2a53af7edce985a  /home/hyh/dev/loongson/pure_ai/build/r24/build/linux/image/vmlinux
+9173bf3bd90170139f89a542f3ba2304781edea136b91273b5e09e838fbe12c8  /home/hyh/dev/loongson/pure_ai/build/r24/build/linux/image/obj/rom.vlog
