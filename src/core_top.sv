@@ -141,8 +141,21 @@ module core_top (
     logic [1:0] issue;
     wire [1:0] h1 = qhead + 1'b1;
     decoded_t q0,q1;
-    assign q0 = queue[qhead];
-    assign q1 = queue[h1];
+    // Source numbers arrive on the RF and hazard comparators via one
+    // 4:1 mux. Avoid cascading two LUTRAM reads on that short loop.
+    typedef struct packed { logic [4:0] ra,rb,dest; } regs_t;
+    (* ram_style="registers" *) regs_t ids [0:3];
+    always_comb begin
+        q0 = queue[qhead];
+        q1 = queue[h1];
+        {q0.ra,q0.rb,q0.dest} = ids[qhead];
+        unique case (qhead)
+            2'd0: {q1.ra,q1.rb,q1.dest} = ids[1];
+            2'd1: {q1.ra,q1.rb,q1.dest} = ids[2];
+            2'd2: {q1.ra,q1.rb,q1.dest} = ids[3];
+            2'd3: {q1.ra,q1.rb,q1.dest} = ids[0];
+        endcase
+    end
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = qcount+{1'b0,ndec} <= 4;
     assign pop = !accept || !fv0 ? 0 : fv1 ? 2 : 1;
@@ -154,6 +167,10 @@ module core_top (
         end
         if (!resetn || redirect) ndec <= 0;
         else if (accept) ndec <= pop;
+        for (int i=0;i<4;i++) begin
+            if (push!=0 && qtail==i[1:0]) ids[i] <= {f[0].ra,f[0].rb,f[0].dest};
+            if (push==2 && qtail+2'd1==i[1:0]) ids[i] <= {f[1].ra,f[1].rb,f[1].dest};
+        end
         if (push!=0) queue[qtail] <= f[0];
         if (push==2) queue[qtail+2'd1] <= f[1];
     end
@@ -174,8 +191,8 @@ module core_top (
     logic xv0,xv1,mv0,mv1;
     logic [31:0] ma, mb, mr0,mr1;
     result_t p0,p1,w0,w1;
-    logic [1:0] psize, poff;
-    logic punsigned, pload, planesel, pmul;
+    logic [1:0] byte_index, sign_index;
+    logic pbyte, pword, sign_enable, pload, planesel, pmul;
     wire retire0 = w0.valid;
     wire retire1 = w1.valid;
     wire [31:0] pc0 = w0.pc, pc1 = w1.pc;
@@ -282,9 +299,14 @@ module core_top (
     endfunction
     // An ALU that itself consumed a late operand can forward its
     // result from P into the next instruction's late ALU in M.
+    logic xl0_used,xl1_used;
+    always_ff @(posedge clk) if (advance) begin
+        xl0_used <= |l0;
+        xl1_used <= |l1;
+    end
     function automatic logic [1:0] prev_alu(input logic [4:0] n);
-        prev_alu[1] = n!=0 && xv1 && x1.dest==n && |xl1;
-        prev_alu[0] = n!=0 && xv0 && x0.dest==n && |xl0 && !(xv1 && x1.dest==n);
+        prev_alu[1] = n!=0 && xv1 && x1.dest==n && xl1_used;
+        prev_alu[0] = n!=0 && xv0 && x0.dest==n && xl0_used && !(xv1 && x1.dest==n);
     endfunction
     wire dual_x = xv1 && x0.mem && x1.mem;
     wire dual_m = mv1 && m0.mem && m1.mem;
@@ -321,7 +343,7 @@ module core_top (
         store_after_load = !(dual_x && op.rb==x1.dest) && op.store && !op.sys && !l.pair_b && load_x(op.rb) &&
                            !load_x(op.ra) && !l.load_a && !l.pair_a && !(|l.prev_a);
     endfunction
-    logic xstore, mstore;
+    logic xstore, mstore, xstore1;
     logic [1:0] xslot,m_slot;
     // Equal upper offsets bound the distance to less than a cache line.
     // A mismatch of address bit 6 then detects all line crossings.
@@ -389,8 +411,7 @@ module core_top (
     function automatic logic condition(input logic [5:0] op, input logic [31:0] a,b);
         logic lt, eq;
         begin
-            lt = (op[1] || a[31]==b[31]) ? a[30:0] < b[30:0] : a[31];
-            if (op[1] && a[31]!=b[31]) lt = b[31];
+            lt = {a[31]^!op[1],a[30:0]} < {b[31]^!op[1],b[30:0]};
             eq = a==b;
             condition = op<6'h16 || ((op[3] ? lt : eq) ^ op[0]);
         end
@@ -399,22 +420,32 @@ module core_top (
     wire [31:0] btarget0=(x0.inst[31:26]==6'h13 ? a0:x0.pc)+x0.imm;
     wire [31:0] btarget1=(x1.inst[31:26]==6'h13 ? a1:x1.pc)+x1.imm;
     logic [31:0] ma1,mb1,last_load,last_second;
-    function automatic logic [31:0] late_mux(
-        input logic [1:0] prev, input logic load, paired, other, input logic [31:0] fallback);
-        late_mux = ({32{paired}} & mr0) | ({32{load && !other}} & last_load) | ({32{other}} & last_second) |
-                   ({32{prev[1]}} & p1.value) | ({32{prev[0]}} & p0.value) |
-                   ({32{!(|{paired,load,prev})}} & fallback);
+    // The M-stage data mux uses a registered one-hot select per input.
+    // Select preparation is independent of the arithmetic carry chains.
+    logic [5:0] ma0_sel,mb0_sel,ma1_sel,mb1_sel;
+    function automatic logic [5:0] late_sel(input logic [1:0] prev, input logic load,paired,other);
+        late_sel = {paired,load && !other,other,prev,!(|{paired,load,prev})};
+    endfunction
+    always_ff @(posedge clk) if (advance) begin
+        ma0_sel <= late_sel(xl0.prev_a,xl0.load_a,xl0.pair_a,xl0.second_a);
+        mb0_sel <= late_sel(xl0.prev_b,xl0.load_b,xl0.pair_b,xl0.second_b);
+        ma1_sel <= late_sel(xl1.prev_a,xl1.load_a,xl1.pair_a,xl1.second_a);
+        mb1_sel <= late_sel(xl1.prev_b,xl1.load_b,xl1.pair_b,xl1.second_b);
+    end
+    function automatic logic [31:0] late_mux(input logic [5:0] sel, input logic [31:0] fallback);
+        late_mux = ({32{sel[5]}} & mr0) | ({32{sel[4]}} & last_load) | ({32{sel[3]}} & last_second) |
+                   ({32{sel[2]}} & p1.value) | ({32{sel[1]}} & p0.value) | ({32{sel[0]}} & fallback);
     endfunction
     logic [31:0] la0, lb0, la1, lb1;
     always_comb begin
-        la0 = late_mux(ml0.prev_a,ml0.load_a,ml0.pair_a,ml0.second_a,ma);
-        lb0 = late_mux(ml0.prev_b,ml0.load_b,ml0.pair_b,ml0.second_b,mb);
-        la1 = late_mux(ml1.prev_a,ml1.load_a,ml1.pair_a,ml1.second_a,ma1);
-        lb1 = late_mux(ml1.prev_b,ml1.load_b,ml1.pair_b,ml1.second_b,mb1);
+        la0 = late_mux(ma0_sel,ma);
+        lb0 = late_mux(mb0_sel,mb);
+        la1 = late_mux(ma1_sel,ma1);
+        lb1 = late_mux(mb1_sel,mb1);
     end
     wire [31:0] store_value = mv1 && m1.mem ? lb1 : lb0;
-    wire [31:0] final_alu0 = |ml0 ? alu(m0,la0,lb0) : mr0;
-    wire [31:0] final_alu1 = |ml1 ? alu(m1,la1,lb1) : mr1;
+    wire [31:0] final_alu0 = alu(m0,la0,lb0);
+    wire [31:0] final_alu1 = alu(m1,la1,lb1);
     // A correctly predicted branch can issue with the following ALU op.
     // Only slot zero may change architectural state on a misprediction.
     logic [31:0] fall0,fall1;
@@ -429,7 +460,8 @@ module core_top (
         wrong_fall1 <= x1.pc+4 != x1.npc;
     end
     wire x_use1 = xv1 && !x0.branch;
-    wire m_use1 = mv1 && !m0.branch;
+    logic m_use1;
+    always_ff @(posedge clk) if (advance) m_use1 <= x_use1;
     assign taken = m_use1 ? m1.branch && condition(m1.inst[31:26],la1,lb1) :
                           m0.branch && condition(m0.inst[31:26],la0,lb0);
     always_ff @(posedge clk) begin
@@ -446,8 +478,9 @@ module core_top (
         end
         if (advance) begin
             x_address_pair <= address_pair;
-            xstore <= store_after_load(q0,l0) || (issue==2 && store_after_load(q1,l1));
-            mstore <= xstore;
+            xstore <= store_after_load(q0,l0);
+            xstore1 <= store_after_load(q1,l1);
+            mstore <= xstore || (xv1 && xstore1);
             xnear <= near_branch ? near_args : 0;
             mnear <= xnear;
             xslot <= {xv1 && x1.mem && x1.dest==q0.ra,
@@ -531,11 +564,28 @@ module core_top (
     wire ready = !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
                  !(mv0 && serial_md && !(md_started && md_done));
     wire exc = authorized && ready && mv0 && exception && !redirect;
-    wire sys_commit = authorized && ready && mv0 && m0.sys && !exception && !redirect;
+    // System instructions occupy slot zero alone. The authorization
+    // barrier keeps M stable, so check the invariant causes in parallel
+    // with CSR preparation. LL/SC are the only memory system operations.
+    logic sys_eligible, sys_data, sys_fetch;
+    always_ff @(posedge clk) begin
+        sys_eligible <= mv0 && m0.sys && !m0.fault[6] && !m0.illegal &&
+                        !(m0.kernel && user_mode) && inst[31:15]!=17'h056 &&
+                        inst[31:15]!=17'h054 && !(m0.mem && |dva[1:0]);
+        sys_data <= m0.mem || translate_op;
+        sys_fetch <= do_ic;
+    end
+    // IRQ, translation and cache drain status can still change on this edge.
+    wire sys_commit = authorized && sys_eligible && !irq && !redirect &&
+                      !(sys_data && (dwait || dfault[6])) && !(sys_fetch && !ic_ready);
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn)
+        assert(sys_commit == (authorized && ready && mv0 && m0.sys && !exception && !redirect));
+`endif
     wire commit = advance && mv0 && !exception && !redirect;
     wire ivalid = resetn;
     assign dvalid = mv0 && (mem || translate_op);
-    privileged #(.SERIALIZED(1)) priv(.commit(sys_commit),.rj(ma),.rd(mb),.esubcode(9'b0),.*);
+    privileged #(.SERIALIZED(1),.PIPE_TLB_WRITE(1)) priv(.commit(sys_commit),.rj(ma),.rd(mb),.esubcode(9'b0),.*);
 
     assign serial_md = m0.md && !fast_mul(m0);
     wire md_start = !redirect && mv0 && serial_md && !md_started && !d_busy;
@@ -665,10 +715,11 @@ module core_top (
     // Hold independent DSP inputs across a stall. A load in P can
     // forward directly to the input registers of the multiplier.
     logic [31:0] mul_a, mul_b;
+    wire [31:0] next_mul_a, next_mul_b;
     always_ff @(posedge clk) begin
         if (advance) begin
-            mul_a <= xl0.load_a ? prior_value : a0;
-            mul_b <= xl0.load_b ? prior_value : b0;
+            mul_a <= next_mul_a;
+            mul_b <= next_mul_b;
         end
         if (!d_busy) begin
             ll <= mul_a[15:0] * mul_b[15:0];
@@ -677,7 +728,7 @@ module core_top (
         end
     end
     wire [31:0] product = {ll[31:16] + lh + hl, ll[15:0]};
-    logic [31:0] extended, prior_value, w_value0, w_value1;
+    wire [31:0] extended, prior_value, w_value0, w_value1;
     // P can retire while M is waiting on a TLB walk or the divider. Keep
     // the older load available for M until this transfer actually advances.
     logic deferred;
@@ -704,35 +755,58 @@ module core_top (
         assert((|(cmp_w.slot & cmp_w.which)) ? w1.valid : w0.valid);
     end
 `endif
-    // Select the sign bit and low bytes independently. The product,
-    // ALU and deferred alternatives are prepared in parallel with RAM.
-    wire [1:0] byte_index = psize[1] ? 0 : poff;
-    wire [1:0] sign_index = poff + {1'b0,psize==1};
-    wire sign_enable = !punsigned && !(psize==1 && &poff);
-    wire [3:0] signs = {load_data[31],load_data[23],load_data[15],load_data[7]};
-    (* keep="true" *) wire sign_bit = signs[sign_index];
-    (* keep="true" *) wire [7:0] low_byte = load_data[8*byte_index+:8];
-    (* keep="true" *) wire [7:0] mid_byte = byte_index==0 ? load_data[15:8] :
-                              byte_index==1 ? load_data[23:16] :
-                              byte_index==2 ? load_data[31:24] : 8'b0;
-    wire select0 = pload && !planesel;
-    wire select1 = pload && planesel;
-    (* keep="true" *) wire [31:0] fallback0 = select0 ? product : p0.value;
-    (* keep="true" *) wire [31:0] fallback1 = select1 ? product : p1.value;
-    (* keep="true" *) wire [31:0] fallback_prev = deferred ? deferred_data : product;
-    function automatic [31:0] load_mux(input logic take, input logic [31:0] other);
-        load_mux[7:0] = !take ? other[7:0] : low_byte;
-        load_mux[15:8] = !take ? other[15:8] :
-                         psize==0 ? {8{sign_enable && sign_bit}} : mid_byte;
-        load_mux[31:16] = !take ? other[31:16] :
-                          psize[1] ? load_data[31:16] : {16{sign_enable && sign_bit}};
-    endfunction
-    always_comb begin
-        extended = load_mux(!pmul,product);
-        prior_value = load_mux(!deferred && !pmul,fallback_prev);
-        w_value0 = load_mux(select0 && !pmul,fallback0);
-        w_value1 = load_mux(select1 && !pmul,fallback1);
+    // One LUT6 selects each byte bit. Sign selection is local to each
+    // destination. The multiplier inputs and slot 1 choose alternatives
+    // in parallel with the SRAM read instead of after sign extension.
+    (* keep="true" *) wire [7:0] low_byte, mid_byte;
+    for (genvar bit_no=0; bit_no<8; bit_no++) begin : byte_mux
+        wire [3:0] column = {load_data[24+bit_no],load_data[16+bit_no],
+                             load_data[8+bit_no],load_data[bit_no]};
+        wire [3:0] upper = {1'b0,column[3:1]};
+        assign low_byte[bit_no] = column[byte_index];
+        assign mid_byte[bit_no] = upper[byte_index];
     end
+    wire select0 = pload && !planesel;
+    wire select1 = pload && planesel && !pdual;
+    wire use_load = !deferred && !pmul;
+    wire [5:0] take_load = {xl0.load_b && use_load, xl0.load_a && use_load,
+                            select1 && !pmul, select0 && !pmul, use_load, !pmul};
+    // A destination choosing memory contributes zero from every other
+    // source. Retain the one-hot terms so the final OR stays local.
+    (* keep="true" *) wire [31:0] other [0:5];
+    assign other[0] = {32{pmul}} & product;
+    assign other[1] = ({32{deferred}} & deferred_data) |
+                      ({32{!deferred && pmul}} & product);
+    assign other[2] = ({32{!select0}} & p0.value) | ({32{select0 && pmul}} & product);
+    assign other[3] = ({32{pdual}} & load_second) | ({32{!pdual && !select1}} & p1.value) |
+                      ({32{select1 && pmul}} & product);
+    assign other[4] = ({32{!xl0.load_a}} & a0) |
+                      ({32{xl0.load_a && deferred}} & deferred_data) |
+                      ({32{xl0.load_a && !deferred && pmul}} & product);
+    assign other[5] = ({32{!xl0.load_b}} & b0) |
+                      ({32{xl0.load_b && deferred}} & deferred_data) |
+                      ({32{xl0.load_b && !deferred && pmul}} & product);
+    wire [31:0] routed [0:5];
+    for (genvar sink=0; sink<6; sink++) begin : write_data_mux
+        wire take = take_load[sink];
+        (* keep="true" *) wire sign_low = take && sign_enable && !sign_index[1] &&
+                                   (sign_index[0] ? load_data[15] : load_data[7]);
+        (* keep="true" *) wire sign_high = take && sign_enable && sign_index[1] &&
+                                    (sign_index[0] ? load_data[31] : load_data[23]);
+        (* keep="true" *) wire take_mid = take && !pbyte;
+        (* keep="true" *) wire take_word = take && pword;
+        assign routed[sink][7:0] = other[sink][7:0] | ({8{take}} & low_byte);
+        assign routed[sink][15:8] = other[sink][15:8] | ({8{take_mid}} & mid_byte) |
+                                    {8{pbyte && (sign_low || sign_high)}};
+        assign routed[sink][31:16] = other[sink][31:16] | ({16{take_word}} & load_data[31:16]) |
+                                     {16{sign_low || sign_high}};
+    end
+    assign extended = routed[0];
+    assign prior_value = routed[1];
+    assign w_value0 = routed[2];
+    assign w_value1 = routed[3];
+    assign next_mul_a = routed[4];
+    assign next_mul_b = routed[5];
     always_ff @(posedge clk) begin
         if (!resetn) begin
             p0.valid<=0;
@@ -750,9 +824,12 @@ module core_top (
             end
             pload <= (mem && !store) || fast_mul(m0);
             pmul <= fast_mul(m0);
-            psize <= size;
-            poff <= dva[1:0];
-            punsigned <= mem_inst[25];
+            // The controls depend only on the address and instruction.
+            byte_index <= size[1] ? 2'd0 : dva[1:0];
+            sign_index <= dva[1:0] + {1'b0,size==1};
+            sign_enable <= !mem_inst[25] && !size[1] && !(size==1 && &dva[1:0]);
+            pbyte <= size==0;
+            pword <= size[1];
             planesel <= secondary_mem;
             pdual <= dual_access;
             w0 <= p0;
@@ -760,7 +837,7 @@ module core_top (
             if (late_wrong && cmp_w.both) w0.valid <= 0;
             if (late_wrong) w1.valid <= 0;
             w0.value <= w_value0;
-            w1.value <= pdual ? load_second : w_value1;
+            w1.value <= w_value1;
         end else begin
             w0.valid<=0;
             w1.valid<=0;

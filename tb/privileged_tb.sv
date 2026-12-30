@@ -12,7 +12,7 @@ module privileged_tb #(parameter bit SERIALIZED=0);
     wire icached, dcached, irq, user_mode, llbit;
 
     wire idirect;
-    privileged #(.SERIALIZED(SERIALIZED)) dut(.*);
+    privileged #(.SERIALIZED(SERIALIZED), .PIPE_TLB_WRITE(SERIALIZED)) dut(.*);
     task automatic tick;
         #2 clk = 1;
         #2 clk = 0;
@@ -176,10 +176,36 @@ module privileged_tb #(parameter bit SERIALIZED=0);
         execute('h06483000);
         iva = 'h00c1_2340;
         dva = 'h00f0_0400;
+        // Start both translations during the TLBWR redirect. CHECK must
+        // finish in the normal three clocks even when the old row missed.
+        settle();
+        if (|ifault || |dfault || ipa != 'h0201_2340 || dpa != 'h0410_0400)
+            $fatal(1,"TLBWR refill forwarding");
         write('h18, 'h3ff);
         settle();
         if (|ifault || |dfault || ipa != 'h0201_2340 || dpa != 'h0410_0400)
             $fatal(1,"global 2 MiB pair");
+        // Replace the huge hit with a 4 KiB pair. Both addresses used to
+        // select the even leaf. The D lookup now needs the odd leaf.
+        write('h10, 'h0c00_001f);
+        write('h11, 'h00c1_2000);
+        write('h12, 'h0008_0053);
+        write('h13, 'h0009_0053);
+        dva = 'h00c1_3456;
+        execute('h06483000);
+        settle();
+        if (|ifault || |dfault || ipa != 'h0080_0340 || dpa != 'h0090_0456)
+            $fatal(1,"TLBWR page size forwarding");
+        write('h10, 'h8c00_001f);
+        execute('h06483000);
+        settle();
+        if (ifault != 'h7f || dfault != 'h7f)
+            $fatal(1,"TLBWR disabled row forwarding");
+        write('h10, 'h0c00_001f);
+        execute('h06483000);
+        settle();
+        if (|ifault || |dfault || ipa != 'h0080_0340 || dpa != 'h0090_0456)
+            $fatal(1,"TLBWR enabled row forwarding");
         execute('h06498000);
         settle();
         if (ifault != 'h7f || dfault != 'h7f) $fatal(1,"stale TLB after INVTLB");

@@ -56,13 +56,14 @@ module predictor(
     end
     wire [SET_BITS-1:0] local_pc = pattern_pc[TAG_LSB-1:4];
     wire [1:0] bucket = pattern_pc[5:4] ^ pattern_pc[8:7] ^ pattern_pc[11:10];
-    logic [3:0] candidate, is_return;
+    logic [3:0] move, is_return;
+    wire [3:0] active_slots = 4'b1111 << fetch_pc[3:2];
     logic [31:0] dest [0:3];
     for (genvar s = 0; s < 4; s++) begin : bank
         logic [SETS-1:0] valid;
         logic [HIGH:TAG_LSB] tags [0:SETS-1];
         logic [1:0] history [0:SETS-1];
-        logic [33:0] destinations [0:SETS-1];
+        logic [34:0] destinations [0:SETS-1];
         logic [6:0] outcomes [0:SETS-1];
         (* ram_style="distributed" *) logic [1:0] patterns [0:511];
         logic [1:0] direction [0:SETS-1];
@@ -115,28 +116,40 @@ module predictor(
             if (train_bank) begin
                 tags[train] <= tag;
                 history[train] <= next;
-                destinations[train] <= {branch_inst[31:26]>=6'h16,ret_op,branch_target};
+                // Keep the two-bit saturating counter local to the
+                // write port. Fetch only needs the updated sign bit.
+                destinations[train] <= {next[1],branch_inst[31:26]>=6'h16,ret_op,branch_target};
             end
         end
-        wire conditional;
-        assign {conditional,is_return[s],dest[s]} = destinations[lookup];
+        wire fallback, conditional;
+        assign {fallback,conditional,is_return[s],dest[s]} = destinations[lookup];
         wire [1:0] advice = direction[lookup];
-        wire positive = !conditional || (&advice) || (|advice && history[lookup][1]);
-        assign candidate[s] = valid[lookup] && positive &&
-                              tags[lookup] == fetch_pc[HIGH:TAG_LSB];
+        wire positive = !conditional || (&advice) || (|advice && fallback);
+        // The lookup splits across three parallel six-input LUTs:
+        // three tag bits, two plus valid, and the direction vote with
+        // the starting slot. No priority chain follows the tag match.
+        wire [4:0] saved_tag = tags[lookup];
+        (* keep="true" *) wire low_hit = saved_tag[2:0] == fetch_pc[TAG_LSB+:3];
+        (* keep="true" *) wire high_hit = valid[lookup] && saved_tag[4:3] == fetch_pc[HIGH-:2];
+        (* keep="true" *) wire eligible = positive && active_slots[s];
+        assign move[s] = low_hit && high_hit && eligible;
     end
 
-    wire [3:0] move = candidate & (4'b1111 << fetch_pc[3:2]);
-    wire [3:0] selected = {move[3] && !(|move[2:0]), move[2] && !(|move[1:0]),
-                           move[1] && !move[0], move[0]};
     assign predict = |move;
-    assign slot = {selected[3] | selected[2], selected[3] | selected[1]};
-    wire [31:0] selected_dest [0:3];
+    assign slot = {!(|move[1:0]) && |move[3:2],
+                   !move[0] && (move[1] || (!move[2] && move[3]))};
+    wire [31:0] guess [0:3];
     for (genvar i=0; i<4; i++) begin : muxes
-        wire [31:0] guess = is_return[i] && depth!=0 ? ras[tos] : dest[i];
-        assign selected_dest[i] = {32{selected[i]}} & guess;
+        assign guess[i] = is_return[i] && depth!=0 ? ras[tos] : dest[i];
     end
-    assign target = selected_dest[0] | selected_dest[1] | selected_dest[2] | selected_dest[3];
+
+    // Resolve each pair in parallel. Fold the fall-through into the
+    // second pair so target always carries the next cached fetch PC.
+    // The low pair only needs its second input when move[1] is set.
+    wire [31:0] linear = {fetch_pc[31:4]+1'b1,4'b0};
+    (* keep="true" *) wire [31:0] lower = move[0] ? guess[0] : guess[1];
+    (* keep="true" *) wire [31:0] upper = move[2] ? guess[2] : move[3] ? guess[3] : linear;
+    assign target = |move[1:0] ? lower : upper;
 
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn && update)

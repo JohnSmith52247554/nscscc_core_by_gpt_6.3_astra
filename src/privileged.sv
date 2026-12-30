@@ -2,7 +2,12 @@
 // Hold inst, rj and rd stable for at least one full cycle before commit
 // of a system operation. Only assert commit for system instructions
 // in this mode. Exceptions still take effect at the current edge.
-module privileged #(parameter bit SERIALIZED = 0) (
+// PIPE_TLB_WRITE uses the redirect cycle after TLBWR or TLBFILL.
+// Enable only with SERIALIZED and a redirect that squashes the next op.
+module privileged #(
+    parameter bit SERIALIZED = 0,
+    parameter bit PIPE_TLB_WRITE = 0
+) (
     input logic clk, resetn,
     input logic [7:0] intrpt,
     input logic [31:0] iva, dva,
@@ -88,6 +93,30 @@ module privileged #(parameter bit SERIALIZED = 0) (
                     (tag.huge || tag.vpn[8:0] == va[21:13]);
     endfunction
 
+    // A committed table write changes neither the source CSRs nor the
+    // address space. The registered mask and write index capture the
+    // pre-increment victim again at commit. Hold only the permission bit
+    // across the following redirect cycle to drive the CAM and leaf RAM.
+    logic [31:0] wr_q;
+    logic pending_write;
+    wire table_commit = commit && (qinst == TLBWR || qinst == TLBFILL);
+    wire table_we = PIPE_TLB_WRITE ? pending_write : table_commit;
+    wire new_valid = !tlbidx[31] || cause == TLBR;
+    tag_t new_tag;
+    assign new_tag = {tlbehi[31:13], asid, tlbelo0[6] & tlbelo1[6],
+                      tlbidx[29:24] == 6'd21};
+    if (PIPE_TLB_WRITE) begin
+        always_ff @(posedge clk) pending_write <= resetn && table_commit;
+`ifndef SYNTHESIS
+        always @(posedge clk) if (resetn && pending_write) begin
+            assert(SERIALIZED && !commit && !exc);
+            assert($onehot(wr_q));
+        end
+`endif
+    end else begin
+        assign pending_write = 0;
+    end
+
     // DA and direct windows have no translation stalls. The two associative
     // lookups run independently, with a registered result for each port.
     // A stalled operation may withdraw its request or change its address.
@@ -149,15 +178,24 @@ module privileged #(parameter bit SERIALIZED = 0) (
             end
         end
 
+        // A speculative lookup can start in the redirect cycle. Forward
+        // the written row at the comparator output. Its ASID is current.
+        // CHOOSE reads the updated tag and CHECK reads the updated leaf.
+        wire new_hit = new_valid && same_pair(new_tag, va);
         // Invalidation only kills the state. Capturing speculative CAM
         // matches during the same cycle is harmless in EMPTY.
         always_ff @(posedge clk) if (valid && (step == EMPTY || !same)) begin
             key <= va;
             write_key <= writing;
             for (int n = 0; n < 32; n++) begin
-                hits[n] <= enabled[n] && same_pair(tlb[n], va) &&
-                           (tlb[n].global_page || tlb[n].context_id == asid);
-                odd[n] <= tlb[n].huge ? va[21] : va[12];
+                if (pending_write && wr_q[n]) begin
+                    hits[n] <= new_hit;
+                    odd[n] <= new_tag.huge ? va[21] : va[12];
+                end else begin
+                    hits[n] <= enabled[n] && same_pair(tlb[n], va) &&
+                               (tlb[n].global_page || tlb[n].context_id == asid);
+                    odd[n] <= tlb[n].huge ? va[21] : va[12];
+                end
             end
         end
         always_ff @(posedge clk) begin
@@ -193,7 +231,7 @@ module privileged #(parameter bit SERIALIZED = 0) (
     end
 
     logic [31:0] match_mask, inv_mask, wr_mask;
-    logic [31:0] match_q, inv_q, wr_q;
+    logic [31:0] match_q, inv_q;
     tag_t read_q;
     leaf_t leaf_q;
     logic [4:0] write_idx_q;
@@ -246,24 +284,21 @@ module privileged #(parameter bit SERIALIZED = 0) (
             if (match_q[i]) search_idx |= i[4:0];
     end
     always_ff @(posedge clk) begin
-        if (commit && (qinst == TLBWR || qinst == TLBFILL))
+        if (table_we)
             leaves[write_idx_q] <= {tlbelo0[27:0],tlbelo1[27:0]};
+        if (!resetn) victim <= 0;
+        else if (commit && qinst == TLBFILL) victim <= victim + 1'b1;
     end
     always_ff @(posedge clk) begin
-        if (!resetn) begin
-            enabled <= 0;
-            victim <= 0;
-        end else if (invalidate) begin
-            enabled <= enabled & ~inv_q;
-        end else if (commit) begin
+        if (!resetn) enabled <= 0;
+        else if (invalidate) enabled <= enabled & ~inv_q;
+        else if (table_we) begin
             for (int i=0; i<32; i++) begin
-                if (wr_q[i]) begin
-                    enabled[i] <= !tlbidx[31] || cause == TLBR;
-                    tlb[i] <= {tlbehi[31:13], asid, tlbelo0[6] & tlbelo1[6],
-                               tlbidx[29:24] == 6'd21};
-                end
+                if (wr_q[i]) enabled[i] <= new_valid;
             end
-            if (qinst == TLBFILL) victim <= victim + 1'b1;
+        end
+        for (int i=0; i<32; i++) begin
+            if (table_we && wr_q[i]) tlb[i] <= new_tag;
         end
     end
 
