@@ -21,7 +21,7 @@
     "my_memcmp",
     "minmax_sequence"
   ],
-  "binary": "3026d4429d521485c15091f425ab225ab9c130024fcd930febb7316193657c8c",
+  "binary": "f72f8b3e7964467930693131f0ecd976b16ce0501fc1405457d23392ff2597ea",
   "switches": {
     "bitcount": 254,
     "bubble_sort": 253,

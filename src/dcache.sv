@@ -1,9 +1,12 @@
 // 64 KiB physically indexed, physically tagged, four-way write-back cache.
-// One new request per cycle on hits. busy extends the previous request.
+// Each cycle accepts one request. dual reads two cached words from
+// the same line, at addr[5:2] and index2. The two indices may coincide.
+// busy blocks the next request until both results are available.
 module dcache (
     input  logic clk, resetn, access,
     input  logic [31:0] addr,
-    input  logic cached, wr,
+    input  logic cached, wr, dual,
+    input  logic [3:0] index2,
     input  logic [1:0] size,
     input  logic [31:0] wdata,
     input  logic recent_store,
@@ -11,7 +14,7 @@ module dcache (
     input  logic [3:0] strb,
     input  logic [2:0] cmd,
     output logic busy,
-    output logic [31:0] rdata,
+    output logic [31:0] rdata, rdata2,
 
     output logic d_req, d_line, d_write,
     output logic [31:0] d_addr,
@@ -31,7 +34,8 @@ module dcache (
     state_t state;
 
     logic pending, q_cached, q_wr;
-    logic [31:0] q_addr, q_saved, saved;
+    logic [31:0] q_addr, q_saved, saved, saved2;
+    logic [3:0] q_index2;
     logic q_recent;
     logic [3:0] q_strb;
     logic [1:0] q_size;
@@ -55,7 +59,7 @@ module dcache (
     wire [7:0] read_set = addr[13:6];
 
     logic [18:0] tag_q [0:3];
-    logic [31:0] data_q [0:3];
+    logic [31:0] data_q [0:3], data2_q [0:3];
     logic [3:0] valid, dirty;
     (* keep="true" *) logic [3:0] hit;
     wire matched = |hit;
@@ -65,14 +69,14 @@ module dcache (
     // The mask records which words can be read or written back. Missing
     // words are fetched on first use, preserving all earlier stores.
     logic [15:0] word_valid [0:3];
-    logic [3:0] have_word;
-    logic [3:0] fwd;
+    logic [3:0] have_word, have_word2;
+    logic [3:0] fwd, fwd2;
     logic [15:0] saved_mask;
     logic keep_dirty;
     wire full_store = q_wr && &q_strb;
-    logic full_store_init;
-    logic same_store;
-    wire [3:0] readable = have_word | {4{full_store_init || same_store}};
+    logic skip_check, skip_check2;
+    wire [3:0] readable = (have_word | {4{skip_check}}) &
+                          (have_word2 | {4{skip_check2}});
     wire usable = |(hit & readable);
     wire store_hit = lookup && q_cmd == NORMAL && q_cached && usable && q_wr;
     wire allocating = state == ALLOC;
@@ -115,13 +119,16 @@ module dcache (
         assign word_valid[way] = present[meta_set];
         always_ff @(posedge clk) begin
             have_word[way] <= present[read_set][addr[5:2]];
+            have_word2[way] <= present[read_set][index2];
             if (install && victim == way)
                 present[meta_set] <= allocating ? store_bit : 16'hffff;
             else if (store_hit && hit[way])
                 present[meta_set] <= present[meta_set] | store_bit;
         end
         (* ram_style = "distributed" *) logic modified [0:255];
+        // Identical write ports keep both read copies coherent.
         (* ram_style = "block" *) logic [31:0] words [0:4095];
+        (* ram_style = "block" *) logic [31:0] words2 [0:4095];
         assign valid[way] = tag_q[way][18];
         assign dirty[way] = modified[meta_set];
         // Compare the page offset and page-frame tags at lookup launch.
@@ -153,17 +160,26 @@ module dcache (
             for (int lane=0; lane<4; lane=lane+1)
                 if (we[lane]) words[write_index][8*lane+:8] <= data_in[8*lane+:8];
         end
+        always_ff @(posedge clk) begin
+            data2_q[way] <= words2[{read_set,index2}];
+            for (int lane=0; lane<4; lane=lane+1)
+                if (we[lane]) words2[write_index][8*lane+:8] <= data_in[8*lane+:8];
+        end
     end
 
     // Synchronous read-first RAM returns the old word for colliding ports.
     // Forward only the bytes of the immediately preceding store.
     logic [31:0] fwd_data;
+    wire same_line = lookup && q_wr && addr[31:6] == q_addr[31:6];
+    wire forward_first = same_line && addr[5:2] == q_addr[5:2];
+    wire forward_second = same_line && index2 == q_addr[5:2];
     always_ff @(posedge clk) begin
         // An accepted successor of a store is either a hit, or follows
         // FINISH after the BRAM already has the new data.
-        fwd <= lookup && q_wr && addr[31:2] == q_addr[31:2] ? q_strb : 4'd0;
-        full_store_init <= wr && &strb;
-        same_store <= lookup && q_wr && addr[31:2] == q_addr[31:2];
+        fwd <= forward_first ? q_strb : 4'd0;
+        fwd2 <= forward_second ? q_strb : 4'd0;
+        skip_check <= (wr && &strb) || forward_first;
+        skip_check2 <= !dual || forward_second;
         fwd_data <= q_data;
     end
     // The first three ways fit a single LUT6 per bit. Select the fourth
@@ -172,11 +188,16 @@ module dcache (
                          ({32{hit[1]}} & data_q[1]) | ({32{hit[2]}} & data_q[2]);
     (* keep="true" *) wire [31:0] alternate = state == FINISH ? saved : fwd_data;
     wire [3:0] bypass = fwd | {4{state == FINISH}};
+    (* keep="true" *) wire [31:0] first_three2 = ({32{hit[0]}} & data2_q[0]) |
+                         ({32{hit[1]}} & data2_q[1]) | ({32{hit[2]}} & data2_q[2]);
+    (* keep="true" *) wire [31:0] alternate2 = state == FINISH ? saved2 : fwd_data;
+    wire [3:0] bypass2 = fwd2 | {4{state == FINISH}};
     logic direct;
     always_ff @(posedge clk) direct <= cached && cmd==NORMAL;
     assign busy = state == LOOKUP ? pending && (!direct || !usable) : state != FINISH;
     for (genvar b=0; b<32; b++) begin : result_bits
         assign rdata[b] = bypass[b/8] ? alternate[b] : first_three[b] | (hit[3] && data_q[3][b]);
+        assign rdata2[b] = bypass2[b/8] ? alternate2[b] : first_three2[b] | (hit[3] && data2_q[3][b]);
     end
 
     assign d_req = state == EVICT_REQ || state == BYPASS_REQ || state == FILL_REQ;
@@ -207,6 +228,7 @@ module dcache (
             pending <= !busy && access;
             if (!busy) begin
                 q_addr <= addr;
+                q_index2 <= index2;
                 q_cached <= cached;
                 q_wr <= wr;
                 q_size <= size;
@@ -233,7 +255,13 @@ module dcache (
                         NORMAL: begin
                             if (!q_cached) state <= BYPASS_REQ;
                             else if (!matched) state <= REPLACE;
-                            else if (!usable) state <= FILL_REQ;
+                            else if (!usable) begin
+                                // One of the requested words may already be
+                                // dirty, possibly forwarded from a store.
+                                saved <= rdata;
+                                saved2 <= rdata2;
+                                state <= FILL_REQ;
+                            end
                         end
                         WB_INDEX, WB_HIT: state <= invalidate && write_cmd ? EVICT_REQ : FINISH;
                         SYNC_ALL: begin q_addr[13:6] <= 0; scan_way <= 0; state <= SCAN_ADDR; end
@@ -269,7 +297,10 @@ module dcache (
                 ALLOC: state <= FINISH;
                 FILL_REQ: if (d_accept) state <= FILL_RESP;
                 FILL_RESP: if (d_valid) begin
-                    if (beat == q_addr[5:2]) saved <= fill_word;
+                    if (!saved_mask[beat]) begin
+                        if (beat == q_addr[5:2]) saved <= fill_word;
+                        if (beat == q_index2) saved2 <= d_data;
+                    end
                     beat <= beat + 1'b1;
                     if (d_last) state <= FINISH;
                 end

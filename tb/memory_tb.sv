@@ -10,7 +10,9 @@ module memory_tb;
     logic [3:0] strb;
     logic [2:0] cmd;
     wire busy;
-    wire [31:0] rdata;
+    logic dual=0;
+    logic [3:0] index2=0;
+    wire [31:0] rdata,rdata2;
     wire d_req,d_line,d_write,d_accept,d_valid,d_last,d_next;
     wire [31:0] d_addr,d_wdata,d_data;
     wire [1:0] d_size;
@@ -105,6 +107,28 @@ module memory_tb;
             end
         end
     endtask
+    task automatic read_pair(input logic [31:0] pa, input logic [3:0] other);
+        logic [15:0] ia,ib;
+        begin
+            if (busy !== 0) $fatal(1,"pair while busy");
+            ia=pa[17:2]; ib={pa[17:6],other};
+            addr=pa; cached=1; dual=1; index2=other;
+            wr=0; cmd=0; access=1; size=2; strb=0;
+            tick();
+            dual=0; index2=~other; access=0;
+            wait_cycles=0;
+            while (busy) begin
+                addr=$urandom; cmd=1; access=1;
+                tick();
+                wait_cycles=wait_cycles+1;
+            end
+            access=0;
+            if (rdata!==reference[ia] || rdata2!==reference[ib])
+                $fatal(1,"pair %h/%h expected %h/%h got %h/%h",
+                       ia,ib,reference[ia],reference[ib],rdata,rdata2);
+            requests=requests+2;
+        end
+    endtask
     task automatic load(input logic [31:0] pa);
         issue(pa,1,0,0,0);
     endtask
@@ -127,7 +151,7 @@ module memory_tb;
         // Both demand fill and byte merge must keep the newer dirty words.
         issue(A+4,1,15,$urandom,0);
         issue(A+32,1,15,$urandom,0);
-        load(A+36);
+        read_pair(A+36,8);
         issue(B+4,1,15,$urandom,0);
         issue(B+56,1,4'hc,$urandom,0);
         for (int j=0;j<16;j++) begin
@@ -151,7 +175,7 @@ module memory_tb;
         if (misses!=2) $fatal(1,"stale replica survived synchronization");
         issue(B,1,0,0,3);
         load(B+4);
-        load(B+56);
+        read_pair(B+56,1);
         if (misses!=3) $fatal(1,"stale replica survived CACOP");
         for (integer i=0;i<65536;i=i+1)
             if (memory[i]!==reference[i]) $fatal(1,"memory mismatch at %h",i*4);

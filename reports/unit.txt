@@ -10,12 +10,12 @@ muldiv PASS (11067 tests)
 tb/muldiv_tb.sv:60: $finish called at 894160000 (1ps)
 axi_master PASS
 tb/axi_master_tb.sv:115: $finish called at 42676000 (1ps)
-dcache PASS (4053 requests, 1596 reads, 1597 writes)
-tb/dcache_tb.sv:239: $finish called at 872746000 (1ps)
+dcache PASS (5086 requests, 1599 reads, 1577 writes)
+tb/dcache_tb.sv:296: $finish called at 872176000 (1ps)
 stream_read PASS 4433 requests, 4516 AXI line reads, 16 buffered hits, peak 3
 tb/stream_read_tb.sv:260: $finish called at 2259316000 (1ps)
-memory PASS (98 requests, 3 reads, 58 writes)
-tb/memory_tb.sv:159: $finish called at 39186000 (1ps)
+memory PASS (100 requests, 3 reads, 58 writes)
+tb/memory_tb.sv:183: $finish called at 39176000 (1ps)
 privileged_tb passed
 - tb/privileged_tb.sv:215: Verilog $finish
 privileged_tb passed

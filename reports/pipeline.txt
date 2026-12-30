@@ -1,96 +1,96 @@
 seed 1
-pipeline PASS cycles=282986 retired=29475 pairs=9013 AR=6889 AW=3749
+pipeline PASS cycles=282986 retired=29475 pairs=9093 AR=6889 AW=3749
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 2
-pipeline PASS cycles=279765 retired=29405 pairs=8986 AR=6792 AW=3718
+pipeline PASS cycles=279054 retired=29405 pairs=9059 AR=6792 AW=3718
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 3
-pipeline PASS cycles=284121 retired=29554 pairs=9136 AR=6919 AW=3775
+pipeline PASS cycles=283511 retired=29554 pairs=9210 AR=6918 AW=3775
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 4
-pipeline PASS cycles=282670 retired=29413 pairs=9005 AR=6871 AW=3753
+pipeline PASS cycles=281519 retired=29413 pairs=9073 AR=6871 AW=3753
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 5
-pipeline PASS cycles=282481 retired=29454 pairs=8950 AR=6881 AW=3739
+pipeline PASS cycles=282001 retired=29454 pairs=9027 AR=6881 AW=3739
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 6
-pipeline PASS cycles=284773 retired=29397 pairs=8980 AR=6920 AW=3781
+pipeline PASS cycles=284026 retired=29397 pairs=9063 AR=6920 AW=3781
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 7
-pipeline PASS cycles=278888 retired=29546 pairs=9055 AR=6815 AW=3660
+pipeline PASS cycles=278242 retired=29546 pairs=9137 AR=6815 AW=3660
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 8
-pipeline PASS cycles=281162 retired=29330 pairs=9054 AR=6855 AW=3728
+pipeline PASS cycles=281109 retired=29330 pairs=9126 AR=6855 AW=3728
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 9
-pipeline PASS cycles=285311 retired=29529 pairs=9022 AR=6929 AW=3827
+pipeline PASS cycles=284820 retired=29529 pairs=9094 AR=6929 AW=3827
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 10
-pipeline PASS cycles=282921 retired=29449 pairs=9029 AR=6838 AW=3779
+pipeline PASS cycles=281976 retired=29449 pairs=9106 AR=6838 AW=3779
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 11
-pipeline PASS cycles=280821 retired=29381 pairs=8942 AR=6850 AW=3722
+pipeline PASS cycles=280152 retired=29381 pairs=9021 AR=6850 AW=3722
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 12
-pipeline PASS cycles=275571 retired=29405 pairs=9051 AR=6749 AW=3662
+pipeline PASS cycles=274692 retired=29405 pairs=9117 AR=6748 AW=3662
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 13
-pipeline PASS cycles=285260 retired=29477 pairs=9092 AR=6928 AW=3770
+pipeline PASS cycles=284482 retired=29477 pairs=9167 AR=6928 AW=3770
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 14
-pipeline PASS cycles=283880 retired=29492 pairs=9071 AR=6856 AW=3811
+pipeline PASS cycles=283356 retired=29492 pairs=9148 AR=6856 AW=3811
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 15
-pipeline PASS cycles=278292 retired=29384 pairs=9058 AR=6808 AW=3660
+pipeline PASS cycles=277717 retired=29384 pairs=9132 AR=6808 AW=3660
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 16
-pipeline PASS cycles=277693 retired=29385 pairs=8939 AR=6802 AW=3676
+pipeline PASS cycles=277376 retired=29385 pairs=9018 AR=6802 AW=3676
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 17
-pipeline PASS cycles=283783 retired=29528 pairs=9075 AR=6908 AW=3778
+pipeline PASS cycles=283259 retired=29528 pairs=9160 AR=6907 AW=3778
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 18
-pipeline PASS cycles=288991 retired=29650 pairs=9188 AR=6992 AW=3871
+pipeline PASS cycles=288366 retired=29650 pairs=9273 AR=6992 AW=3871
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 19
-pipeline PASS cycles=279416 retired=29263 pairs=8990 AR=6754 AW=3740
+pipeline PASS cycles=278854 retired=29263 pairs=9073 AR=6754 AW=3740
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 20
-pipeline PASS cycles=284125 retired=29520 pairs=9051 AR=6885 AW=3812
+pipeline PASS cycles=283557 retired=29520 pairs=9135 AR=6885 AW=3812
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 21
-pipeline PASS cycles=275296 retired=29449 pairs=9044 AR=6743 AW=3603
+pipeline PASS cycles=274789 retired=29449 pairs=9131 AR=6746 AW=3603
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 22
-pipeline PASS cycles=278327 retired=29326 pairs=8988 AR=6745 AW=3715
+pipeline PASS cycles=277650 retired=29326 pairs=9065 AR=6745 AW=3715
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 23
-pipeline PASS cycles=284709 retired=29492 pairs=9011 AR=6933 AW=3796
+pipeline PASS cycles=284125 retired=29492 pairs=9084 AR=6933 AW=3796
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 24
-pipeline PASS cycles=284459 retired=29346 pairs=8970 AR=6888 AW=3793
+pipeline PASS cycles=283623 retired=29346 pairs=9064 AR=6891 AW=3793
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 25
-pipeline PASS cycles=283463 retired=29438 pairs=9029 AR=6881 AW=3766
+pipeline PASS cycles=283463 retired=29438 pairs=9108 AR=6881 AW=3766
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 26
-pipeline PASS cycles=286344 retired=29435 pairs=9027 AR=6961 AW=3806
+pipeline PASS cycles=286205 retired=29435 pairs=9099 AR=6961 AW=3806
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 27
-pipeline PASS cycles=287115 retired=29388 pairs=9004 AR=6977 AW=3806
+pipeline PASS cycles=286775 retired=29388 pairs=9086 AR=6977 AW=3806
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 28
-pipeline PASS cycles=279057 retired=29318 pairs=8991 AR=6781 AW=3727
+pipeline PASS cycles=278839 retired=29318 pairs=9074 AR=6781 AW=3727
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 29
-pipeline PASS cycles=278358 retired=29426 pairs=9078 AR=6746 AW=3698
+pipeline PASS cycles=277682 retired=29426 pairs=9154 AR=6746 AW=3698
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 30
-pipeline PASS cycles=280952 retired=29351 pairs=9061 AR=6819 AW=3742
+pipeline PASS cycles=280476 retired=29351 pairs=9140 AR=6819 AW=3742
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 31
-pipeline PASS cycles=280952 retired=29470 pairs=9022 AR=6836 AW=3724
+pipeline PASS cycles=280293 retired=29470 pairs=9101 AR=6837 AW=3724
 - tb/pipeline_tb.sv:103: Verilog $finish
 seed 32
-pipeline PASS cycles=281020 retired=29364 pairs=9064 AR=6846 AW=3730
+pipeline PASS cycles=280671 retired=29364 pairs=9142 AR=6847 AW=3730
 - tb/pipeline_tb.sv:103: Verilog $finish

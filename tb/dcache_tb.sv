@@ -8,7 +8,9 @@ module dcache_tb;
     logic [3:0] strb;
     logic [2:0] cmd;
     wire busy;
-    wire [31:0] rdata;
+    logic dual=0;
+    logic [3:0] index2=0;
+    wire [31:0] rdata,rdata2;
     wire d_req, d_line, d_write;
     wire [31:0] d_addr, d_wdata;
     wire [1:0] d_size;
@@ -96,6 +98,28 @@ module dcache_tb;
             end
         end
     endtask
+    task automatic read_pair(input logic [31:0] pa, input logic [3:0] other);
+        logic [15:0] ia,ib;
+        begin
+            if (busy !== 0) $fatal(1,"pair while busy");
+            ia=pa[17:2]; ib={pa[17:6],other};
+            addr=pa; cached=1; dual=1; index2=other;
+            wr=0; cmd=0; access=1; size=2; strb=0;
+            tick();
+            dual=0; index2=~other; access=0;
+            wait_cycles=0;
+            while (busy) begin
+                addr=$urandom; cmd=1; access=1;
+                tick();
+                wait_cycles=wait_cycles+1;
+            end
+            access=0;
+            if (rdata!==reference[ia] || rdata2!==reference[ib])
+                $fatal(1,"pair %h/%h expected %h/%h got %h/%h",
+                       ia,ib,reference[ia],reference[ib],rdata,rdata2);
+            requests=requests+2;
+        end
+    endtask
     task automatic load(input logic [31:0] pa);
         issue(pa,1,0,0,0);
     endtask
@@ -141,6 +165,37 @@ module dcache_tb;
             if (misses!=reads_before+1) $fatal(1,"late byte to missing word");
             issue(A,1,0,0,3);
             load(A+4);
+        end
+    endtask
+    task automatic dual_tests;
+        localparam logic [31:0] A=32'h16c0, B=32'h1700, C=32'h1740;
+        integer reads_before;
+        begin
+            reads_before=misses;
+            read_pair(A+60,15);
+            if (misses!=reads_before+1) $fatal(1,"duplicate cold pair");
+            for (integer j=0;j<256;j++) begin
+                read_pair(A+4*(j>>4),j[3:0]);
+                if (wait_cycles!=0) $fatal(1,"pair hit stalled");
+            end
+            late_store(A+37,0,$urandom);
+            read_pair(A+36,9);
+            late_store(A+54,1,$urandom);
+            read_pair(A+4,13);
+            issue(B+12,1,15,$urandom,0);
+            late_store(B+48,2,$urandom);
+            read_pair(B+12,12);
+            if (wait_cycles!=0 || misses!=reads_before+1) $fatal(1,"sparse hit");
+            late_store(B+8,2,$urandom);
+            read_pair(B+8,14);
+            if (misses!=reads_before+2) $fatal(1,"missing second word");
+            issue(C,1,15,$urandom,0);
+            late_store(C+52,2,$urandom);
+            read_pair(C+16,13);
+            if (misses!=reads_before+3) $fatal(1,"missing first word");
+            issue(C,1,0,0,3);
+            read_pair(C+52,0);
+            if (misses!=reads_before+4) $fatal(1,"cold pair");
         end
     endtask
     task automatic sparse_lines;
@@ -223,11 +278,13 @@ module dcache_tb;
         load(0);
         sparse_lines();
         late_tests();
+        dual_tests();
         for (integer i=0; i<2000; i=i+1) begin
             index=$urandom_range(65535);
             if (i%3==0) index=index & 32'hf00f;
             issue(index*4,1,4'($urandom_range(15)),$urandom,0);
-            load(index*4);
+            if (i%4==0) read_pair(index*4,4'($urandom));
+            else load(index*4);
         end
         issue(0,1,0,0,4);
         for (integer i=0;i<65536;i=i+1)

@@ -52,8 +52,8 @@ uart work!
 [    0.012000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
 [    0.012000] futex hash table entries: 256 (order: -1, 3072 bytes, linear)
 [    0.016000] NET: Registered PF_NETLINK/PF_ROUTE protocol family
-[    0.048000] pps_core: LinuxPPS API ver. 1 registered
-[    0.048000] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.044000] pps_core: LinuxPPS API ver. 1 registered
+[    0.044000] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
 [    0.048000] clocksource: Switched to clocksource Constant
 [    0.048000] FS-Cache: Loaded
 [    0.072000] NET: Registered PF_INET protocol family
@@ -70,37 +70,37 @@ uart work!
 [    0.120000] ipmi device interface
 [    0.120000] ipmi_si: IPMI System Interface driver
 [    0.120000] ipmi_si: Unable to find any System Interface(s)
-[    0.136000] Serial: 8250/16550 driver, 16 ports, IRQ sharing enabled
-[    0.152000] printk: console [ttyS0] disabled
-[    0.152000] 1fe001e0.serial: ttyS0 at MMIO 0x1fe001e0 (irq = 18, base_baud = 2062500) is a 16550A
-[    0.152000] printk: console [ttyS0] enabled
-[    0.152000] printk: console [ttyS0] enabled
-[    0.152000] printk: bootconsole [early0] disabled
-[    0.152000] printk: bootconsole [early0] disabled
-[    0.160000] ls1a-nand driver initializing
-[    0.160000] dormouse! now start ls1a_nand_probe
-[    0.160000] ls1a_nand : mtd struct base address is a102b800
-[    0.160000] info->data_buff===================0xa115e000
-[    0.168000] nand: No NAND device found
-[    0.168000] ls1a-nand 1fe78000.nand: failed to scan nand
-[    0.168000] ERROR dormouse: dont go to fail_free_mtd
-[    0.168000] ITC MAC 10/100M Fast Ethernet Adapter driver 1.0 init
-[    0.176000] libphy: Fixed MDIO Bus: probed
-[    0.176000] mousedev: PS/2 mouse device common for all mice
-[    0.176000] IR MCE Keyboard/mouse protocol handler initialized
-[    0.176000] hid: raw HID events driver (C) Jiri Kosina
-[    0.184000] NET: Registered PF_INET6 protocol family
-[    0.192000] Segment Routing with IPv6
-[    0.192000] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    0.140000] Serial: 8250/16550 driver, 16 ports, IRQ sharing enabled
+[    0.156000] printk: console [ttyS0] disabled
+[    0.156000] 1fe001e0.serial: ttyS0 at MMIO 0x1fe001e0 (irq = 18, base_baud = 2062500) is a 16550A
+[    0.156000] printk: console [ttyS0] enabled
+[    0.156000] printk: console [ttyS0] enabled
+[    0.156000] printk: bootconsole [early0] disabled
+[    0.156000] printk: bootconsole [early0] disabled
+[    0.156000] ls1a-nand driver initializing
+[    0.156000] dormouse! now start ls1a_nand_probe
+[    0.156000] ls1a_nand : mtd struct base address is a102b800
+[    0.164000] info->data_buff===================0xa115e000
+[    0.164000] nand: No NAND device found
+[    0.164000] ls1a-nand 1fe78000.nand: failed to scan nand
+[    0.164000] ERROR dormouse: dont go to fail_free_mtd
+[    0.164000] ITC MAC 10/100M Fast Ethernet Adapter driver 1.0 init
+[    0.172000] libphy: Fixed MDIO Bus: probed
+[    0.180000] mousedev: PS/2 mouse device common for all mice
+[    0.180000] IR MCE Keyboard/mouse protocol handler initialized
+[    0.180000] hid: raw HID events driver (C) Jiri Kosina
+[    0.188000] NET: Registered PF_INET6 protocol family
+[    0.196000] Segment Routing with IPv6
+[    0.196000] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
 [    1.016000] random: fast init done
-[    1.908000] Freeing unused kernel image (initmem) memory: 4352K
-[    1.908000] This architecture does not have kernel memory protection.
-[    1.908000] Run /init as init process
-[    1.908000]   with arguments:
-[    1.908000]     /init
-[    1.908000]   with environment:
-[    1.908000]     HOME=/
-[    1.908000]     TERM=linux
+[    1.900000] Freeing unused kernel image (initmem) memory: 4352K
+[    1.900000] This architecture does not have kernel memory protection.
+[    1.900000] Run /init as init process
+[    1.900000]   with arguments:
+[    1.900000]     /init
+[    1.900000]   with environment:
+[    1.900000]     HOME=/
+[    1.900000]     TERM=linux
 can't run '/etc/init.d/rcS': No such file or directory
 
 Please press Enter to activate this console. 
