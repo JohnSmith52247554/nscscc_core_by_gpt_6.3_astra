@@ -476,7 +476,8 @@ module core_top (
     // Independent ordinary loads can share one translation in a
     // direct segment, or within a mapped 4 KiB page. Any uncertainty
     // about the second access replays that instruction by itself.
-    wire two_reads = q0.mem && !q0.store && q1.mem && !q1.store;
+    wire two_reads = q0.mem && !q0.store && q1.mem && !q1.store &&
+                     (q1.inst[25] || q1.inst[23]);
     logic [31:0] address2;
     logic pair_ok;
     // Fold the two signed 12-bit immediates during issue. A pointer
@@ -714,7 +715,9 @@ module core_top (
     wire is_ertn = inst==32'h06483800;
     wire is_sc = inst[31:24]==8'h21;
     wire write_csr = inst[31:24]==8'h04 && inst[9:5]!=0;
-    wire translate_op = cacop && inst[4:3]==2;
+    logic translate_op;
+    always_ff @(posedge clk) if (advance)
+        translate_op <= x0.inst[31:22]==10'h018 && x0.inst[4:3]==2;
     wire [2:0] cache_cmd = is_ibar ? 3'd4 : {1'b0,inst[4:3]}+1'b1;
     wire do_ic = is_ibar || (cacop && inst[2:0]==0);
     wire do_dc = is_ibar || (cacop && inst[2:0]==1);
@@ -752,7 +755,26 @@ module core_top (
     wire dvalid;
     wire serial_md;
     logic md_started,md_done;
-    wire special = m0.sys || exception;
+    // Detect unconditional interlocks from X metadata. Decode traps,
+    // CSR privilege faults, illegal instructions and CACOP translation
+    // faults already have the system bit and need no separate enable.
+    logic barrier_op, data_op, ic_op, iterative;
+    always_ff @(posedge clk) if (advance) begin
+        barrier_op <= x0.sys || x0.fault[6];
+        data_op <= x0.mem || (xv1 && x1.mem);
+        ic_op <= x0.inst[31:15]==17'h70e5 ||
+                 (x0.inst[31:22]==10'h018 && x0.inst[2:0]==0);
+        iterative <= x0.md && x0.mdop[2];
+    end
+    wire special = barrier_op || irq ||
+                   (data_op && !annul_memory && (misaligned || dfault[6]));
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && mv0) begin
+        assert(special == (m0.sys || exception));
+        assert(ic_op == do_ic);
+        assert(iterative == (m0.md && !fast_mul(m0)));
+    end
+`endif
     logic authorized;
     always_ff @(posedge clk) begin
         if (!resetn || redirect || advance) authorized <= 0;
@@ -794,7 +816,7 @@ module core_top (
     privileged #(.SERIALIZED(1), .PIPE_TLB_WRITE(1), .CHECK_LLSC_TRANSLATION(1))
         priv(.commit(priv_permit), .rj(ma), .rd(mb), .esubcode(9'b0), .*);
 
-    assign serial_md = m0.md && !fast_mul(m0);
+    assign serial_md = iterative;
     wire md_start = !redirect && mv0 && serial_md && !md_started && !d_busy;
     wire [31:0] md_result;
     muldiv md_unit(.start(md_start),.op({1'b1,m0.mdop[1:0]}),.a(ma),.b(mb),
@@ -810,7 +832,7 @@ module core_top (
         if (!resetn) fence_i <= 0;
         else if (!d_busy) fence_i <= sys_commit && is_ibar;
     end
-    assign drain_ic = mv0 && do_ic;
+    assign drain_ic = mv0 && ic_op;
     assign advance = ready && !d_busy && !(mv0 && special && !authorized);
     assign icmd = sys_commit && do_ic ? cache_cmd : 3'd0;
     assign dcmd = sys_commit && do_dc ? cache_cmd : 3'd0;
@@ -911,18 +933,18 @@ module core_top (
         endcase
     end
     wire [31:0] load_data,raw_second;
-    logic [1:0] size2, offset2;
-    logic unsigned2;
+    // Narrow signed loads stay on port 0. The second port only needs
+    // byte selection and masking, without a sign tree at the RAM output.
+    logic [1:0] offset2;
+    logic wide2, mid2;
     always_ff @(posedge clk) if (!d_busy) begin
-        size2 <= m1.inst[23:22];
         offset2 <= address2[1:0];
-        unsigned2 <= m1.inst[25];
+        wide2 <= m1.inst[23];
+        mid2 <= m1.inst[23] || m1.inst[22];
     end
-    wire [7:0] byte2 = raw_second[8*offset2+:8];
-    wire [15:0] half2 = offset2[1] ? raw_second[31:16] : raw_second[15:0];
-    wire [31:0] load_second = size2[1] ? raw_second :
-                              size2[0] ? {{16{!unsigned2 && half2[15]}},half2} :
-                                         {{24{!unsigned2 && byte2[7]}},byte2};
+    wire [31:0] load_second = {raw_second[31:16] & {16{wide2}},
+                               (offset2[1] ? raw_second[31:24] : raw_second[15:8]) & {8{mid2}},
+                               raw_second[8*offset2+:8]};
     wire launch = ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     dcache l1d(.access(launch && !late_wrong),.addr(op_addr),.cached(dcached),.wr(store),
                .dual(dual_access),.addr2(phys2),.rdata2(raw_second),
