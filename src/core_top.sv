@@ -627,7 +627,11 @@ module core_top (
                                       input logic unsign, input logic [31:0] a,b);
         logic lt;
         lt = {a[31]^!unsign,a[30:0]} < {b[31]^!unsign,b[30:0]};
-        evaluate = truth[{a==b,lt}];
+        // An operand can be irrelevant (e.g. a spilled caller register).
+        // A four-state variable bit-select would turn even 0000 and 1111
+        // into X. Select between equal bits without consulting that input.
+        evaluate = (a==b) ? (lt ? truth[3] : truth[2]) :
+                            (lt ? truth[1] : truth[0]);
     endfunction
     wire yes0 = evaluate(test0,m0.inst[27],la0,lb0);
     wire yes1 = evaluate(test1,m1.inst[27],la1,lb1);
