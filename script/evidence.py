@@ -45,6 +45,34 @@ def check_xsim(text, name):
         f"XSim reported an error or an assertion failure in {name}")
 
 
+def timing_trials(files):
+    """Record both passing and failing routed designs of the same CPU."""
+    trials = []
+    for path in files:
+        work = path.parent
+        same_rtl(work)
+        subprocess.run(["sha256sum", "--quiet", "--check", "inputs.sha256"],
+                       cwd=work, check=True)
+        with path.open(newline="") as f:
+            row, = csv.DictReader(f)
+        run = work / "fpga/nscscc-team/run_vivado"
+        report = run / "timing_summary.rpt"
+        text = read(report)
+        section = re.search(r"^\s*WNS\(ns\).*\n.*\n\s*(.*)", text, re.M)
+        fields = section[1].split() if section else []
+        check(len(fields) >= 5 and fields[0] == row["wns_ns"] and fields[4] == row["whs_ns"],
+              f"Inconsistent timing summary for {path}")
+        check(float(row["sys_period_ns"]) == 10 and
+              read(run / "create_project.tcl") ==
+              read(sim.CHIP / "fpga/nscscc-team/run_vivado/create_project.tcl"),
+              f"Unexpected setup for {path}")
+        row["passed"] = (float(row["wns_ns"]) > 0 and float(row["whs_ns"]) >= 0 and
+                         "All user specified timing constraints are met." in text)
+        row["report_sha256"] = sha(report)
+        trials.append(row)
+    return sorted(trials, key=lambda t: float(t["cpu_mhz"]))
+
+
 def crosscheck(directories, benches, perf):
     results = {}
     for directory in directories:
@@ -115,6 +143,15 @@ def write_summary(out, summary, rows):
                   f"官方测试台通过 {summary['xsim_perf']} 项。"
                   f"两种仿真器打印的 SoC 和 CPU 计数有 {summary['xsim_counts_equal']} 项完全相同。"
                   "见[逐项计数](xsim-perf.csv)。IPC 使用 Verilator 的退休指令和 CPU 周期计数。"]
+    if "timing_trials" in summary:
+        lines += ["", "## 同版 RTL 的布线结果", "",
+                  "各轮使用同一个建工程脚本和 100 MHz 系统时钟。"
+                  "时序未通过的结果不参与计分。见[频率扫描记录](sweep.csv)。", "",
+                  "| CPU 频率 (MHz) | WNS (ns) | WHS (ns) | 时序 |", "|---:|---:|---:|---|"]
+        for r in summary["timing_trials"]:
+            status = "通过" if r["passed"] else "未通过"
+            lines.append(f"| {float(r['cpu_mhz']):.6f} | {float(r['wns_ns']):+.3f} | "
+                         f"{float(r['whs_ns']):+.3f} | {status} |")
     if "coverage" in summary:
         fields = summary["coverage"]
         lines += ["", "## 随机背压与定向相关测试", "",
@@ -132,6 +169,8 @@ def write_summary(out, summary, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--impl", type=Path, required=True, help="Directory containing timing.csv")
+    parser.add_argument("--timing-trial", type=Path, action="append", default=[],
+                        help="Additional timing.csv to report, including failed frequencies")
     parser.add_argument("--xsim", type=Path, required=True, help="Directory containing func.log")
     parser.add_argument("--xsim-perf", type=Path, action="append", default=[],
                         help="Official XSim performance run directory. Repeat for separate groups.")
@@ -205,6 +244,16 @@ def main():
                    chip=read(args.impl / "chiplab.commit").strip())
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
+    if args.timing_trial:
+        paths = {p.resolve() for p in [timing, *args.timing_trial]}
+        trials = timing_trials(paths)
+        summary["timing_trials"] = trials
+        with (out / "sweep.csv").open("w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=trials[0], lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(trials)
+    else:
+        (out / "sweep.csv").unlink(missing_ok=True)
     if args.xsim_perf:
         checked = crosscheck(args.xsim_perf, benches, perf)
         summary.update(xsim_perf=len(checked), xsim_counts_equal=sum(

@@ -92,6 +92,8 @@ script/vivado.sh impl "$mhz"
 
 也可以将 `all` 换成一个或多个程序名，如 `crc32 bubble_sort`。每次调用使用一个独立工程，并顺序运行指定的镜像。完整流程默认运行 Verilator 和 XSim 两套性能仿真。设置 `XSIM_PERF=0` 可跳过较慢的 XSim 性能复核。XSim 报告断言失败时，即使官方测试台在末尾打印了通过标记，脚本也会拒绝该结果。
 
+复核多次实现时，给 `script/evidence.py` 传入一个或多个 `--timing-trial <实现目录>/timing.csv`。每次实现都要能核对源文件、输入清单和布线后报告。所有频点写入 `reports/sweep.csv`，仅以 `--impl` 选择的合格频点计分。多批 XSim 日志可分别传入 `--xsim-perf <性能仿真目录>`，要求覆盖 20 个不同镜像，检查程序打印的 CPU 和 SoC 计数。
+
 命令首行给出各自的工作目录。实现目录内保留 `timing.csv` 和 `fpga/nscscc-team/run_vivado/project/loongson.xpr`。完整流程将 bit 流复制到 `build/release/soc_top.bit`，并在 `build/release/project.txt` 写出实际工程位置。可用 `sha256sum --check reports/manifest.sha256` 核对当前源文件、参考值与 bit 流。
 
 ## 性能迭代
