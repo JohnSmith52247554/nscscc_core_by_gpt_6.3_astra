@@ -98,6 +98,20 @@ module dcache_tb;
             end
         end
     endtask
+    // Program order within a packet is store, then load. The second
+    // port may need to see a forwarded value or wait for another fill.
+    task automatic store_load(input logic [31:0] pa,pb,value);
+        begin
+            dual=1;
+            addr2=pb;
+            issue(pa,1,4'hf,value,0);
+            dual=0;
+            if (rdata2!==reference[pb[17:2]])
+                $fatal(1,"store/load %h/%h expected %h got %h",
+                       pa,pb,reference[pb[17:2]],rdata2);
+            requests=requests+1;
+        end
+    endtask
     task automatic read_span(input logic [31:0] pa,pb,input logic [1:0] width);
         logic [15:0] ia,ib;
         begin
@@ -381,6 +395,20 @@ module dcache_tb;
 
         late_tests();
         dual_tests();
+        store_load('h3700,'h3700,'h804523aa);
+        store_load('h3704,'h3708,'h98765432);
+        store_load('h7700,'hb700,'h00377137);
+        for (integer j=0; j<1200; j++) begin
+            index=($urandom_range(13)<<14) | 32'h3800 | ($urandom_range(15)<<2);
+            case (j%5)
+                0: store_load(index,index,$urandom);
+                1: store_load(index,index ^ 16,$urandom);
+                2: store_load(index,index ^ 'h4000,$urandom);
+                3: store_load(index,index ^ 'h8080,$urandom);
+                4: read_span(index,index ^ 'h4000,2);
+            endcase
+        end
+        $display("mixed store/load PASS");
         cross_line_tests();
         for (integer i=0; i<2000; i=i+1) begin
             index=$urandom_range(65535);

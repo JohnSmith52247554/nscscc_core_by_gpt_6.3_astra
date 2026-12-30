@@ -86,7 +86,19 @@ module dcache (
     wire full_store = q_wr && &q_strb;
     logic skip_check, skip_check2;
     wire usable = |(hit & have_word) || (matched && (skip_check || forward_first));
-    wire usable2 = skip_check2 || forward_second || |(hit2 & have_word2);
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && access && !busy && dual) begin
+        assert(addr[31:29]==addr2[31:29]);
+        assert(!wr || (&strb && size==2));
+    end
+`endif
+    // A full store followed by a load of that word returns the new
+    // value, including a late store operand. Compare the registered
+    // addresses in parallel with the tag lookup.
+    logic pair_forward;
+    always_ff @(posedge clk) if (!busy)
+        pair_forward <= wr && dual && addr[28:2]==addr2[28:2];
+    wire usable2 = pair_forward || skip_check2 || forward_second || |(hit2 & have_word2);
     wire common_line = q_addr[31:6] == q_addr2[31:6];
     wire store_hit = lookup && q_cmd == NORMAL && q_cached && usable && q_wr;
     wire allocating = state == ALLOC;
@@ -238,8 +250,9 @@ module dcache (
     wire [3:0] bypass = (previous_mask & {4{&same_word}}) | {4{state == FINISH}};
     (* keep="true" *) wire [31:0] first_three2 = ({32{hit2[0]}} & data2_q[0]) |
                          ({32{hit2[1]}} & data2_q[1]) | ({32{hit2[2]}} & data2_q[2]);
-    (* keep="true" *) wire [31:0] alternate2 = state == FINISH ? saved2 : fwd_data;
-    wire [3:0] bypass2 = (previous_mask & {4{&same_word2}}) | {4{state == FINISH}};
+    (* keep="true" *) wire [31:0] alternate2 = state == FINISH ? saved2 :
+                                                      pair_forward ? q_data : fwd_data;
+    wire [3:0] bypass2 = (previous_mask & {4{&same_word2}}) | {4{state == FINISH || pair_forward}};
     logic direct;
     always_ff @(posedge clk) direct <= cached && cmd==NORMAL;
     assign busy = state == LOOKUP ? pending && (!direct || !usable || !usable2) :
@@ -329,6 +342,7 @@ module dcache (
                 // after the first transaction is fully committed.
                 RETARGET: begin
                     q_addr <= {q_addr2,2'b0};
+                    q_wr <= 0;
                     retry <= 0;
                     second_leg <= 1;
                     capture2 <= 1;
@@ -339,7 +353,7 @@ module dcache (
                 // Select a victim before testing its dirty state. Hits keep
                 // the one-cycle turnaround and miss arbitration is off-path.
                 REPLACE: begin
-                    state <= write_victim ? EVICT_REQ : full_store ? ALLOC : FILL_REQ;
+                    state <= write_victim ? EVICT_REQ : full_store && !capture2 ? ALLOC : FILL_REQ;
                     if (!write_victim) saved_mask <= 0;
                 end
                 BYPASS_REQ: if (d_accept) state <= BYPASS_RESP;
@@ -353,7 +367,7 @@ module dcache (
                     if (d_valid && d_last) begin
                         beat <= 0;
                         if (q_cmd == NORMAL) begin
-                            state <= full_store ? ALLOC : FILL_REQ;
+                            state <= full_store && !capture2 ? ALLOC : FILL_REQ;
                             saved_mask <= 0;
                         end
                         else if (q_cmd == SYNC_ALL && !(&scan)) begin
@@ -362,7 +376,7 @@ module dcache (
                         end else state <= FINISH;
                     end
                 end
-                ALLOC: state <= FINISH;
+                ALLOC: state <= retry ? RETARGET : FINISH;
                 FILL_REQ: if (d_accept) state <= FILL_RESP;
                 FILL_RESP: if (d_valid) begin
                     if (!saved_mask[beat]) begin

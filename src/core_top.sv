@@ -473,10 +473,10 @@ module core_top (
                           !da1.late && !l1.pair_a;
     logic xstore, mstore, xstore1;
     logic [1:0] xslot,m_slot;
-    // Independent ordinary loads can share one translation in a
+    // A load or full store and a following load can share one translation in a
     // direct segment, or within a mapped 4 KiB page. Any uncertainty
     // about the second access replays that instruction by itself.
-    wire two_reads = q0.mem && !q0.store && q1.mem && !q1.store &&
+    wire dual_pair = q0.mem && (!q0.store || q0.inst[23]) && q1.mem && !q1.store &&
                      (q1.inst[25] || q1.inst[23]);
     logic [31:0] address2;
     logic pair_ok;
@@ -512,7 +512,7 @@ module core_top (
         pair_ok = qcount>=2 && !q0.sys && !q1.sys && !q0.fault[6] && !q1.fault[6]
                && !q1.md
                && !(q0.branch && (q1.branch || (q1.mem && !memory_safe)))
-               && (two_reads || !((q0.mem || q0.md) && q1.mem))
+               && (dual_pair || !((q0.mem || q0.md) && q1.mem))
                && (q0.branch || q0.sequential) && (fuse_pair || !((q0.mem || q0.md || late0) && (l1.pair_a || l1.pair_b)))
                && !(xfused && q1.mem) && (!near_branch || q1.sequential);
         // Arbitration of slot 1 runs independently of first-slot stalls.
@@ -579,7 +579,7 @@ module core_top (
         la1 = late_mux(ma1_sel,ma1);
         lb1 = late_mux(mb1_sel,mb1);
     end
-    wire [31:0] store_value = mv1 && m1.mem ? lb1 : lb0;
+    wire [31:0] store_value = mv1 && m1.mem && !m0.mem ? lb1 : lb0;
     wire [31:0] final_alu0 = alu(m0,la0,lb0);
     wire [31:0] final_alu1 = alu(m1,la1,lb1);
     // A correctly predicted branch can issue with the following ALU op.
@@ -994,11 +994,11 @@ module core_top (
         if (!resetn) deferred <= 0;
         else if (advance) begin
             deferred <= 0;
-            if (deferred || (pload && p0.valid)) begin
+            if (deferred || ((pload || pdual) && p0.valid)) begin
                 last_load <= prior_value;
                 last_second <= deferred ? deferred_second : load_second;
             end
-        end else if (!d_busy && pload && p0.valid) begin
+        end else if (!d_busy && (pload || pdual) && p0.valid) begin
             deferred <= 1;
             deferred_data <= extended;
             deferred_second <= load_second;
