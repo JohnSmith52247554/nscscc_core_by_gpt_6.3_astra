@@ -73,7 +73,7 @@ def timing_trials(files):
     return sorted(trials, key=lambda t: float(t["cpu_mhz"]))
 
 
-def crosscheck(directories, benches, perf):
+def crosscheck(directories, benches, perf, raw=None):
     results = {}
     for directory in directories:
         same_rtl(directory)
@@ -92,6 +92,8 @@ def crosscheck(directories, benches, perf):
             vl = sim.parse_log(name, perf / f"{name}.log")
             results[name] = [name, vl["soc_count"], xs["soc_count"],
                              vl["cpu_count"], xs["cpu_count"], sha(log)]
+            if raw is not None:
+                raw[name] = log
     check(set(results) == set(benches), f"Missing XSim results for {set(benches)-set(results)}")
     return [results[name] for name in benches]
 
@@ -142,7 +144,8 @@ def write_summary(out, summary, rows):
         lines += ["", "## XSim 性能交叉验证", "",
                   f"官方测试台通过 {summary['xsim_perf']} 项。"
                   f"两种仿真器打印的 SoC 和 CPU 计数有 {summary['xsim_counts_equal']} 项完全相同。"
-                  "见[逐项计数](xsim-perf.csv)。IPC 使用 Verilator 的退休指令和 CPU 周期计数。"]
+                  "见[逐项计数和日志哈希](xsim-perf.csv)及[原始日志](xsim-perf.tar.gz)。"
+                  "IPC 使用 Verilator 的退休指令和 CPU 周期计数。"]
     if "timing_trials" in summary:
         lines += ["", "## 同版 RTL 的布线结果", "",
                   "各轮使用同一个建工程脚本和 100 MHz 系统时钟。"
@@ -255,7 +258,11 @@ def main():
     else:
         (out / "sweep.csv").unlink(missing_ok=True)
     if args.xsim_perf:
-        checked = crosscheck(args.xsim_perf, benches, perf)
+        raw = {}
+        checked = crosscheck(args.xsim_perf, benches, perf, raw)
+        with tarfile.open(out / "xsim-perf.tar.gz", "w:gz") as logs:
+            for name in benches:
+                logs.add(raw[name], arcname=f"{name}.log")
         summary.update(xsim_perf=len(checked), xsim_counts_equal=sum(
             soc_v == soc_x and cpu_v == cpu_x for _, soc_v, soc_x, cpu_v, cpu_x, _ in checked))
         with (out / "xsim-perf.csv").open("w", newline="") as f:
@@ -265,6 +272,7 @@ def main():
             writer.writerows(checked)
     else:
         (out / "xsim-perf.csv").unlink(missing_ok=True)
+        (out / "xsim-perf.tar.gz").unlink(missing_ok=True)
     if args.unit:
         check("Unit tests passed (11)." in read(args.unit), "Incomplete unit tests")
         shutil.copyfile(args.unit, out / "unit.txt")
