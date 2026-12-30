@@ -1,35 +1,35 @@
 {
   "clock": {
-    "requested_mhz": "106.667",
-    "cpu_period_ns": "9.375",
-    "cpu_mhz": "106.66666666666667",
+    "requested_mhz": "125",
+    "cpu_period_ns": "8.000",
+    "cpu_mhz": "125.0",
     "sys_period_ns": "10.000",
-    "wns_ns": "0.056",
-    "whs_ns": "0.052"
+    "wns_ns": "0.052",
+    "whs_ns": "0.018"
   },
   "reference_mhz": 33.333,
-  "ipc_ratio": 1.2866037870592915,
-  "ipc": 0.8856715802873074,
-  "speedup": 4.117173290322636,
-  "required_mhz": 207.2619423960324,
+  "ipc_ratio": 1.6189140989593804,
+  "ipc": 1.1144271630444693,
+  "speedup": 6.070988580983487,
+  "required_mhz": 164.71781929097324,
   "target_met": false,
   "func": 58,
   "xsim_func": 58,
   "extfunc": 81,
   "perf": 20,
   "allbench": 20,
-  "bitstream_sha256": "4364cafcf5e2e08445d99dacdbad585cb98e15bf22550a541626703d86414e82",
+  "bitstream_sha256": "e782928c332d9b61015ff652ebd23e9fbadab2306a5508153bbaf4e61952285d",
   "rtl_sha256": {
     "axi_master.sv": "4e16323f9359313ba28d65cd00d0ce6785c5db9aeb3ef0d1c382acd00dd40d0d",
-    "core_top.sv": "3373168ec773a4ab0e1a777c657a5cec9875e423a4b8936f9c88806f8c485c9f",
-    "dcache.sv": "7bad620d0a4b02b01a75da1d3c96905a18ab8667329cac70d05955b4b5eb922d",
+    "core_top.sv": "71036c343fd0faf39eb7e29688d2343f3f8dd9dee186739e2ab3d7cb963c4362",
+    "dcache.sv": "80ab60985e6fc0f872a01921373366cccd80234633988eabfaace7805638788b",
     "decoder.sv": "fae4845a022ff0ba952765985757ed3ab2a15fbb289923568a5a0c955a0d4445",
-    "frontend.sv": "6cd68c5e7bfba883fb5dfcc8eb26dbf62cb83070addcc7fd382c75b7cda804eb",
-    "icache.sv": "e4e9e4b762b7b2b15a45f5ba5447bfe05995b9782f6cd94654d650bda4d35de2",
-    "muldiv.sv": "e039c53c092ffe657fae30915d6b231c40b62431bedcdd366a3fb86a6d2935c6",
-    "predictor.sv": "b67b5e6e2d809225a5bc15d1a18268bd4f36df2ed9dc952b70aa517caa3f8b55",
-    "privileged.sv": "3c0abec8fb702fd6ffa77f96bc624a4d61f2bb7369cc54724b05704ad5251260",
-    "stream_read.sv": "f44d63207c97937992b03e59b39d11c1aeef577eeee8eb138ae1c4aee8d7d009"
+    "frontend.sv": "9b5ce0ae5325c725ca557d0a7658fd068e359a812f9a016d6b3fa755809f35d1",
+    "icache.sv": "015e96ea2ff871505ea7912223601a531a94a60ff97b78b6faf297cd5bff8e54",
+    "muldiv.sv": "54b9d3e68cd6278cba2bbd960ccd3a6e64c7582918cd3ad7138a539da2fb6aa3",
+    "predictor.sv": "5215db94f27c7513b6ec190da45c68039d94a62e315c610412c27fb6913c9a7c",
+    "privileged.sv": "f400ca02205a24f45e78c7482dc24e53d0088c1973ef79e3f2cf3a7c30605e3b",
+    "stream_read.sv": "0e83cd11d03507b404081c6ab5c700e3cf7a8228bb38f3d7ef4c202f7b040970"
   },
   "chip": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
   "pipeline_seeds": [
@@ -66,5 +66,5 @@
     31,
     32
   ],
-  "pipeline_retired": 937717
+  "pipeline_retired": 941840
 }

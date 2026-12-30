@@ -1,20 +1,20 @@
 === bitcount ===
 bitcount test begin.
 bitcount PASS!Bits: 811
-bitcount: Total Count(SoC count) = 0x6de2
-bitcount: Total Count(CPU count) = 0x62e8
+bitcount: Total Count(SoC count) = 0x6676
+bitcount: Total Count(CPU count) = 0x5c1d
 
-RESULT segments=1 instructions=30746 cycles=25572 total_cycles=85216346 total_retired=410825
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=30746 cycles=23844 total_cycles=85216241 total_retired=410744
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === bubble_sort ===
 bubble sort test begin.
 bubble sort PASS!
-bubble sort: Total Count(SoC count) = 0x2897e
-bubble sort: Total Count(CPU count) = 0x24d3d
+bubble sort: Total Count(SoC count) = 0x1ec9d
+bubble sort: Total Count(CPU count) = 0x1bd34
 
-RESULT segments=1 instructions=93708 cycles=151154 total_cycles=85337710 total_retired=473039
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=93708 cycles=114644 total_cycles=85303099 total_retired=472952
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === coremark ===
 coremark test begin.
@@ -23,9 +23,9 @@ test start
 computation done 
 2K performance run parameters for coremark.
 CoreMark Size    : 666
-Total ticks      : 290833
-Total time (secs): 0.008813
-Iterations/Sec   : 113.467179
+Total ticks      : 295811
+Total time (secs): 0.008964
+Iterations/Sec   : 111.557718
 Iterations       : 1
 Compiler version : GCC8.3.0
 Compiler flags   : -O3 -funroll-all-loops -falign-jumps=16 -falign-functions=16 -fgcse-sm -fgcse-las -finline-functions -finline-limit=1000 -msoft-float 
@@ -41,16 +41,16 @@ Correct operation validated. See readme.txt for run and reporting rules.
 Print Personal Added Addtional Info to Easy Visual Analysis
 
      (Iterations is: 1
-     (total_ticks is: 290833
+     (total_ticks is: 295811
      So the CoreMark/MHz can be caculated by: 
-     (Iterations*1000000/total_ticks) = 3.438399 CoreMark/MHz
+     (Iterations*1000000/total_ticks) = 3.380537 CoreMark/MHz
 
 coremark PASS!
-coremark: Total Count(SoC count) = 0x4e2d8
-coremark: Total Count(CPU count) = 0x47011
+coremark: Total Count(SoC count) = 0x4f77c
+coremark: Total Count(CPU count) = 0x48383
 
-RESULT segments=1 instructions=285576 cycles=291106 total_cycles=85811310 total_retired=757994
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=285576 cycles=295909 total_cycles=85823198 total_retired=757499
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === crc32 ===
 crc32 test begin.
@@ -59,11 +59,11 @@ len: 200
 end
 5F772A9B, 00000200
 crc32 PASS!
-crc32: Total Count(SoC count) = 0x3024e
-crc32: Total Count(CPU count) = 0x2bb4e
+crc32: Total Count(SoC count) = 0x309d0
+crc32: Total Count(CPU count) = 0x2c218
 
-RESULT segments=1 instructions=170915 cycles=179270 total_cycles=85383451 total_retired=555079
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=170915 cycles=181019 total_cycles=85387302 total_retired=555022
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === dhrystone ===
 dhrystone test begin.
@@ -124,40 +124,40 @@ Str_1_Loc:           DHRYSTONE PROGRAM, 1'ST STRING
 Str_2_Loc:           DHRYSTONE PROGRAM, 2'ND STRING
         should be:   DHRYSTONE PROGRAM, 2'ND STRING
 
-Begin ns: 791410
-End ns: 890890
-Total ns: 99480
-Dhrystones per ms:                      100 
+Begin ns: 791500
+End ns: 894820
+Total ns: 103320
+Dhrystones per ms:                      96 
 
  (*) User_Cycle for total run through Dhrystone with loops 10: 
-8214 
+8533 
        So the DMIPS/MHz can be caculated by: 
-       1000000/(User_Cycle/Number_Of_Runs)/1757 = 0.692905 DMIPS/MHz
+       1000000/(User_Cycle/Number_Of_Runs)/1757 = 0.667001 DMIPS/MHz
 
 dhrystone PASS!
-dhrystone: Total Count(SoC count) = 0x23ac
-dhrystone: Total Count(CPU count) = 0x2016
+dhrystone: Total Count(SoC count) = 0x2517
+dhrystone: Total Count(CPU count) = 0x2155
 
-RESULT segments=1 instructions=3227 cycles=8302 total_cycles=85684305 total_retired=523738
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=3227 cycles=8631 total_cycles=85681941 total_retired=523448
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === quick_sort ===
 quick sort test begin.
 quick sort PASS!
-quick sort: Total Count(SoC count) = 0x292c6
-quick sort: Total Count(CPU count) = 0x2543e
+quick sort: Total Count(SoC count) = 0x2d59f
+quick sort: Total Count(CPU count) = 0x2926d
 
-RESULT segments=1 instructions=132615 cycles=153315 total_cycles=85338937 total_retired=511756
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=132615 cycles=168872 total_cycles=85357196 total_retired=511624
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === select_sort ===
 select sort test begin.
 select sort PASS!
-select sort: Total Count(SoC count) = 0x15e1a
-select sort: Total Count(CPU count) = 0x13d0d
+select sort: Total Count(SoC count) = 0x11006
+select sort: Total Count(CPU count) = 0xf55f
 
-RESULT segments=1 instructions=75181 cycles=81478 total_cycles=85268460 total_retired=454522
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=75181 cycles=63307 total_cycles=85252537 total_retired=454357
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === sha ===
 sha test begin.
@@ -168,20 +168,20 @@ sha test begin.
 3742976831 : 3742976831
 2079096471 : 2079096471
 sha PASS!
-sha: Total Count(SoC count) = 0x2dc02
-sha: Total Count(CPU count) = 0x297c5
+sha: Total Count(SoC count) = 0x2ce68
+sha: Total Count(CPU count) = 0x28b6a
 
-RESULT segments=1 instructions=152630 cycles=170358 total_cycles=85454512 total_retired=564983
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=152630 cycles=167192 total_cycles=85425918 total_retired=564890
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === stream_copy ===
 stream copy test begin.
 stream copy PASS!
-stream copy: Total Count(SoC count) = 0x4a63
-stream copy: Total Count(CPU count) = 0x42a8
+stream copy: Total Count(SoC count) = 0x4cfd
+stream copy: Total Count(CPU count) = 0x42fe
 
-RESULT segments=1 instructions=7853 cycles=17312 total_cycles=85203600 total_retired=387085
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=7853 cycles=17917 total_cycles=85206145 total_retired=386941
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === stringsearch ===
 string search test begin.
@@ -243,103 +243,103 @@ string search test begin.
 "implement" is in "whether and how to implement such" ["implement such"]
 "principalities" is not in "principles."
 string search PASS!
-string search: Total Count(SoC count) = 0x61be
-string search: Total Count(CPU count) = 0x4719
+string search: Total Count(SoC count) = 0x6a5c
+string search: Total Count(CPU count) = 0x4bfa
 
-RESULT segments=57 instructions=15979 cycles=22721 total_cycles=85971965 total_retired=674462
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=57 instructions=15979 cycles=24724 total_cycles=85994949 total_retired=674327
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_A0 ===
 fireye A0 test begin.
 ans_A0=3367
 fireye A0 PASS!
-fireye A0: Total Count(SoC count) = 0x6da60
-fireye A0: Total Count(CPU count) = 0x639eb
+fireye A0: Total Count(SoC count) = 0x73e33
+fireye A0: Total Count(CPU count) = 0x694a3
 
-RESULT segments=1 instructions=481407 cycles=408291 total_cycles=85601570 total_retired=862135
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=481407 cycles=431523 total_cycles=85626580 total_retired=861997
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_B2 ===
 fireye B2 test begin.
 ans_B2=64
 fireye B2 PASS!
-fireye B2: Total Count(SoC count) = 0xbaae
-fireye B2: Total Count(CPU count) = 0xa8bd
+fireye B2: Total Count(SoC count) = 0xc179
+fireye B2: Total Count(CPU count) = 0xaee2
 
-RESULT segments=1 instructions=37471 cycles=43445 total_cycles=85235369 total_retired=417724
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=37471 cycles=45026 total_cycles=85239253 total_retired=417646
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_C0 ===
 fireye C0 test begin.
 62
 fireye C0 PASS!
-fireye C0: Total Count(SoC count) = 0x32843
-fireye C0: Total Count(CPU count) = 0x2ddd0
+fireye C0: Total Count(SoC count) = 0x3297d
+fireye C0: Total Count(CPU count) = 0x2dd8e
 
-RESULT segments=1 instructions=114361 cycles=188104 total_cycles=85379564 total_retired=494319
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=114361 cycles=188390 total_cycles=85381890 total_retired=494241
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_D1 ===
 fireye D1 test begin.
 253649
 fireye D1 PASS!
-fireye D1: Total Count(SoC count) = 0x32bde
-fireye D1: Total Count(CPU count) = 0x2e118
+fireye D1: Total Count(SoC count) = 0x32446
+fireye D1: Total Count(CPU count) = 0x2d821
 
-RESULT segments=1 instructions=201238 cycles=188944 total_cycles=85383124 total_retired=581918
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=201238 cycles=187176 total_cycles=85382141 total_retired=581843
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === fireye_I2 ===
 fireye I2 test begin.
 0 0 1
 fireye I2 PASS!
-fireye I2: Total Count(SoC count) = 0x4b77e
-fireye I2: Total Count(CPU count) = 0x448ba
+fireye I2: Total Count(SoC count) = 0x448dd
+fireye I2: Total Count(CPU count) = 0x3e2c6
 
-RESULT segments=1 instructions=281432 cycles=281016 total_cycles=85471166 total_retired=661909
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=281432 cycles=255270 total_cycles=85450518 total_retired=661855
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === inner_product ===
 inner product test begin.
 inner product PASS!
-inner product: Total Count(SoC count) = 0x6582a
-inner product: Total Count(CPU count) = 0x5c38c
+inner product: Total Count(SoC count) = 0x80d5a
+inner product: Total Count(CPU count) = 0x75046
 
-RESULT segments=1 instructions=452588 cycles=377987 total_cycles=85566978 total_retired=832353
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=452588 cycles=479732 total_cycles=85671066 total_retired=832143
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === lookup_table ===
 lookup table test begin.
 lookup table PASS!
-lookup table: Total Count(SoC count) = 0x2ceca
-lookup table: Total Count(CPU count) = 0x28c7a
+lookup table: Total Count(SoC count) = 0x282d0
+lookup table: Total Count(CPU count) = 0x2475e
 
-RESULT segments=1 instructions=129851 cycles=167282 total_cycles=85355341 total_retired=509402
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=129851 cycles=149600 total_cycles=85340207 total_retired=509354
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === loop_induction ===
 loop induction test begin.
 loop induction PASS!
-loop induction: Total Count(SoC count) = 0x66e38
-loop induction: Total Count(CPU count) = 0x5d798
+loop induction: Total Count(SoC count) = 0x68c73
+loop induction: Total Count(CPU count) = 0x5f30b
 
-RESULT segments=1 instructions=532612 cycles=383120 total_cycles=85572629 total_retired=912576
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=532612 cycles=390156 total_cycles=85584231 total_retired=912483
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === my_memcmp ===
 memcmp test begin.
 memcmp PASS!
-memcmp: Total Count(SoC count) = 0x23045
-memcmp: Total Count(CPU count) = 0x1fc5e
+memcmp: Total Count(SoC count) = 0x1db29
+memcmp: Total Count(CPU count) = 0x1ae49
 
-RESULT segments=1 instructions=125226 cycles=130390 total_cycles=85314495 total_retired=503607
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=125226 cycles=110583 total_cycles=85298307 total_retired=503514
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish
 
 === minmax_sequence ===
 minmax sequence test begin.
 minmax sequence PASS!
-minmax sequence: Total Count(SoC count) = 0x4eed5
-minmax sequence: Total Count(CPU count) = 0x47a4b
+minmax sequence: Total Count(SoC count) = 0x4092f
+minmax sequence: Total Count(CPU count) = 0x3a992
 
-RESULT segments=1 instructions=260049 cycles=293895 total_cycles=85484355 total_retired=640204
-- /home/hyh/dev/loongson/pure_ai/build/v10/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=1 instructions=260049 cycles=240450 total_cycles=85432458 total_retired=640129
+- /home/hyh/dev/loongson/pure_ai/build/r20/tb/nscscc_tb.sv:155: Verilog $finish

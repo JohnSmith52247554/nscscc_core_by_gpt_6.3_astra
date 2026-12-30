@@ -30,7 +30,11 @@ script/vivado.sh func "$mhz" >"$logs/xsim.log" 2>&1
 wait "$kernel" || { tail "$logs/linux.log"; exit 1; }
 wait "$implementation" || { tail "$logs/implementation.log"; exit 1; }
 trap - EXIT
+# This is a separate model with cycle counters. Require identical timing
+# windows before adding its measurements to the release.
+script/profile_perf.py build
+script/profile_perf.py run -j 4 >"$logs/profile.md"
 get_project_dir() { sed -n '1s/^Vivado build: //p' "$1"; }
 script/evidence.py --unit "$logs/unit.log" --pipeline "$logs/pipeline.log" \
-    --impl "$(get_project_dir "$logs/implementation.log")" \
+    --profile build/sim-profile/profile.csv --impl "$(get_project_dir "$logs/implementation.log")" \
     --xsim "$(get_project_dir "$logs/xsim.log")" --linux "$logs/linux"

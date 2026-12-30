@@ -108,4 +108,4 @@ script/vivado.sh impl "$mhz"
 
 ## 实现检查与边界
 
-已归档布线后的 [DRC](reports/soc_top_drc_routed.rpt) 和 [总线偏斜报告](reports/soc_top_bus_skew_routed.rpt)。Vivado 提示 AXI 桥内带异步复位的寄存器会影响数据缓存 BRAM 的读地址，默认静态时序分析不覆盖复位断言瞬间。处理器复位时清空缓存有效位，复位后不依赖原缓存内容。仍需在实物板验证复位时序。另有乘法器 DSP 流水级建议。整个验证过程中未修改原工程的复位逻辑或约束。
+已归档布线后的 [DRC](reports/soc_top_drc_routed.rpt) 和 [总线偏斜报告](reports/soc_top_bus_skew_routed.rpt)。Vivado 的 REQP-1839 警告涉及复位信号影响处理器内的 BRAM 控制端口，静态时序结果不能说明异步复位瞬间的行为。处理器复位后重新建立缓存有效位和预取缓冲元数据。另有 DDR3 基础设施的时钟缓冲警告和 DSP 流水级建议。整个验证过程中未修改原工程的复位逻辑或约束。复位和 DDR3 接口仍需在实物板验证。
