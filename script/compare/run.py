@@ -15,26 +15,31 @@ from model import CPUS, MEM, OUT, ROOT, TB, check_open, fingerprint, git, model_
 
 SUITES = ['official', 'micro', 'apps', 'embench']
 RESULTS = OUT / 'runs'
+OFFICIAL_OPTS = ('round20', 'stock')
 
 
-def workloads(suite):
+def workloads(suite, official_opt='round20'):
     if suite == 'official':
-        return list(sim.reference())
+        if official_opt not in OFFICIAL_OPTS:
+            raise ValueError(f'Unknown official workload {official_opt}')
+        return list(sim.reference(stock=official_opt == 'stock'))
     if suite == 'embench':
         return list(images.EMBENCH_NAMES)
     return sorted(p.stem for p in (TB/'compare'/suite).glob('*.c'))
 
 
-def combinations(suite, names, opts, modes):
+def combinations(suite, names, opts, modes, official_opt='round20'):
     for mode in modes:
-        for opt in (['stock'] if suite == 'official' else opts):
-            for name in workloads(suite):
+        for opt in ([official_opt] if suite == 'official' else opts):
+            for name in workloads(suite, official_opt):
                 if not names or name in names:
                     yield (suite,name,opt,mode)
 
 
 def image_path(suite, name, opt):
-    return sim.image_path(name) if suite == 'official' else OUT/'images'/name/opt/'inst_data.bin'
+    if suite == 'official':
+        return sim.image_path(name, stock=opt == 'stock')
+    return OUT/'images'/name/opt/'inst_data.bin'
 
 
 def dest(case, cpu):
@@ -63,7 +68,7 @@ def parse(case, cpu, log):
     suite, name, opt, mode = case
     text = log.read_text(errors='replace')
     if suite == 'official':
-        result = sim.parse_log(name,log)
+        result = sim.parse_log(name, log, stock=opt == 'stock')
     else:
         result = records(text, 'RESULT', 1)
         if result['segments'] != 1 or 'Fatal' in text or 'Error' in text:
@@ -98,7 +103,7 @@ def run_one(case, cpu, args):
     if suite != 'official':
         cmd.append('+check_cr2')
     with log.open('w') as f:
-        rc = subprocess.run(cmd,cwd=log.parent,stdout=f,stderr=subprocess.STDOUT,timeout=1800).returncode
+        rc = subprocess.run(cmd,cwd=log.parent,stdout=f,stderr=subprocess.STDOUT,timeout=3600).returncode
     if rc:
         raise ValueError(f'{cpu} exited {rc} {log.read_text(errors="replace")[-300:]}')
     r = {**signature,**parse(case,cpu,log)}
@@ -110,8 +115,8 @@ def check_pair(case, ref, ours):
     for key in ['image','segments','instructions','path']:
         if ref[key] != ours[key]:
             raise ValueError(f'{key} mismatch {ref[key]} vs {ours[key]}')
-    if case[0]=='official' and case[3]=='default':
-        with (ROOT/'reports/ipc.csv').open() as f:
+    if case[0]=='official' and case[2]=='stock' and case[3]=='default':
+        with (ROOT/'reports/stock/ipc.csv').open() as f:
             baseline = next(r for r in csv.DictReader(f) if r['bench']==case[1])
         for key in ['cycles','instructions']:
             if int(baseline[key]) != ours[key]:
@@ -124,15 +129,16 @@ def main():
     p.add_argument('--suite',nargs='+',choices=SUITES,default=SUITES[:3])
     p.add_argument('--mode',nargs='+',choices=MEM,default=MEM)
     p.add_argument('--opt',nargs='+',choices=images.OPTS,default=images.OPTS)
+    p.add_argument('--official-opt', choices=OFFICIAL_OPTS, default='round20')
     p.add_argument('--bench',nargs='+')
     p.add_argument('-j',type=int,default=4,choices=range(1,5))
-    p.add_argument('--max-cycles',type=int,default=250000000)
+    p.add_argument('--max-cycles',type=int,default=400000000)
     p.add_argument('--force',action='store_true')
     args = p.parse_args()
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     check_open()
     cases = list(dict.fromkeys(case for suite in args.suite
-                 for case in combinations(suite,args.bench,args.opt,args.mode)))
+                 for case in combinations(suite, args.bench, args.opt, args.mode, args.official_opt)))
     if not cases or set(args.bench or []) - {c[1] for c in cases}:
         p.error('Unknown benchmark or empty suite')
     for mode in args.mode:

@@ -53,6 +53,13 @@ fi
 if grep -q '^[[:space:]]*`define RUN_PERF_NO_DELAY' "$cfg"; then
     echo "RUN_PERF_NO_DELAY is forbidden" >&2; exit 1
 fi
+if [[ "$action" == perf ]]; then
+    python3 script/perf_images.py stage
+    for image in build/perf20/*/inst_data.bin; do
+        name=$(basename "$(dirname "$image")")
+        cp "$image" "$work/software/examples/nscscc_perf/obj/$name/inst_data.bin"
+    done
+fi
 # Collect enough inputs to associate each report with the exact RTL and images.
 cd "$work"
 find IP/myCPU chip/soc_demo/nscscc-team/soc_config.vh fpga/nscscc-team/constraints \

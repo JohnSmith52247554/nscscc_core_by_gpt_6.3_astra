@@ -10,7 +10,7 @@ import subprocess
 import zipfile
 
 from model import CPUS, LA, MEM, OUT, PIN, ROOT, TB, check_open, git, model_dir, sim
-from run import SUITES, check_pair, combinations, dest, image_path, images, model, parse
+from run import OFFICIAL_OPTS, SUITES, check_pair, combinations, dest, image_path, images, model, parse
 
 REPORT = ROOT / 'reports/comparison'
 GM = statistics.geometric_mean
@@ -73,7 +73,7 @@ def compare(rows):
     for r in rows:
         n, opt, mode = r['bench'], r['opt'], r['mode']
         base = index[n,opt,'default']
-        other = index[n,('stock' if opt=='stock' else 'O2'),mode]
+        other = r if r['suite'] == 'official' else index[n,'O2',mode]
         for k in ('image_sha256','segments','instructions','path_hex'):
             require(r[k]==base[k], f'{n} {opt} {k} differs across SRAM configurations')
         r['retention'] = r['speedup']/base['speedup']
@@ -106,21 +106,36 @@ def aggregate(rows):
 
 
 def reference(rows):
-    with (REPORT/'original-ref.csv').open() as f:
-        data = csv.reader(f)
-        next(data)
-        old = {name:float(value) for name,value in data}
-    current = sim.reference()
-    for r in rows:
-        if r['suite']=='official' and r['mode']=='default':
-            n = r['bench']
-            yield dict(bench=n,original_ref_ipc=old[n],ref_csv=current[n],open_ipc=r['open_ipc'],ours_ipc=r['ours_ipc'],
-                       open_vs_original=r['open_ipc']/old[n],ours_vs_original=r['ours_ipc']/old[n],
-                       ours_vs_open=r['speedup'])
+    selected = [r for r in rows if r['suite']=='official' and r['mode']=='default']
+    if not selected:
+        return
+    opt = selected[0]['opt']
+    require(opt in OFFICIAL_OPTS and all(r['opt']==opt for r in selected), 'Mixed official workloads')
+    current = sim.reference(stock=opt=='stock')
+    if opt == 'stock':
+        # The original five-stage IPC table only covers the shipped images.
+        with (REPORT/'original-ref.csv').open() as f:
+            data = csv.reader(f)
+            next(data)
+            old = {name:float(value) for name,value in data}
+    for r in selected:
+        n = r['bench']
+        result = dict(bench=n)
+        if opt == 'stock':
+            result['original_ref_ipc'] = old[n]
+        result.update(ref_csv=current[n], open_ipc=r['open_ipc'], ours_ipc=r['ours_ipc'])
+        if opt == 'stock':
+            result.update(open_vs_original=r['open_ipc']/old[n], ours_vs_original=r['ours_ipc']/old[n])
+        result['ours_vs_open'] = r['speedup']
+        yield result
 
 
-def provenance(cases, suites):
-    files = [ROOT/'ref.csv', REPORT/'original-ref.csv', ROOT/'reports/ipc.csv', sim.image_path('func'), *sim.rtl_sources(),
+def provenance(cases, suites, official_opt='round20'):
+    inputs = ([ROOT/'reports/stock/ref.csv', REPORT/'original-ref.csv', ROOT/'reports/stock/ipc.csv']
+              if official_opt == 'stock' else [ROOT/'ref.csv'])
+    if official_opt == 'round20' and 'official' in suites:
+        inputs.extend([Path(sim.perf_images.__file__), sim.perf_images.MANIFEST, sim.perf_images.ARCHIVE])
+    files = [*inputs, sim.image_path('func'), *sim.rtl_sources(),
              TB/'nscscc_tb.sv', TB/'profile.svh', TB/'soc_debug_stubs.sv', Path(sim.__file__),
              *sorted((TB/'compare').rglob('*')), *sorted(Path(__file__).parent.glob('*.*')),
              sim.CROSSBAR/'sim/axi_crossbar_2x3.v', *sim.CROSSBAR.glob('gen/*/hdl/*_vl_rfs.v'),
@@ -128,7 +143,7 @@ def provenance(cases, suites):
              *sim.CROSSBAR.glob('gen/*/hdl/*.vh'), *LA.glob('*.v'), *LA.glob('*.h'),
              *[image_path(*c[:3]) for c in cases]]
     info = dict(rtl_baseline=git(ROOT,'rev-parse','a21cecf'),openla500=PIN,
-                chiplab=git(sim.CHIP,'rev-parse','HEAD'),suites=suites,pairs=len(cases),
+                chiplab=git(sim.CHIP,'rev-parse','HEAD'),suites=suites,pairs=len(cases),official_opt=official_opt,
                 gcc=subprocess.check_output([images.PREFIX+'gcc','--version'],text=True).splitlines()[0],
                 modes=dict(default=[85,30],slow=[170,60],fast='RUN_PERF_NO_DELAY'),
                 cpu_period_ns=11,system_period_ns=10)
@@ -149,13 +164,14 @@ def provenance(cases, suites):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--suite',nargs='+',choices=SUITES,default=SUITES[:3])
+    parser.add_argument('--official-opt', choices=OFFICIAL_OPTS, default='round20')
     args = parser.parse_args()
     check_open()
     require(not git(sim.CHIP,'status','--porcelain','--untracked-files=no'), 'ChipLab changed')
     require(not git(ROOT,'diff','--name-only','a21cecf','--','src'), 'RTL changed')
     model('openla500','func')
     sim.parse_log('func',OUT/'func.log')
-    cases = [c for suite in args.suite for c in combinations(suite,None,images.OPTS,MEM)]
+    cases = [c for suite in args.suite for c in combinations(suite,None,images.OPTS,MEM,args.official_opt)]
     expected = dict(official=60, micro=126, apps=72, embench=72)
     require(len(cases)==sum(expected[s] for s in args.suite),'Incomplete case list')
     rows, records, errors = [], [], []
@@ -177,7 +193,7 @@ def main():
     write_table(REPORT/'groups.csv',summaries)
     if 'official' in args.suite:
         write_table(REPORT/'reference.csv',list(reference(rows)))
-    provenance(cases,args.suite)
+    provenance(cases,args.suite,args.official_opt)
     with zipfile.ZipFile(REPORT/'logs.zip','w',compression=zipfile.ZIP_DEFLATED) as archive:
         for path in [OUT/'func.log',*[dest(c,cpu).with_suffix('.log') for c in cases for cpu in CPUS]]:
             archive.writestr(str(path.relative_to(OUT)),path.read_bytes().replace(str(ROOT).encode(),b'.'))

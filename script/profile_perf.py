@@ -120,7 +120,7 @@ def main():
     args.mode = "perf"
     args.no_delay = args.trace = args.axi = False
     args.trace_start = 0
-    args.max_cycles = 100000000
+    args.max_cycles = 400000000
     setup()
     if args.action == "build":
         args.jobs = args.jobs or 4

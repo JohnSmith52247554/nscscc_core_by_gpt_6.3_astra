@@ -33,14 +33,19 @@ def rtl_hashes():
     return {p.name: sha(p) for p in sim.rtl_sources()}
 
 
-def openla500_reference(out):
+def openla500_reference(out, reference_counts=None):
     """Verify the default-SRAM reference from paired raw simulations, even offline."""
     ref = sim.reference()
+    images = json.loads(sim.perf_images.MANIFEST.read_bytes())
+    check(tuple(ref) == sim.perf_images.BENCHES and images['defines'] == sim.perf_images.DEFINES
+          and sha(sim.perf_images.ARCHIVE) == images['archive_sha256'], 'Wrong benchmark images')
     path = out / 'openla500.zip'
     with zipfile.ZipFile(path) as archive:
         root = zipfile.Path(archive)
         meta = json.loads((root / 'config.json').read_text())
         check(meta['cpu'] == 'openla500' and meta['mode'] == 'default'
+              and meta['workload'] == 'round20' and meta['chiplab'] == images['chiplab']
+              and meta['images'] == {n: images['images'][n]['sha256'] for n in ref}
               and meta['defines'] == ['RUN_PERF_TEST']
               and meta['commit'] == 'aa3bde1f3e720e71c2c78d6b81930d797b810149',
               'Wrong reference model or SRAM configuration')
@@ -55,18 +60,25 @@ def openla500_reference(out):
                 counts.append((result['instructions'],result['segments'],bus[0]))
                 if cpu == 'openla500':
                     check(ipc == result['ipc'] <= 1, f'Wrong reference IPC for {name}')
+                    if reference_counts is not None:
+                        reference_counts[name] = (result['instructions'], result['cycles'])
             check(counts[0] == counts[1], f'Paired retirement mismatch for {name}')
     return dict(name='OpenLA500', commit=meta['commit'], ipc=statistics.geometric_mean(ref.values()),
                 sha256=sha(path), chiplab=meta['chiplab'])
 
 
 def package(out, release):
+    if (out / 'perf20').resolve() != sim.perf_images.REPORT:
+        (out / 'perf20').mkdir(exist_ok=True)
+        for path in (sim.perf_images.MANIFEST, sim.perf_images.ARCHIVE):
+            shutil.copyfile(path, out / 'perf20' / path.name)
     files = [*sim.rtl_sources(), sim.ROOT / "ref.csv", *sorted(sim.TB.glob("*.*")),
              *sorted((sim.ROOT / "script").glob("*.*")), release / "soc_top.bit"]
     for base in [sim.TB / "compare", sim.ROOT / "script/compare"]:
         files.extend(p for p in sorted(base.rglob("*")) if p.suffix in (".c",".h",".svh",".py",".sh"))
+    inputs = [*files, sim.perf_images.MANIFEST, sim.perf_images.ARCHIVE]
     (out / "manifest.sha256").write_text("".join(
-        f"{sha(path)}  {path.relative_to(sim.ROOT)}\n" for path in files if path.is_file()))
+        f"{sha(path)}  {path.relative_to(sim.ROOT)}\n" for path in inputs if path.is_file()))
     with tarfile.open(release / "la32r.tar.gz", "w:gz") as archive:
         for path in [*files, sim.ROOT / "README.md", sim.ROOT / ".gitignore"]:
             if path.is_file():
@@ -231,7 +243,7 @@ def write_summary(out, summary, rows):
     original = "达标" if summary["original_target_met"] else "未达标"
     lines = [
         "# LA32R 测试与实现结果", "",
-        f"综合加速比为 **{summary['speedup']:.9f} 倍**。"
+        f"按独立镜像仿真 IPC 和实现主频折算，综合加速比为 **{summary['speedup']:.9f} 倍**。"
         f"最新目标要求严格高于 10 倍，本次**{passed}**。原目标至少 8 倍，本次{original}。",
         f"20 项 IPC 的几何平均值为 {summary['ipc']:.6f}，"
         f"相对参考核的 IPC 比值几何平均数为 {summary['ipc_ratio']:.9f}。"
@@ -243,22 +255,36 @@ def write_summary(out, summary, rows):
         "| 指标 | 实测结果 |", "|---|---:|",
         "| NSCSCC 功能测试 | Verilator 58/58，XSim 58/58 |",
         "| 扩展指令测试 | 81/81 |",
-        "| 单独编译的性能测试 | 20/20 |", "| 合并镜像拨码测试 | 20/20 |",
+        "| 独立镜像性能测试 | 20/20 |",
+        ("| 合并镜像拨码测试 | 20/20 |" if summary.get('allbench') == 20 else
+         "| 合并镜像拨码测试 | [历史单轮 20/20](stock/allbench.txt) |"),
         "| Linux | 已执行用户态 shell 命令 |",
         f"| CPU 时钟 | {summary['pll_mhz']:.9f} MHz |",
         f"| 系统时钟 | {1000 / float(c['sys_period_ns']):.3f} MHz |",
         f"| 全 SoC WNS | {float(c['wns_ns']):+.3f} ns |",
         f"| 全 SoC WHS | {float(c['whs_ns']):+.3f} ns |",
         "", "## 独立镜像的计时区间", "",
-        "| 程序 | 退休指令 | CPU 周期 | IPC | 参考 IPC | IPC 比 |",
-        "|---|---:|---:|---:|---:|---:|"]
+        "默认在一次启动内迭代 20 轮。`fireye_A0` 和 `fireye_C0` 按原程序限制分别执行 1 和 4 轮。"
+        "两核使用同一组[独立镜像](perf20/images.json)和默认延迟 SRAM。"
+        "每项先汇总所有计时段内的退休指令和 CPU 周期，再计算 IPC。", "",
+        "| 程序 | 轮数 | 计时段 | 退休指令 | 自研核周期 | OpenLA500 周期 | 自研核 IPC | OpenLA500 IPC | IPC 比 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     if 'reference' in summary:
         r = summary['reference']
         lines[4:4] = ["", f"参考核为 OpenLA500 `{r['commit'][:7]}`，20 项 IPC 几何平均为 {r['ipc']:.9f}。"
                       "见[两核原始计时日志](openla500.zip)。"]
     for r in rows:
-        lines.append(f"| {r['bench']} | {r['instructions']} | {r['cycles']} | "
+        name = r['bench']
+        lines.append(f"| {name} | {sim.perf_images.rounds(name)} | {sim.perf_images.segments(name)} | "
+                     f"{r['instructions']} | {r['cycles']} | {r.get('open_cycles', '—')} | "
                      f"{float(r['ipc']):.6f} | {float(r['ref_ipc']):.6f} | {float(r['ratio']):.4f} |")
+    board = out / 'board/speedup.csv'
+    if board.exists():
+        with board.open() as stream:
+            last = list(csv.reader(stream))[-1]
+        check(last[0] == 'geomean', 'Missing board score')
+        lines[2:2] = [f"FPGA 实板 20 项几何平均加速比为 **{float(last[-1]):.9f} 倍**。"
+                      "见[逐项实板对比与差异分析](../README.md#实板逐项对比)及[板上计数汇总](board/speedup.csv)。", ""]
     lines += ["", "CPU 周期与指令均在 `get_count()` 对应的 SoC 计时器读取指令退休时取样。"
               "合并镜像只检查功能，未计入几何平均。",
               "", "完整精度见 [ipc.csv](ipc.csv) 和 [score.json](score.json)。",
@@ -385,7 +411,7 @@ def main():
         rows = list(csv.DictReader(f))
     ratio = statistics.geometric_mean(float(r["ratio"]) for r in rows)
     ipc = statistics.geometric_mean(float(r["ipc"]) for r in rows)
-    summary = dict(clock=clock, **sim.metrics(ipc, ratio, mhz),
+    summary = dict(clock=clock, workload='round20', **sim.metrics(ipc, ratio, mhz),
                    pll=sim.pll_parameters(args.impl), pll_mhz=mhz,
                    func=58, xsim_func=58, extfunc=81, perf=len(rows), allbench=len(combined),
                    bitstream_sha256=sha(bit), rtl_sha256=rtl_hashes(),
@@ -394,7 +420,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     reference_logs = sim.ROOT/'reports/openla500.zip'
     if reference_logs.exists():
-        summary['reference'] = openla500_reference(reference_logs.parent)
+        reference_counts = {}
+        summary['reference'] = openla500_reference(reference_logs.parent, reference_counts)
+        for r in rows:
+            name = r["bench"]
+            instructions, cycles = reference_counts[name]
+            check(int(r['instructions']) == instructions, f"Different workload for {name}")
+            r.update(rounds=sim.perf_images.rounds(name), segments=sim.perf_images.segments(name),
+                     open_cycles=cycles)
         if out.resolve() != reference_logs.parent:
             shutil.copyfile(reference_logs, out/reference_logs.name)
     if args.timing_trial:
@@ -443,7 +476,11 @@ def main():
                       ("loop-buffer.txt", args.loop_buffer), ("profile.csv", args.profile)]:
         if not arg:
             (out / path).unlink(missing_ok=True)
-    for p in [timing, perf / "ipc.csv", linux / "inputs.sha256", cases / "cases.json",
+    with (out / "ipc.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    for p in [timing, linux / "inputs.sha256", cases / "cases.json",
               bit.parent / "soc_top_drc_routed.rpt", bit.parent / "soc_top_bus_skew_routed.rpt",
               *(project / f"{name}.rpt" for name in
                 ("timing_summary", "utilization", "clocks", "route_status", "critical_paths"))]:

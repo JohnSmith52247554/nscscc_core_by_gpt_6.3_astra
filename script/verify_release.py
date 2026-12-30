@@ -69,9 +69,10 @@ def verify_timing(summary):
     return mhz
 
 
-def verify_counts(summary):
+def verify_counts(summary, reference_counts):
     ref = sim.reference()
     ipc = rows("ipc.csv")
+    check(summary["workload"] == "round20" and summary["perf"] == len(ref), "Wrong perf workload")
     parts = re.split(r"^=== (\w+) ===\n", read(REPORTS / "perf.txt"), flags=re.M)
     check(parts[1::2] == list(ref) == [r["bench"] for r in ipc], "Wrong benchmark set")
     ratios, measured, counts = [], [], {}
@@ -80,9 +81,13 @@ def verify_counts(summary):
         counts[name] = sim.program_counts(name, text)
         result, = re.findall(r"^RESULT segments=([0-9]+) instructions=(\d+) cycles=(\d+) ", text, re.M)
         segments, retired, cycles = map(int, result)
-        check(segments == (57 if name == "stringsearch" else 1) and 0 < retired <= 4 * cycles and
+        check(segments == sim.perf_images.segments(name) and 0 < retired <= 4 * cycles and
               (retired, cycles) == (int(row["instructions"]), int(row["cycles"])),
               f"Bad retirement counts for {name}")
+        if reference_counts:
+            check(int(row["rounds"]) == sim.perf_images.rounds(name) and int(row["segments"]) == segments
+                  and (retired, int(row["open_cycles"])) == reference_counts[name],
+                  f"Bad paired counts for {name}")
         ratio = (retired / cycles) / ref[name]
         check(float(row["ref_ipc"]) == ref[name] and math.isclose(ratio, float(row["ratio"]))
               and math.isclose(retired / cycles, float(row["ipc"])), f"Bad IPC for {name}")
@@ -149,14 +154,15 @@ def main():
     args = parser.parse_args()
     summary = json.loads(read(REPORTS / "score.json"))
     verify_sources(summary, args.require_bit)
+    reference_counts = {}
     if "reference" in summary or (REPORTS / "openla500.zip").exists():
-        reference = openla500_reference(REPORTS)
+        reference = openla500_reference(REPORTS, reference_counts)
         check(reference == summary.get("reference") and reference["chiplab"] == summary["chip"],
               "Reference provenance mismatch")
         print(f"OpenLA500 {reference['commit'][:7]} passed 58 checks and 20 paired tests, "
               f"geometric mean IPC {reference['ipc']:.9f}")
     mhz = verify_timing(summary)
-    ipc, ratio = verify_counts(summary)
+    ipc, ratio = verify_counts(summary, reference_counts)
     legacy = "original_target_met" not in summary and "original_required_mhz" not in summary
     measured = sim.metrics(ipc, ratio, mhz)
     verify_summary(summary, measured, legacy)

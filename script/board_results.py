@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / 'reports'
+STOCK = REPORTS / 'stock'
 BOARD = REPORTS / 'board'
 README = ROOT / 'README.md'
 BEGIN = '<!-- board-table -->'
@@ -48,22 +49,22 @@ def workload_results(freq):
 
 
 def compare():
-    score = json.loads((REPORTS / 'score.json').read_text())
+    score = json.loads((STOCK / 'score.json').read_text())
     freq = score['pll_mhz'] / score['reference_mhz']
-    names = json.loads((REPORTS / 'cases.json').read_text())['names']
+    names = json.loads((STOCK / 'cases.json').read_text())['names']
     check(len(set(names)) == len(names) == 20, 'Expected 20 unique programs')
     cpus = ('ours', 'openla500')
     uploaded = {c: rows(BOARD / (c + '.csv')) for c in cpus}
     speed = rows(BOARD / 'speedup.csv')
     check(len(speed) == 21 and speed[-1]['bench'] == 'geomean', 'Missing geometric mean')
-    independent = {r['bench']: r for r in rows(REPORTS / 'comparison/pairs.csv')
+    independent = {r['bench']: r for r in rows(STOCK / 'pairs.csv')
                    if r['suite'] == 'official' and r['mode'] == 'default'}
     check(set(independent) == set(names), 'Inconsistent benchmark set')
-    parts = re.split(r'^=== (\w+) ===\n', (REPORTS / 'allbench.txt').read_text(), flags=re.M)
+    parts = re.split(r'^=== (\w+) ===\n', (STOCK / 'allbench.txt').read_text(), flags=re.M)
     combined = {'ours': dict(zip(parts[1::2], parts[2::2]))}
     with ZipFile(REPORTS / 'board-openla500-allbench.zip') as z:
         cases = json.loads(z.read('cases.json'))
-        original = json.loads((REPORTS / 'cases.json').read_text())
+        original = json.loads((STOCK / 'cases.json').read_text())
         check(all(cases[k] == original[k] for k in ('image', 'names', 'switches')),
               'Combined image or switch selection mismatch')
         combined['openla500'] = {b: z.read(b + '.log').decode(errors='replace') for b in names}

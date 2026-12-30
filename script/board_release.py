@@ -18,7 +18,7 @@ import sim
 
 RUN = Path('fpga/nscscc-team/run_vivado')
 SOC = sim.SOC.relative_to(sim.CHIP)
-IMAGE = sim.image_path('allbench').relative_to(sim.CHIP)
+IMAGE = sim.image_path('allbench', stock=True).relative_to(sim.CHIP)
 PART = 'xc7a200tfbg676-2'
 SCRIPTS = sim.ROOT / 'script'
 RELEASE = sim.BUILD / 'release'

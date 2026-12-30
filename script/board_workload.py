@@ -27,14 +27,14 @@ def link(cpu):
 
 def measure(pair):
     cpu, bench = pair
-    img = sim.image_path(bench)
+    img = sim.image_path(bench, stock=True)
     call, timer = sim.timer_pcs(img)
     log = OUT / (bench + '-' + cpu + '.log')
     with log.open('w') as f:
         subprocess.run([OUT / cpu, f'+image={img}', '+max_cycles=30000000',
                         f'+call_pc={call}', f'+timer_pc={timer}'], stdout=f, stderr=subprocess.STDOUT,
                        cwd=OUT, check=True)
-    result = sim.parse_log(bench, log)
+    result = sim.parse_log(bench, log, stock=True)
     result.update(run.records(log.read_text(errors='replace'), 'BUS', 1))
     print(bench, cpu, result, flush=True)
     return result

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the shipped NSCSCC images on the ChipLab competition SoC with Verilator."""
+"""Run NSCSCC images on the ChipLab competition SoC with Verilator."""
 
 import argparse
 import csv
@@ -12,6 +12,8 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import perf_images
 
 ROOT = Path(__file__).resolve().parents[1]
 CHIP = ROOT / "chiplab"
@@ -58,8 +60,9 @@ def report_targets(summary, original_target=False, projected=False):
         raise ValueError(f"Measured speedup does not meet {gate}")
 
 
-def reference():
-    with (ROOT / "ref.csv").open(newline="") as stream:
+def reference(stock=False):
+    path = ROOT / ("reports/stock/ref.csv" if stock else "ref.csv")
+    with path.open(newline="") as stream:
         rows = csv.reader(stream)
         if [key.strip() for key in next(rows)] != ["bench", "ipc"]:
             raise ValueError("Expected bench,ipc in ref.csv")
@@ -73,10 +76,12 @@ def reference():
     return ipc
 
 
-def image_path(name):
+def image_path(name, stock=False):
     examples = CHIP / "software/examples"
     if name == "func":
         return examples / "nscscc_func/obj/main.bin"
+    if not stock:
+        return perf_images.image_path(name)
     return examples / "nscscc_perf/obj" / name / "inst_data.bin"
 
 
@@ -190,7 +195,7 @@ def program_counts(name, text):
     return result
 
 
-def parse_log(name, log):
+def parse_log(name, log, stock=False):
     text = log.read_text(errors="replace")
     rows = re.findall(r"^RESULT (.*)$", text, re.M)
     if len(rows) != 1 or re.search(r"ERRO[RE]|%Fatal|FAIL", text, re.I):
@@ -201,8 +206,9 @@ def parse_log(name, log):
             raise ValueError("Expected 58 consecutive functional test passes")
         return result
     result.update(program_counts(name, text))
-    if result["segments"] != (57 if name == "stringsearch" else 1):
-        raise ValueError("Unexpected number of get_count() intervals")
+    expected = (57 if name == "stringsearch" else 1) if stock else perf_images.segments(name)
+    if result["segments"] != expected:
+        raise ValueError(f"Expected {expected} get_count() intervals for {name}")
     if not 0 < result["instructions"] <= 4 * result["cycles"]:
         raise ValueError("Invalid retirement counters")
     result["ipc"] = result["instructions"] / result["cycles"]
@@ -355,7 +361,7 @@ def main():
         command.add_argument("--no-delay", action="store_true", help="debug perf only, excluded from score")
         if action == "run":
             command.add_argument("benches", nargs="*", help="perf names, default all 20")
-            command.add_argument("--max-cycles", type=int, default=100000000)
+            command.add_argument("--max-cycles", type=int, default=400000000)
             command.add_argument("--trace", action="store_true", help="save retirement trace")
             command.add_argument("--axi", action="store_true", help="log AXI handshakes")
             command.add_argument("--trace-start", type=int, default=0)

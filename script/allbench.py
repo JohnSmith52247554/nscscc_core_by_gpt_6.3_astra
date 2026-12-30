@@ -57,7 +57,7 @@ def main():
     parser.add_argument("benches", nargs="*", help="default all 20")
     parser.add_argument("-j", "--jobs", type=int, choices=[1, 2], default=2,
                         help="concurrent children, plus one idle checkpoint parent")
-    parser.add_argument("--max-cycles", type=int, default=150000000)
+    parser.add_argument("--max-cycles", type=int, default=400000000)
     parser.add_argument("--build-only", action="store_true", help="link the driver without simulation")
     parser.add_argument("--verify", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()

@@ -5,7 +5,7 @@ import zipfile
 
 from model import CPUS, MEM, PIN, ROOT, sim
 from report import REPORT, aggregate, compare, digest, images, require
-from run import combinations, parse
+from run import OFFICIAL_OPTS, combinations, parse
 from report import pair_row, reference
 from probe import PARAMS, permutation
 
@@ -50,15 +50,21 @@ def check_probe(pairs):
 def main():
     meta = json.loads((REPORT/'experiment.json').read_text())
     require(meta['openla500'] == PIN, 'Wrong reference')
+    # Archives predating the 20-round workload used stock image and table paths.
+    official_opt = meta.get('official_opt', 'stock')
+    require(official_opt in OFFICIAL_OPTS, 'Unknown official workload')
+    stock = official_opt == 'stock'
     for line in (REPORT/'inputs.sha256').read_text().splitlines():
         sha, name = line.split(maxsplit=1)
+        if stock and name in ('ref.csv', 'reports/ipc.csv'):
+            name = 'reports/stock/' + name.split('/')[-1]
         if name.startswith(('src/', 'script/', 'tb/', 'reports/')) or name == 'ref.csv':
             require(digest(ROOT/name)==sha, f'Input changed: {name}')
     models = {(m['cpu'],m['mode']):m['binary'] for m in meta['models']}
     counters = table('counters.csv')
     pairs = table('pairs.csv')
-    ref = sim.reference()
-    cases = [case for s in meta['suites'] for case in combinations(s,None,images.OPTS,MEM)]
+    ref = sim.reference(stock=stock)
+    cases = [case for s in meta['suites'] for case in combinations(s,None,images.OPTS,MEM,official_opt)]
     require(len(cases)==len(pairs)==meta['pairs'] and len(counters)==len(cases)*2, 'Incomplete tables')
     checked = []
     with zipfile.ZipFile(REPORT/'logs.zip') as z:

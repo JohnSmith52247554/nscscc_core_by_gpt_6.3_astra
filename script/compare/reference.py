@@ -7,21 +7,27 @@ import zipfile
 
 from model import CPUS, OUT, PIN, ROOT, check_open, model_dir, sim
 from report import GM, digest, load_pair, model, require, write_table
-from run import dest
+from run import dest, records
 import evidence
 import verify_release
 
 REPORTS = ROOT/'reports'
 
 
+def case(name):
+    return ('official', name, 'round20', 'default')
+
+
 def archive(names, pairs):
     d = model_dir('openla500','default')
     meta = json.loads((d/'build.json').read_text())
-    meta.update(commit=PIN, images={r['bench']:r['image_sha256'] for r in pairs})
-    require((d/'soc_config.vh').read_bytes() == (sim.SOC/'soc_config.vh').read_bytes(),
-            'Expected unmodified competition SRAM configuration')
-    require((d/'stage/ram_wrap/axi_wrap_ram.v').read_bytes() ==
-            (sim.SOC/'ram_wrap/axi_wrap_ram.v').read_bytes(), 'Modified SRAM wrapper')
+    meta.update(commit=PIN, workload='round20', images={r['bench']:r['image_sha256'] for r in pairs})
+    for cpu in CPUS:
+        model_path = model_dir(cpu, 'default')
+        require((model_path/'soc_config.vh').read_bytes() == (sim.SOC/'soc_config.vh').read_bytes(),
+                'Expected unmodified competition SRAM configuration')
+        require((model_path/'stage/ram_wrap/axi_wrap_ram.v').read_bytes() ==
+                (sim.SOC/'ram_wrap/axi_wrap_ram.v').read_bytes(), 'Modified SRAM wrapper')
     path = REPORTS/'openla500.zip'
     temp = path.with_suffix('.tmp')
     with zipfile.ZipFile(temp,'w') as z:
@@ -32,7 +38,7 @@ def archive(names, pairs):
         add('func.log',(OUT/'func.log').read_bytes().replace(str(ROOT).encode(),b'.'))
         for name in names:
             for cpu in CPUS:
-                log = dest(('official',name,'stock','default'),cpu).with_suffix('.log')
+                log = dest(case(name),cpu).with_suffix('.log')
                 add(f'{cpu}/{name}.log',log.read_bytes().replace(str(ROOT).encode(),b'.'))
     temp.replace(path)
 
@@ -40,13 +46,29 @@ def archive(names, pairs):
 def update_readme(score):
     path = ROOT / 'README.md'
     text = path.read_text()
-    text = re.sub(r'^(?:本版|采用 OpenLA500 实测参考 IPC，)综合加速比为 .*?\[验收报告\]',
-                  f"采用 OpenLA500 实测参考 IPC，综合加速比为 **{score['speedup']:.6f} 倍**。"
-                  f"20 项 IPC 的几何平均值为 **{score['ipc']:.6f}**，相对参考核为 **{score['ipc_ratio']:.6f} 倍**。[验收报告]",
-                  text, count=1, flags=re.M)
+    line = (f"默认 20 轮仿真中，自研核 IPC 几何平均为 **{score['ipc']:.6f}**，"
+            f"OpenLA500 为 **{score['reference']['ipc']:.6f}**。同频加速比为 **{score['ipc_ratio']:.6f} 倍**，"
+            f"按自研核 {score['pll_mhz']:g} MHz、参考核 {score['reference_mhz']} MHz 折算为 **{score['speedup']:.6f} 倍**。")
+    text, count = re.subn(r'(?<=<!-- sim-score -->\n).*?(?=\n<!-- /sim-score -->)', line, text, flags=re.S)
+    require(count == 1, 'Missing simulation score section')
     text = re.sub(r'10 倍对应的临界频率为 [0-9.]+ MHz',
                   f"10 倍对应的临界频率为 {score['required_mhz']:.6f} MHz",text)
     path.write_text(text)
+
+
+def measurements(pairs):
+    rows, profile, logs = [], [], []
+    for r in pairs:
+        name = r['bench']
+        log = dest(case(name), 'ours').with_suffix('.log').read_text(errors='replace')
+        cleaned = log.replace('\x01', '').replace(str(ROOT), '.')
+        logs.append(f'=== {name} ===\n' + re.sub(r'[ \t]+$', '', cleaned, flags=re.M))
+        counts = dict(instructions=r['instructions'], cycles=r['ours_cycles'])
+        profile.append(dict(bench=name, **counts, ipc=r['ours_ipc'], **records(log, 'ISSUE', 4)))
+        rows.append(dict(bench=name, **counts, ipc=r['ours_ipc'], ref_ipc=r['open_ipc'],
+                         ratio=r['ours_ipc']/r['open_ipc'], rounds=sim.perf_images.rounds(name),
+                         segments=r['segments'], open_cycles=r['open_cycles']))
+    return rows, profile, ''.join(logs)
 
 
 def main():
@@ -57,12 +79,11 @@ def main():
     require(evidence.rtl_hashes()==summary['rtl_sha256'], 'Release RTL changed')
     require(digest(sim.BUILD/'release/soc_top.bit')==summary['bitstream_sha256'], 'Bitstream changed')
     mhz = verify_release.verify_timing(summary)
-    names = list(sim.reference())
-    pairs = [load_pair(('official',name,'stock','default'))[0] for name in names]
+    names = sim.perf_images.BENCHES
+    pairs = [load_pair(case(name))[0] for name in names]
     require(len(pairs)==20 and sim.REFERENCE_MHZ==33.333, 'Unexpected scoring rules')
+    rows, profile, logs = measurements(pairs)
     archive(names,pairs)
-    rows = [dict(bench=r['bench'],instructions=r['instructions'],cycles=r['ours_cycles'],
-                 ipc=r['ours_ipc'],ref_ipc=r['open_ipc'],ratio=r['ours_ipc']/r['open_ipc']) for r in pairs]
     buf = io.StringIO()
     writer = csv.writer(buf,lineterminator='\n')
     writer.writerow(['bench','ipc'])
@@ -70,9 +91,16 @@ def main():
     temp = OUT/'ref.csv'
     temp.write_text(buf.getvalue())
     temp.replace(ROOT/'ref.csv')
+    if summary.get('workload') != 'round20':
+        # The archived XSim and combined-image runs covered the shipped images.
+        for field in ('xsim_perf', 'xsim_counts_equal', 'allbench'):
+            summary.pop(field, None)
+    summary['workload'] = 'round20'
     summary['reference'] = evidence.openla500_reference(REPORTS)
     summary.update(sim.metrics(GM(r['ipc'] for r in rows),GM(r['ratio'] for r in rows),mhz))
     write_table(REPORTS/'ipc.csv',rows)
+    write_table(REPORTS/'profile.csv',profile)
+    (REPORTS/'perf.txt').write_text(logs)
     (REPORTS/'score.json').write_text(json.dumps(summary,indent=2)+'\n')
     evidence.write_summary(REPORTS,summary,rows)
     update_readme(summary)

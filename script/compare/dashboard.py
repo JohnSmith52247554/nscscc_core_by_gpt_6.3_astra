@@ -96,7 +96,7 @@ footer { padding:10px 2px 0 }
 <p>Verilator · ChipLab 竞赛 SoC · CPU 周期 11 ns · 系统周期 10 ns · 按 get_count() 区间统计</p>
 <nav aria-label="实验筛选">
 <div class="options" id="suite" role="group" aria-label="负载类别"></div>
-<div class="options" id="opt" role="group" aria-label="编译优化"></div>
+<div class="options" id="opt" role="group" aria-label="镜像或编译优化"></div>
 <div class="options" id="mode" role="group" aria-label="SRAM 环境"></div>
 </nav>
 <div class="cards" id="summary" aria-live="polite"></div>
@@ -132,7 +132,7 @@ footer { padding:10px 2px 0 }
 const el = id => document.getElementById(id);
 const all = JSON.parse(el("data").textContent);
 const titles = {official:"竞赛程序", apps:"补充应用", micro:"定向微测", embench:"Embench 子集"};
-const opts = {stock:"原始镜像", O2:"-O2", O3:"-O3", Os:"-Os"};
+const opts = {round20:"20 轮镜像", stock:"原始镜像", O2:"-O2", O3:"-O3", Os:"-Os"};
 const modes = {fast:"低延迟", default:"默认", slow:"高延迟"};
 const state = {suite:"official", opt:"O2", mode:"default"};
 const gm = (rows,key) => Math.exp(rows.reduce((sum,r)=>sum+Math.log(r[key]),0)/rows.length);

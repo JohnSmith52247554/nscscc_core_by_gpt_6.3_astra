@@ -6,7 +6,7 @@
 
 两颗核都读取 100 MHz SoC 计时器，每个计数为 10 ns。**实板加速比 = OpenLA500 的 SoC 计数 ÷ 自研核的 SoC 计数**，其中已包含主频差异。综合加速比取 20 个未舍入比值的等权几何平均。板上数据见[自研核](reports/board/ours.csv)、[OpenLA500](reports/board/openla500.csv)和[板上脚本汇总](reports/board/speedup.csv)。
 
-两列仿真估算均用 Verilator 在相同的 11 ns CPU 周期、10 ns 系统周期和默认延迟 SRAM 下测得两核的周期数，再将 OpenLA500 与自研核的周期比乘以 `137.5 / 33.333`。独立镜像对应原有的 [IPC 计分](reports/ipc.csv)，合并镜像对应上板用的 `allbench` 文件。最后一列为 `实板加速比 / 独立镜像估算 − 1`。
+为保留上板测试时的对照条件，表中两列仿真估算均使用 ChipLab 随包镜像的单轮结果。两核用 Verilator 在相同的 11 ns CPU 周期、10 ns 系统周期和默认延迟 SRAM 下测得各自的周期数，再将 OpenLA500 与自研核的周期比乘以 `137.5 / 33.333`。独立镜像对应[原单轮 IPC 计分](reports/stock/ipc.csv)，合并镜像对应上板用的 `allbench` 文件。最后一列为 `实板加速比 / 独立镜像估算 − 1`。
 
 <!-- board-table -->
 | 编号 | Benchmark | 自研核 SoC 计数 | OpenLA500 SoC 计数 | 实板加速比 | 独立镜像估算 | 合并镜像估算 | 实板相对独立估算 |
@@ -38,9 +38,9 @@
 
 实板几何平均比原独立镜像估算低 **42.50%**。20 项中有 19 项低于独立镜像估算，全部低于合并镜像估算。
 
-**合并镜像改变了两核的周期数。** 仅把独立镜像换成合并镜像，折算值从 24.0590 倍变为 21.4552 倍，下降 10.82%。两核在每项计时窗内的退休指令数都与原来相同，但自研核的周期数几何平均增加 17.49%，OpenLA500 增加 4.78%。例如 `stringsearch` 中，OpenLA500 的 SRAM 读请求从 185 次增至 702 次，周期数从 54,469 增至 142,090。它是唯一实板加速比高于独立镜像估算的项目，仍低于合并镜像估算。可对照[独立镜像计数](reports/comparison/counters.csv)、[自研核合并镜像日志](reports/allbench.txt)和 [OpenLA500 合并镜像日志](reports/board-openla500-allbench.zip)。
+**合并镜像改变了两核的周期数。** 仅把独立镜像换成合并镜像，折算值从 24.0590 倍变为 21.4552 倍，下降 10.82%。两核在每项计时窗内的退休指令数都与原来相同，但自研核的周期数几何平均增加 17.49%，OpenLA500 增加 4.78%。例如 `stringsearch` 中，OpenLA500 的 SRAM 读请求从 185 次增至 702 次，周期数从 54,469 增至 142,090。它是唯一实板加速比高于独立镜像估算的项目，仍低于合并镜像估算。可对照[独立镜像计数](reports/stock/pairs.csv)、[自研核合并镜像日志](reports/stock/allbench.txt)和 [OpenLA500 合并镜像日志](reports/board-openla500-allbench.zip)。
 
-**板上重复执行会改变缓存收益。** 即使使用同一份 `allbench`，仿真和实板也会根据 `SIMU_FLAG` 选择不同工作量。板上多数程序按仿真的 10 倍执行，`fireye_C0` 为 4 倍，`fireye_A0` 保持 1 倍。为观察工作量的影响，补测时保留原独立镜像、SRAM 和时钟设置，只让软件读取到 `SIMU_FLAG=0`。两项补测中，两核的计时窗退休指令数和执行路径摘要均逐项一致。
+**板上重复执行会改变缓存收益。** 即使使用同一份 `allbench`，原单轮仿真和实板也会根据 `SIMU_FLAG` 选择不同工作量。板上多数程序按仿真的 10 倍执行，`fireye_C0` 为 4 倍，`fireye_A0` 保持 1 倍。为观察工作量的影响，补测时保留原独立镜像、SRAM 和时钟设置，只让软件读取到 `SIMU_FLAG=0`。两项补测中，两核的计时窗退休指令数和执行路径摘要均逐项一致。
 
 | 程序 | 仿真工作量 → 板上工作量 | 原独立镜像估算 | 仅切换工作量后的估算 | 实板 |
 |---|---|---:|---:|---:|
@@ -78,7 +78,15 @@ python3 script/board_release.py pack "$ours_impl" "$openla500_impl"
 
 ## 仿真计分复核
 
-仿真 IPC 几何平均为 1.679791，是参考核的 5.832422 倍。结合实现主频，原计分公式得到 **24.058982 倍**。见[仿真与实现报告](reports/README.md)、[计分数据](reports/score.json)、[布线后时序](reports/timing_summary.rpt)和 [Linux 串口记录](reports/uart.txt)。在仓库根目录运行以下命令，复核已有记录只需要 Python 3 标准库。脚本会检查源文件摘要，从[性能日志](reports/perf.txt)中提取 20 项退休数和周期数，结合参考值重算分数，核对时钟、时序、布线状态及已归档的覆盖记录。归档包含 XSim 性能日志时，还会逐项比对两种仿真器打印的 CPU 和 SoC 计数。
+<!-- sim-score -->
+默认 20 轮仿真中，自研核 IPC 几何平均为 **1.792063**，OpenLA500 为 **0.408496**。同频加速比为 **4.386975 倍**，按自研核 137.5 MHz、参考核 33.333 MHz 折算为 **18.096453 倍**。
+<!-- /sim-score -->
+
+每项在一次启动中连续迭代。`fireye_A0` 和 `fireye_C0` 保留原程序限制，分别跑 1 轮和 4 轮，其余 18 项各跑 20 轮。[逐项 IPC 与周期](reports/ipc.csv)和 [OpenLA500 基线](ref.csv)来自本次双核仿真。上方实板数据使用随包镜像，通常跑 10 轮。原单轮仿真的[参考表](reports/stock/ref.csv)、[评分](reports/stock/score.json)和 [XSim 交叉验证](reports/stock/xsim-perf.csv)单独保留。
+
+与单轮仿真相比，折算加速比下降 24.78%。其中 `stream_copy` 从 134.98 倍降至 20.15 倍，`dhrystone` 从 34.60 倍降至 9.43 倍。两核的平均 IPC 均提高，OpenLA500 的增幅更大。新镜像的指令布局也随重编译改变。
+
+见[仿真与实现报告](reports/README.md)、[计分数据](reports/score.json)、[布线后时序](reports/timing_summary.rpt)和 [Linux 串口记录](reports/uart.txt)。在仓库根目录运行以下命令，复核已有记录只需要 Python 3 标准库。脚本会检查源文件摘要，从[性能日志](reports/perf.txt)中提取 20 项退休数和周期数，结合参考值重算分数，核对时钟、时序、布线状态及已归档的覆盖记录。归档包含 XSim 性能日志时，还会逐项比对两种仿真器打印的 CPU 和 SoC 计数。
 
 ```bash
 python3 script/verify_release.py
@@ -90,7 +98,7 @@ python3 script/verify_release.py
 
 ## 实现结果
 
-全 SoC 的 CPU 时钟为 **137.500000 MHz**，时序报告显示的周期为 7.273 ns，系统时钟为 100 MHz。布线后 WNS 为 **+0.009 ns**，WHS 为 **+0.051 ns**。在本版仿真 IPC 下，10 倍对应的临界频率为 57.151214 MHz。表中资源来自同一份实现报告。
+全 SoC 的 CPU 时钟为 **137.500000 MHz**，时序报告显示的周期为 7.273 ns，系统时钟为 100 MHz。布线后 WNS 为 **+0.009 ns**，WHS 为 **+0.051 ns**。在本版仿真 IPC 下，10 倍对应的临界频率为 75.981742 MHz。表中资源来自同一份实现报告。
 
 | 实现层次 | LUT | 触发器 | RAMB36 | RAMB18 | DSP |
 |---|---:|---:|---:|---:|---:|
@@ -176,12 +184,12 @@ python3 script/verify_release.py
 
 ## 仿真计分口径
 
-计分使用 `chiplab/software/examples/nscscc_perf/obj/` 下的 20 个独立镜像和 [ref.csv](ref.csv) 中逐项实测的 OpenLA500 参考 IPC。ChipLab 竞赛 SoC 使用 Vivado 生成的 AXI 互联和默认带延迟 SRAM，保持 `SIMU_USE_PLL=0`、`SIMU_USE_DDR=0`，关闭 `RUN_PERF_NO_DELAY`。仿真 CPU 周期为 11 ns，系统时钟周期为 10 ns。测试台将 SRAM 分支中未驱动的 DDR 初始化完成信号置为就绪，调试接口保持空闲。
+计分使用从 `chiplab/software/examples/nscscc_perf/` 构建的 [20 个独立镜像](reports/perf20/images.json)和 [ref.csv](ref.csv) 中逐项实测的 OpenLA500 参考 IPC。ChipLab 竞赛 SoC 使用 Vivado 生成的 AXI 互联和默认带延迟 SRAM，保持 `SIMU_USE_PLL=0`、`SIMU_USE_DDR=0`，关闭 `RUN_PERF_NO_DELAY`。仿真 CPU 周期为 11 ns，系统时钟周期为 10 ns。测试台将 SRAM 分支中未驱动的 DDR 初始化完成信号置为就绪，调试接口保持空闲。
 
 1. [仿真脚本](script/sim.py)从每个镜像的 `test.s` 定位 `get_count()` 调用 `get_confreg_clock_count` 的 `BL` 及其读取 SoC 计时器的 `LD.W`，用二进制镜像核实两个位置的指令字。这样可以区分其他函数对同一计时器例程的调用。
 2. [SoC 测试台](tb/nscscc_tb.sv)每个 CPU 周期累加一次周期数，并按程序顺序逐条累加退休数。常规路径依次观察 `retire0`、`retire1`、`retire2`。循环路径按实际位置在两条指令之间或之后插入 `middle_jump` 或 `final_jump`，最后由 `group_end` 提交条件分支。这两种跳转标记互斥。外部 `debug0_wb_*` 仅展示第 0 槽，单看该端口会漏掉其他退休指令。
 3. 当读取计时器的 `LD.W` 退休时，记录累计周期和累计退休数，核实此次调用恰有一次对应的 AXI 读响应。每对采样取差，区间为左开右闭 `(开始读数, 结束读数]`。同一拍内的指令也按其相对采样点的位置计入。各段 SoC 计数差的总和须与程序写入的 `CR1` 一致。
-4. `stringsearch` 有 57 段，先分别累加指令数和周期数，再相除。其余程序各有 1 段。20 个程序各占相同的几何平均权重。
+4. `stringsearch` 每轮 57 段，共 1,140 段。`crc32` 和 `sha` 各 20 段，其余 17 项各 1 段。先分别累加一项内所有计时段的指令数和周期数，再相除。20 个程序各占相同的几何平均权重。
 
 ```text
 IPC_i     = sum(retired_i) / sum(cpu_cycles_i)
@@ -196,11 +204,31 @@ speedup   = IPC_ratio * implemented_cpu_MHz / 33.333
 
 本次计分使用 ChipLab 指定的 [OpenLA500](https://gitee.com/loongson-edu/open-la500) 提交 `aa3bde1`。参考主频按约定固定为 33.333 MHz。两核在同一 SoC 上独立运行相同的 20 份二进制。OpenLA500 按写回级的 `commit_inst` 统计全部有效退休指令。计时段内的指令数和按程序顺序计算的 PC、指令字摘要须逐项相同。[原始日志](reports/openla500.zip)和 [ref.csv](ref.csv) 支持离线复核。
 
-运行 `script/compare/experiment.sh` 可复现双核对比。已缓存官方源码时可加 `--open-from /path/to/open-la500`。需要从默认延迟的实测结果刷新计分表时，在已验证的发布工作区运行 `python3 script/compare/reference.py`。
+### 复现默认 20 轮基线
+
+[镜像构建脚本](script/perf_images.py)导出 ChipLab 的程序和 BSP，只在临时目录的 `nscscc_perf/machine.h` 把 `LOOPTIMES` 设为 20、`SIMU_FLAG` 设为 0，选择各程序已有的多轮分支。保留原来的两个专用次数宏。`dhrystone` 每轮包含 10 次内部迭代，共 200 次。SoC 的仿真标志、串口和访存模型不变。重编译会改变指令布局，和单轮结果的差异也包含这一影响。
+
+默认自动校验并解压[归档镜像](reports/perf20/images.zip)，无需重新编译 C 程序。若需从源码核对全部 21 个镜像和计时函数反汇编，使用 LA32 GNU v2.0 与 Picolibc 1.8.6，运行 `PICOLIBC_DIR=/path/to/picolibc python3 script/perf_images.py rebuild`。
+
+在已验证的发布工作区中，使用下列命令复测并更新基线。已缓存官方源码时，第一条命令可加 `--open-from /path/to/open-la500`。最后一步要求有与本版 RTL 匹配的实现报告和 `build/release/soc_top.bit`，会从 40 份日志重算 IPC 并更新发布报告。
+
+```bash
+python3 script/compare/deps.py
+python3 script/compare/model.py openla500 func
+build/compare/models/openla500/func/Vnscscc_tb "+image=$PWD/chiplab/software/examples/nscscc_func/obj/main.bin" +max_cycles=20000000 > build/compare/func.log
+for cpu in openla500 ours; do
+    python3 script/compare/model.py "$cpu" default
+    python3 script/compare/optimize.py "$cpu" default
+done
+python3 script/compare/run.py --suite official --mode default -j 4 --force
+python3 script/compare/reference.py
+```
+
+`optimize.py` 只重编译 Verilator 生成的主机 C++ 代码。独立镜像、合并镜像、发射统计和 XSim 性能仿真均默认使用新镜像。要复测旧版竞赛程序，在 `compare/run.py` 命令中加 `--official-opt stock`。
 
 ## 跨程序与访存环境对照
 
-[实验分析](reports/comparison/README.md)和[交互式对照表](reports/comparison/index.html)覆盖 20 个竞赛程序、8 个自编应用和 14 个微测。主实验 258 组配对都通过校验，自研核在 252 组中更快。其余 6 组来自 256 KiB 随机指针追逐。默认延迟下，原 20 项同频加速比为 5.8324 倍，新增应用在 `-O2` 下为 2.5014 倍。运行 `python3 script/compare/verify.py` 可离线复核配对数据。
+这组历史实验沿用原单轮镜像。[实验分析](reports/comparison/README.md)和[交互式对照表](reports/comparison/index.html)覆盖 20 个竞赛程序、8 个自编应用和 14 个微测。主实验 258 组配对都通过校验，自研核在 252 组中更快。其余 6 组来自 256 KiB 随机指针追逐。默认延迟下，原 20 项同频加速比为 5.8324 倍，新增应用在 `-O2` 下为 2.5014 倍。运行 `python3 script/compare/verify.py` 可离线复核配对数据。
 
 ## 复现
 
@@ -246,7 +274,7 @@ script/linux.sh
 | `extfunc.sh` | 教学版 EXP=19 的 81 项扩展测试。临时副本开启 TEST9，按缓存几何参数将 WAY 和 OFFSET 设为 4 和 6 |
 | `sim.py run func` | 运行原始竞赛镜像 `nscscc_func/obj/main.bin`，检查 58 个功能点连续通过 |
 | `sim.py run perf` | 逐个独立镜像运行，可以在命令末尾加程序名选测，如 `script/sim.py run perf -j 1 quick_sort`。计分需要同一版仿真模型的全部 20 项结果 |
-| `allbench.py` | 在合并镜像完成公共初始化、首次读拨码开关之前保存进程状态，以独立子进程验证 20 种拨码。若需每次从复位运行，可另用 `script/sim.py run allbench -j 4 --max-cycles 150000000`。合并镜像只验证功能 |
+| `allbench.py` | 在合并镜像完成公共初始化、首次读拨码开关之前保存进程状态，以独立子进程验证 20 种拨码。若需每次从复位运行，可另用 `script/sim.py run allbench -j 4`。合并镜像只验证功能 |
 
 `pipeline.sh` 和 `loop_buffer.sh` 启用 Verilator 断言。RTL 在入队时检查快速提取的源寄存器号，按槽核对发射窗口与指令内容。普通分支在访存级核对条件，延后比较在写回级取得有效加载值后核对。授权期间还检查地址翻译已完成、同步异常码保持一致，以及系统指令的提交条件。
 

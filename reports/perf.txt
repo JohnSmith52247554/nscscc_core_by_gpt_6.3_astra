@@ -1,70 +1,170 @@
 === bitcount ===
 bitcount test begin.
 bitcount PASS!Bits: 811
-bitcount: Total Count(SoC count) = 0x404f
-bitcount: Total Count(CPU count) = 0x3a23
+bitcount: Total Count(SoC count) = 0x4d4ca
+bitcount: Total Count(CPU count) = 0x46400
 
-RESULT segments=1 instructions=30746 cycles=14966 total_cycles=2882371 total_retired=56300
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=5111818842300922597 soc_ticks=316618 rd_req=77 wr_req=0 rd_bytes=4928 wr_bytes=0 r_count=77 r_wait=12762 b_count=0 b_wait=0
 
+ISSUE single=29879 dual=106430 triple=130851 streaming=0 redirect=4382 dbusy=662 ibusy=2544 md=480 tlb=0 ctrl=6 empty=4092 dep=8508
+ISSUE branches=91394 missed=4386 cond=63102 cond_missed=1964 squashed=9539 ld_dep=6369
+ISSUE i_miss=77 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=662 maintenance=0
+ISSUE solo_queue=6173 solo_serial=111 solo_branch=4927 solo_mem=10072 solo_dep=8596
+
+RESULT segments=1 instructions=613402 cycles=287834 total_cycles=3156307 total_retired=639070
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === bubble_sort ===
 bubble sort test begin.
 bubble sort PASS!
-bubble sort: Total Count(SoC count) = 0x14577
-bubble sort: Total Count(CPU count) = 0x1278e
+bubble sort: Total Count(SoC count) = 0x193ea0
+bubble sort: Total Count(CPU count) = 0x16f2c9
 
-RESULT segments=1 instructions=93708 cycles=75745 total_cycles=3926617 total_retired=122811
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=12972036923477163681 soc_ticks=1654432 rd_req=79 wr_req=0 rd_bytes=5056 wr_bytes=0 r_count=79 r_wait=13095 b_count=0 b_wait=0
 
+ISSUE single=727485 dual=282946 triple=279216 streaming=0 redirect=47981 dbusy=17 ibusy=24234 md=0 tlb=0 ctrl=3 empty=47681 dep=94466
+ISSUE branches=484428 missed=47982 cond=480396 cond_missed=47970 squashed=72942 ld_dep=94462
+ISSUE i_miss=79 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=84683 solo_serial=5 solo_branch=183119 solo_mem=230284 solo_dep=229394
+
+RESULT segments=1 instructions=1874081 cycles=1504029 total_cycles=5353574 total_retired=1903311
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === coremark ===
 coremark test begin.
-arg : 0, 0, 102, 1, 7, 1, 2000 
+arg : 0, 0, 102, 20, 7, 1, 2000
 test start
-computation done 
+computation done
 2K performance run parameters for coremark.
 CoreMark Size    : 666
-Total ticks      : 217931
-Total time (secs): 0.006604
-Iterations/Sec   : 151.424075
-Iterations       : 1
+Total ticks      : 3726561
+Total time (secs): 0.112926
+Iterations/Sec   : 177.106990
+Iterations       : 20
 Compiler version : GCC8.3.0
-Compiler flags   : -O3 -funroll-all-loops -falign-jumps=16 -falign-functions=16 -fgcse-sm -fgcse-las -finline-functions -finline-limit=1000 -msoft-float 
+Compiler flags   : -O3 -funroll-all-loops -falign-jumps=16 -falign-functions=16 -fgcse-sm -fgcse-las -finline-functions -finline-limit=1000 -msoft-float
 Memory location  : STACK
 seedcrc          : 0xe9f5
 [0]crclist       : 0xe714
 [0]crcmatrix     : 0x1fd7
 [0]crcstate      : 0x8e3a
-[0]crcfinal      : 0xe714
+[0]crcfinal      : 0x4983
 Correct operation validated. See readme.txt for run and reporting rules.
 
 
 Print Personal Added Addtional Info to Easy Visual Analysis
 
-     (Iterations is: 1
-     (total_ticks is: 217931
-     So the CoreMark/MHz can be caculated by: 
-     (Iterations*1000000/total_ticks) = 4.588608 CoreMark/MHz
+     (Iterations is: 20
+     (total_ticks is: 3726561
+     So the CoreMark/MHz can be caculated by:
+     (Iterations*1000000/total_ticks) = 5.366879 CoreMark/MHz
 
 coremark PASS!
-coremark: Total Count(SoC count) = 0x3ac78
-coremark: Total Count(CPU count) = 0x3534b
+coremark: Total Count(SoC count) = 0x3e8f01
+coremark: Total Count(CPU count) = 0x38dce1
 
-RESULT segments=1 instructions=285576 cycles=218873 total_cycles=3774621 total_retired=403226
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=13282164707283369991 soc_ticks=4099841 rd_req=298 wr_req=0 rd_bytes=19072 wr_bytes=0 r_count=298 r_wait=49409 b_count=0 b_wait=0
 
+ISSUE single=648760 dual=1326567 triple=984846 streaming=0 redirect=104377 dbusy=32 ibusy=102003 md=0 tlb=1 ctrl=15 empty=103739 dep=456788
+ISSUE branches=1111329 missed=104391 cond=1028389 cond_missed=98912 squashed=215474 ld_dep=381472
+ISSUE i_miss=298 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=99090 solo_serial=41615 solo_branch=182247 solo_mem=142937 solo_dep=182871
+
+RESULT segments=1 instructions=5711450 cycles=3727128 total_cycles=7290841 total_retired=5831113
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === crc32 ===
 crc32 test begin.
 start
 len: 200
 end
 5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
+start
+len: 200
+end
+5F772A9B, 00000200
 crc32 PASS!
-crc32: Total Count(SoC count) = 0xe40c
-crc32: Total Count(CPU count) = 0xcefa
+crc32: Total Count(SoC count) = 0x11f18e
+crc32: Total Count(CPU count) = 0x104bbf
 
-RESULT segments=1 instructions=170915 cycles=53072 total_cycles=3154831 total_retired=201350
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=2193879336334930101 soc_ticks=1175950 rd_req=187 wr_req=0 rd_bytes=11968 wr_bytes=0 r_count=187 r_wait=31000 b_count=0 b_wait=0
 
+ISSUE single=54352 dual=100769 triple=21507 streaming=791934 redirect=5124 dbusy=326 ibusy=13158 md=0 tlb=0 ctrl=1040 empty=25387 dep=55436
+ISSUE branches=1636428 missed=6124 cond=816060 cond_missed=5048 squashed=9200 ld_dep=51380
+ISSUE i_miss=187 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=326 maintenance=0
+ISSUE solo_queue=9116 solo_serial=3041 solo_branch=44 solo_mem=17091 solo_dep=25060
+
+RESULT segments=20 instructions=3418300 cycles=1069033 total_cycles=4365107 total_retired=3562490
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === dhrystone ===
 dhrystone test begin.
 
@@ -72,7 +172,7 @@ Dhrystone Benchmark, Version 2.1 (Language: C)
 
 Program compiled without 'register' attribute
 
-Execution starts, 10 runs through Dhrystone
+Execution starts, 200 runs through Dhrystone
 Execution ends
 
 Final values of the variables used in the benchmark:
@@ -87,8 +187,8 @@ Ch_2_Glob:           B
         should be:   B
 Arr_1_Glob[8]:       7
         should be:   7
-Arr_2_Glob[8][7]:    20
-        should be:   20
+Arr_2_Glob[8][7]:    210
+        should be:   210
 Ptr_Glob->
   Ptr_Comp:          470301244
         should be:   (implementation-dependent)
@@ -124,41 +224,59 @@ Str_1_Loc:           DHRYSTONE PROGRAM, 1'ST STRING
 Str_2_Loc:           DHRYSTONE PROGRAM, 2'ND STRING
         should be:   DHRYSTONE PROGRAM, 2'ND STRING
 
-Begin ns: 666850
-End ns: 695440
-Total ns: 28590
-Dhrystones per ms:                      349 
+Begin ns: 660830
+End ns: 1130280
+Total ns: 469450
+Dhrystones per ms:                      426
 
- (*) User_Cycle for total run through Dhrystone with loops 10: 
-2364 
-       So the DMIPS/MHz can be caculated by: 
-       1000000/(User_Cycle/Number_Of_Runs)/1757 = 2.407580 DMIPS/MHz
+ (*) User_Cycle for total run through Dhrystone with loops 200:
+42442
+       So the DMIPS/MHz can be caculated by:
+       1000000/(User_Cycle/Number_Of_Runs)/1757 = 2.682022 DMIPS/MHz
 
 dhrystone PASS!
-dhrystone: Total Count(SoC count) = 0xa7f
-dhrystone: Total Count(CPU count) = 0x93c
+dhrystone: Total Count(SoC count) = 0xb6b9
+dhrystone: Total Count(CPU count) = 0xa5ca
 
-RESULT segments=1 instructions=3227 cycles=2443 total_cycles=5408049 total_retired=173446
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=13116438769342908233 soc_ticks=46777 rd_req=135 wr_req=0 rd_bytes=8640 wr_bytes=0 r_count=135 r_wait=22387 b_count=0 b_wait=0
 
+ISSUE single=11260 dual=14443 triple=9835 streaming=0 redirect=1232 dbusy=17 ibusy=1198 md=1000 tlb=0 ctrl=4 empty=512 dep=3024
+ISSUE branches=10613 missed=1234 cond=7001 cond_missed=814 squashed=3044 ld_dep=1818
+ISSUE i_miss=135 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=228 solo_serial=210 solo_branch=602 solo_mem=7018 solo_dep=3202
+
+RESULT segments=1 instructions=62317 cycles=42525 total_cycles=5440747 total_retired=233941
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === quick_sort ===
 quick sort test begin.
 quick sort PASS!
-quick sort: Total Count(SoC count) = 0x1d5f4
-quick sort: Total Count(CPU count) = 0x1aae2
+quick sort: Total Count(SoC count) = 0x23843b
+quick sort: Total Count(CPU count) = 0x204948
 
-RESULT segments=1 instructions=132615 cycles=109371 total_cycles=5826109 total_retired=169532
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=14856792724887364817 soc_ticks=2327611 rd_req=78 wr_req=0 rd_bytes=4992 wr_bytes=0 r_count=78 r_wait=12931 b_count=0 b_wait=0
 
+ISSUE single=361928 dual=629952 triple=662018 streaming=0 redirect=162055 dbusy=26 ibusy=133260 md=0 tlb=0 ctrl=4 empty=161178 dep=5589
+ISSUE branches=734254 missed=162059 cond=672602 cond_missed=161859 squashed=344934 ld_dep=2060
+ISSUE i_miss=78 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=168012 solo_serial=7 solo_branch=97058 solo_mem=34958 solo_dep=61893
+
+RESULT segments=1 instructions=2660723 cycles=2116010 total_cycles=7833480 total_retired=2697754
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === select_sort ===
 select sort test begin.
 select sort PASS!
-select sort: Total Count(SoC count) = 0xb7ce
-select sort: Total Count(CPU count) = 0xa6c1
+select sort: Total Count(SoC count) = 0xde068
+select sort: Total Count(CPU count) = 0xc9d22
 
-RESULT segments=1 instructions=75181 cycles=42777 total_cycles=3892191 total_retired=104179
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=5517454608720345241 soc_ticks=909416 rd_req=79 wr_req=0 rd_bytes=5056 wr_bytes=0 r_count=79 r_wait=13097 b_count=0 b_wait=0
 
+ISSUE single=213948 dual=253729 triple=301162 streaming=0 redirect=18112 dbusy=17 ibusy=6554 md=0 tlb=0 ctrl=4 empty=17750 dep=15466
+ISSUE branches=480633 missed=18114 cond=480261 cond_missed=18101 squashed=34366 ld_dep=10930
+ISSUE i_miss=79 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=157406 solo_serial=5 solo_branch=3850 solo_mem=1024 solo_dep=51663
+
+RESULT segments=1 instructions=1503541 cycles=826742 total_cycles=4677004 total_retired=1532651
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === sha ===
 sha test begin.
 437358104 2057077515 2988414705 3742976831 2079096471
@@ -167,22 +285,148 @@ sha test begin.
 2988414705 : 2988414705
 3742976831 : 3742976831
 2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
+437358104 2057077515 2988414705 3742976831 2079096471
+437358104 : 437358104
+2057077515 : 2057077515
+2988414705 : 2988414705
+3742976831 : 3742976831
+2079096471 : 2079096471
 sha PASS!
-sha: Total Count(SoC count) = 0x198b8
-sha: Total Count(CPU count) = 0x1733b
+sha: Total Count(SoC count) = 0x1d61b1
+sha: Total Count(CPU count) = 0x1aafe2
 
-RESULT segments=1 instructions=152630 cycles=95120 total_cycles=3485584 total_retired=212054
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=8648181238784174885 soc_ticks=1925553 rd_req=219 wr_req=0 rd_bytes=14016 wr_bytes=0 r_count=219 r_wait=38383 b_count=0 b_wait=0
 
+ISSUE single=295973 dual=527256 triple=295974 streaming=205492 redirect=1599 dbusy=1873 ibusy=9222 md=0 tlb=0 ctrl=40 empty=2068 dep=410989
+ISSUE branches=531895 missed=1599 cond=314560 cond_missed=1221 squashed=2915 ld_dep=410889
+ISSUE i_miss=207 d_miss=11 st_miss=11 wb=0 bus_reads=12 uncached=327 maintenance=0
+ISSUE solo_queue=856 solo_serial=160 solo_branch=50314 solo_mem=115697 solo_dep=128946
+
+RESULT segments=20 instructions=3052600 cycles=1750486 total_cycles=6229656 total_retired=3763778
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === stream_copy ===
 stream copy test begin.
 stream copy PASS!
-stream copy: Total Count(SoC count) = 0xede
-stream copy: Total Count(CPU count) = 0xd2c
+stream copy: Total Count(SoC count) = 0x11a11
+stream copy: Total Count(CPU count) = 0x10016
 
-RESULT segments=1 instructions=7853 cycles=3460 total_cycles=4554922 total_retired=39747
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=5289762415094394462 soc_ticks=72209 rd_req=79 wr_req=0 rd_bytes=5056 wr_bytes=0 r_count=79 r_wait=13097 b_count=0 b_wait=0
 
+ISSUE single=5139 dual=30211 triple=30045 streaming=0 redirect=55 dbusy=17 ibusy=128 md=0 tlb=0 ctrl=3 empty=34 dep=13
+ISSUE branches=5112 missed=56 cond=5060 cond_missed=45 squashed=90 ld_dep=10
+ISSUE i_miss=79 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=48 solo_serial=5 solo_branch=22 solo_mem=5043 solo_dep=21
+
+RESULT segments=1 instructions=155462 cycles=65645 total_cycles=4613821 total_retired=187584
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === stringsearch ===
 string search test begin.
 "abb" is in "cabbie" ["abbie"]
@@ -242,104 +486,1254 @@ string search test begin.
 "officers" is not in "Executive Officers and I will then decide"
 "implement" is in "whether and how to implement such" ["implement such"]
 "principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
+"abb" is in "cabbie" ["abbie"]
+"you" is in "your" ["your"]
+"not" is not in "It isn't here"
+"it" is in "But it is here" ["it is here"]
+"dad" is in "hodad" ["dad"]
+"yoo" is in "yoohoo" ["yoohoo"]
+"hoo" is in "yoohoo" ["hoo"]
+"oo" is in "yoohoo" ["oohoo"]
+"oh" is in "yoohoo" ["ohoo"]
+"xx" is not in "yoohoo"
+"xx" is in "xx" ["xx"]
+"x" is in "x" ["x"]
+"x" is not in "."
+"field" is in "In recent years, the field of photonic " ["field of photonic "]
+"new" is in "crystals has found new" ["new"]
+"row" is in "applications in the RF and microwave" ["rowave"]
+"regime" is in "regime. A new type of metallic" ["regime. A new type of metallic"]
+"boom" is not in "electromagnetic crystal has been"
+"that" is in "developed that is having a" ["that is having a"]
+"impact" is in "significant impact on the field of" ["impact on the field of"]
+"and" is not in "antennas. It consists of a"
+"zoom" is not in "conductive surface, covered with a"
+"texture" is in "special texture which alters its" ["texture which alters its"]
+"magnet" is in "electromagnetic properties. Made of solid" ["magnetic properties. Made of solid"]
+"doom" is not in "metal, the structure"
+"loom" is not in "conducts DC currents, but over a"
+"freq" is in "particular frequency range it does" ["frequency range it does"]
+"current" is in "not conduct AC currents. It does not" ["currents. It does not"]
+"phase" is in "reverse the phase of reflected" ["phase of reflected"]
+"images" is not in "waves, and the effective image currents"
+"appears" is not in "appear in-phase, rather than"
+"phase" is in "out-of-phase as they are on normal" ["phase as they are on normal"]
+"conductor" is in "conductors. Furthermore, surface" ["conductors. Furthermore, surface"]
+"wavez" is not in "waves do not propagate, and instead"
+"normal" is not in "radiate efficiently into free"
+"free" is not in "space. This new material, termed a"
+"termed" is not in "high-impedance surface, provides"
+"provide" is not in "a useful new ground plane for novel"
+"for" is not in "low-profile antennas and other"
+"and" is not in "electromagnetic structures."
+"struct" is not in "The recent protests about the Michigamua"
+"about" is not in "student organization have raised an"
+"have" is not in "important question as to the proper nature"
+"proper" is not in "and scope of University involvement"
+"involve" is not in "with student organizations. Accordingly"
+"describedly" is not in "the panel described in my Statement of"
+"thats" is not in "February 25, 2000 that is considering the"
+"spaces" is not in "question of privileged space also will"
+"circumstance" is in "consider under what circumstances and in" ["circumstances and in"]
+"the" is in "what ways the University, its" ["the University, its"]
+"member" is in "administrators and faculty members should" ["members should"]
+"such" is in "be associated with such organizations" ["such organizations"]
+"guide" is not in "and it will recommend guiding principles"
+"regard" is in "in this regard. The University's" ["regard. The University's"]
+"officers" is not in "Executive Officers and I will then decide"
+"implement" is in "whether and how to implement such" ["implement such"]
+"principalities" is not in "principles."
 string search PASS!
-string search: Total Count(SoC count) = 0x3928
-string search: Total Count(CPU count) = 0x274e
+string search: Total Count(SoC count) = 0x48314
+string search: Total Count(CPU count) = 0x2ffe5
 
-RESULT segments=57 instructions=15979 cycles=13253 total_cycles=4389977 total_retired=314183
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=7931547110827925909 soc_ticks=295700 rd_req=6 wr_req=0 rd_bytes=384 wr_bytes=0 r_count=3 r_wait=498 b_count=0 b_wait=0
 
+ISSUE single=62489 dual=67210 triple=24665 streaming=26659 redirect=10095 dbusy=18493 ibusy=11609 md=0 tlb=0 ctrl=3582 empty=15371 dep=27637
+ISSUE branches=104124 missed=11397 cond=54261 cond_missed=6668 squashed=13179 ld_dep=23077
+ISSUE i_miss=6 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=18493 maintenance=0
+ISSUE solo_queue=12400 solo_serial=4561 solo_branch=6027 solo_mem=10048 solo_dep=29453
+
+RESULT segments=1140 instructions=319580 cycles=267810 total_cycles=17930476 total_retired=5740901
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === fireye_A0 ===
 fireye A0 test begin.
 ans_A0=3367
 fireye A0 PASS!
-fireye A0: Total Count(SoC count) = 0x41726
-fireye A0: Total Count(CPU count) = 0x3b79e
+fireye A0: Total Count(SoC count) = 0x41462
+fireye A0: Total Count(CPU count) = 0x3b519
 
-RESULT segments=1 instructions=481407 cycles=243700 total_cycles=14626729 total_retired=556992
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=15374190609045884790 soc_ticks=267362 rd_req=78 wr_req=0 rd_bytes=4992 wr_bytes=0 r_count=78 r_wait=12932 b_count=0 b_wait=0
 
+ISSUE single=28335 dual=176486 triple=33447 streaming=0 redirect=64 dbusy=17 ibusy=111 md=0 tlb=0 ctrl=3 empty=52 dep=4542
+ISSUE branches=30254 missed=65 cond=30242 cond_missed=55 squashed=86 ld_dep=4539
+ISSUE i_miss=78 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=29 solo_serial=5 solo_branch=21 solo_mem=3 solo_dep=28277
+
+RESULT segments=1 instructions=481415 cycles=243057 total_cycles=14625301 total_retired=557000
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === fireye_B2 ===
 fireye B2 test begin.
 ans_B2=64
 fireye B2 PASS!
-fireye B2: Total Count(SoC count) = 0x81ca
-fireye B2: Total Count(CPU count) = 0x75ab
+fireye B2: Total Count(SoC count) = 0x7648c
+fireye B2: Total Count(CPU count) = 0x6b82b
 
-RESULT segments=1 instructions=37471 cycles=30206 total_cycles=2974818 total_retired=63485
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=11897952298715490032 soc_ticks=484492 rd_req=112 wr_req=0 rd_bytes=7168 wr_bytes=0 r_count=112 r_wait=20805 b_count=0 b_wait=0
 
+ISSUE single=139893 dual=115608 triple=138902 streaming=0 redirect=7179 dbusy=4596 ibusy=7580 md=0 tlb=0 ctrl=3 empty=6668 dep=20018
+ISSUE branches=163894 missed=7180 cond=147662 cond_missed=7153 squashed=9851 ld_dep=19914
+ISSUE i_miss=76 d_miss=32 st_miss=14 wb=0 bus_reads=36 uncached=17 maintenance=0
+ISSUE solo_queue=39383 solo_serial=44 solo_branch=5196 solo_mem=11638 solo_dep=83632
+
+RESULT segments=1 instructions=747880 cycles=440447 total_cycles=3385371 total_retired=774016
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === fireye_C0 ===
 fireye C0 test begin.
 62
 fireye C0 PASS!
-fireye C0: Total Count(SoC count) = 0x1e61a
-fireye C0: Total Count(CPU count) = 0x1b996
+fireye C0: Total Count(SoC count) = 0x758bd
+fireye C0: Total Count(CPU count) = 0x6ac4c
 
-RESULT segments=1 instructions=114361 cycles=113129 total_cycles=9021811 total_retired=165706
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=17340645378972712955 soc_ticks=481469 rd_req=191 wr_req=0 rd_bytes=12224 wr_bytes=0 r_count=191 r_wait=31667 b_count=0 b_wait=0
 
+ISSUE single=129459 dual=163160 triple=16020 streaming=0 redirect=11354 dbusy=17 ibusy=9527 md=0 tlb=0 ctrl=3 empty=10199 dep=97960
+ISSUE branches=64467 missed=11355 cond=60523 cond_missed=11178 squashed=9335 ld_dep=51898
+ISSUE i_miss=191 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=2630 solo_serial=17057 solo_branch=2347 solo_mem=5491 solo_dep=101934
+
+RESULT segments=1 instructions=456342 cycles=437699 total_cycles=9345661 total_retired=507719
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === fireye_D1 ===
 fireye D1 test begin.
 253649
 fireye D1 PASS!
-fireye D1: Total Count(SoC count) = 0x1c04c
-fireye D1: Total Count(CPU count) = 0x1972d
+fireye D1: Total Count(SoC count) = 0x1e10eb
+fireye D1: Total Count(CPU count) = 0x1b54db
 
-RESULT segments=1 instructions=201238 cycles=104331 total_cycles=50563131 total_retired=431592
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=2452326789015664308 soc_ticks=1970411 rd_req=170 wr_req=0 rd_bytes=10880 wr_bytes=0 r_count=170 r_wait=36201 b_count=0 b_wait=0
 
+ISSUE single=360737 dual=393473 triple=170946 streaming=639902 redirect=34397 dbusy=13851 ibusy=5529 md=0 tlb=0 ctrl=3 empty=34969 dep=137476
+ISSUE branches=1565373 missed=34398 cond=910461 cond_missed=34381 squashed=59093 ld_dep=107055
+ISSUE i_miss=79 d_miss=215 st_miss=153 wb=0 bus_reads=91 uncached=17 maintenance=0
+ISSUE solo_queue=33153 solo_serial=26673 solo_branch=17343 solo_mem=39410 solo_dep=244158
+
+RESULT segments=1 instructions=4036585 cycles=1791283 total_cycles=52250483 total_retired=4267038
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === fireye_I2 ===
 fireye I2 test begin.
 0 0 1
 fireye I2 PASS!
-fireye I2: Total Count(SoC count) = 0x28a9d
-fireye I2: Total Count(CPU count) = 0x24dcf
+fireye I2: Total Count(SoC count) = 0x34fcba
+fireye I2: Total Count(CPU count) = 0x3029f6
 
-RESULT segments=1 instructions=281432 cycles=151416 total_cycles=3871857 total_retired=311001
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=11224823174137105273 soc_ticks=3472570 rd_req=191 wr_req=0 rd_bytes=12224 wr_bytes=0 r_count=191 r_wait=31664 b_count=0 b_wait=0
 
+ISSUE single=694718 dual=1110029 triple=562695 streaming=485202 redirect=44845 dbusy=20 ibusy=33090 md=27200 tlb=0 ctrl=1793 empty=46620 dep=150670
+ISSUE branches=1886253 missed=46836 cond=1390241 cond_missed=46423 squashed=84069 ld_dep=128255
+ISSUE i_miss=191 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=45775 solo_serial=17177 solo_branch=124097 solo_mem=242404 solo_dep=265265
+
+RESULT segments=1 instructions=6303204 cycles=3156882 total_cycles=6874021 total_retired=6332897
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === inner_product ===
 inner product test begin.
 inner product PASS!
-inner product: Total Count(SoC count) = 0x4116a
-inner product: Total Count(CPU count) = 0x3b11c
+inner product: Total Count(SoC count) = 0x4b60dc
+inner product: Total Count(CPU count) = 0x4484f6
 
-RESULT segments=1 instructions=452588 cycles=242365 total_cycles=2967857 total_retired=477148
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=8208420737788985377 soc_ticks=4939996 rd_req=467 wr_req=0 rd_bytes=29888 wr_bytes=0 r_count=466 r_wait=99511 b_count=0 b_wait=0
 
+ISSUE single=965492 dual=2045070 triple=481881 streaming=639622 redirect=2947 dbusy=28519 ibusy=3023 md=0 tlb=0 ctrl=164 empty=3210 dep=320977
+ISSUE branches=1481872 missed=2949 cond=841060 cond_missed=2903 squashed=3336 ld_dep=320915
+ISSUE i_miss=214 d_miss=251 st_miss=251 wb=0 bus_reads=253 uncached=17 maintenance=0
+ISSUE solo_queue=811 solo_serial=480305 solo_branch=623 solo_mem=280886 solo_dep=202867
+
+RESULT segments=1 instructions=9050208 cycles=4490905 total_cycles=7211699 total_retired=9074899
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === lookup_table ===
 lookup table test begin.
 lookup table PASS!
-lookup table: Total Count(SoC count) = 0x16e75
-lookup table: Total Count(CPU count) = 0x14b88
+lookup table: Total Count(SoC count) = 0x1ab685
+lookup table: Total Count(CPU count) = 0x18473a
 
-RESULT segments=1 instructions=129851 cycles=85284 total_cycles=3834162 total_retired=158808
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=12660989491735867636 soc_ticks=1750661 rd_req=333 wr_req=0 rd_bytes=21312 wr_bytes=0 r_count=333 r_wait=55644 b_count=0 b_wait=0
 
+ISSUE single=513805 dual=381032 triple=434333 streaming=5060 redirect=754 dbusy=1540 ibusy=4290 md=129960 tlb=0 ctrl=670 empty=749 dep=119317
+ISSUE branches=191714 missed=782 cond=63742 cond_missed=463 squashed=1619 ld_dep=83900
+ISSUE i_miss=328 d_miss=4 st_miss=4 wb=0 bus_reads=5 uncached=17 maintenance=0
+ISSUE solo_queue=733 solo_serial=160782 solo_branch=42041 solo_mem=256903 solo_dep=53346
+
+RESULT segments=1 instructions=2595500 cycles=1591510 total_cycles=5340478 total_retired=2624545
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === loop_induction ===
 loop induction test begin.
 loop induction PASS!
-loop induction: Total Count(SoC count) = 0x49f9a
-loop induction: Total Count(CPU count) = 0x433a0
+loop induction: Total Count(SoC count) = 0x5f6bce
+loop induction: Total Count(CPU count) = 0x56bec1
 
-RESULT segments=1 instructions=532612 cycles=275456 total_cycles=2999517 total_retired=557355
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=855349028295944133 soc_ticks=6253518 rd_req=179 wr_req=0 rd_bytes=11456 wr_bytes=0 r_count=179 r_wait=29680 b_count=0 b_wait=0
 
+ISSUE single=1064845 dual=2672641 triple=1464501 streaming=0 redirect=194 dbusy=1206 ibusy=1157 md=0 tlb=0 ctrl=43 empty=169 dep=480261
+ISSUE branches=2448692 missed=195 cond=1296300 cond_missed=132 squashed=334 ld_dep=208282
+ISSUE i_miss=179 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=18 maintenance=0
+ISSUE solo_queue=240 solo_serial=512080 solo_branch=128105 solo_mem=280274 solo_dep=144146
+
+RESULT segments=1 instructions=10802622 cycles=5685017 total_cycles=8409826 total_retired=10827491
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === my_memcmp ===
 memcmp test begin.
 memcmp PASS!
-memcmp: Total Count(SoC count) = 0xa971
-memcmp: Total Count(CPU count) = 0x9874
+memcmp: Total Count(SoC count) = 0xccd85
+memcmp: Total Count(CPU count) = 0xba1fa
 
-RESULT segments=1 instructions=125226 cycles=39433 total_cycles=5704714 total_retired=161371
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=15354458096360235794 soc_ticks=839045 rd_req=182 wr_req=0 rd_bytes=11648 wr_bytes=0 r_count=182 r_wait=30152 b_count=0 b_wait=0
 
+ISSUE single=41983 dual=42513 triple=328198 streaming=347962 redirect=105 dbusy=17 ibusy=1089 md=0 tlb=0 ctrl=83 empty=263 dep=555
+ISSUE branches=1065952 missed=106 cond=717380 cond_missed=85 squashed=236 ld_dep=472
+ISSUE i_miss=182 d_miss=0 st_miss=0 wb=0 bus_reads=0 uncached=17 maintenance=0
+ISSUE solo_queue=220 solo_serial=85 solo_branch=41243 solo_mem=306 solo_dep=129
+
+RESULT segments=1 instructions=2502771 cycles=762768 total_cycles=6428556 total_retired=2539038
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
 === minmax_sequence ===
 minmax sequence test begin.
 minmax sequence PASS!
-minmax sequence: Total Count(SoC count) = 0x2cabd
-minmax sequence: Total Count(CPU count) = 0x286bc
+minmax sequence: Total Count(SoC count) = 0x33f368
+minmax sequence: Total Count(CPU count) = 0x2f36a4
 
-RESULT segments=1 instructions=260049 cycles=166339 total_cycles=2901181 total_retired=284990
-- /home/hyh/dev/loongson/pure_ai/build/p119/tb/nscscc_tb.sv:159: Verilog $finish
+BUS path=6018831508816053836 soc_ticks=3404648 rd_req=397 wr_req=0 rd_bytes=25408 wr_bytes=0 r_count=397 r_wait=71716 b_count=0 b_wait=0
+
+ISSUE single=1148655 dual=1072269 triple=678657 streaming=0 redirect=21778 dbusy=2186 ibusy=43134 md=360 tlb=0 ctrl=1084 empty=21051 dep=105960
+ISSUE branches=1275264 missed=21902 cond=868665 cond_missed=16366 squashed=41015 ld_dep=103737
+ISSUE i_miss=370 d_miss=25 st_miss=25 wb=0 bus_reads=27 uncached=17 maintenance=0
+ISSUE solo_queue=155328 solo_serial=386119 solo_branch=211006 solo_mem=101175 solo_dep=295027
+
+RESULT segments=1 instructions=5199486 cycles=3095134 total_cycles=5829269 total_retired=5224602
+- ./build/compare/models/ours/default/stage/nscscc_tb.sv:341: Verilog $finish
