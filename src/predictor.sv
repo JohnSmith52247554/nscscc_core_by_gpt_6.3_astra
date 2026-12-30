@@ -100,14 +100,14 @@ module fetch_predictor(
         for (int j=1;j<6;j++) key_pc[j] <= key_pc[j-1];
     end
 
-    (* ram_style="distributed" *) logic [31:0] outcomes [0:511];
+    (* ram_style="distributed" *) logic [47:0] outcomes [0:511];
     initial for (int j=0;j<512;j++) outcomes[j]=0;
     wire [8:0] local_id = key_pc[0][8:0];
-    logic [31:0] past, recent;
+    logic [47:0] past, recent;
     always_ff @(posedge clk) begin
         past <= outcomes[local_id];
-        recent <= {outcomes[local_id][30:0],actual[0]};
-        if (learn[0]) outcomes[local_id] <= {outcomes[local_id][30:0],actual[0]};
+        recent <= {outcomes[local_id][46:0],actual[0]};
+        if (learn[0]) outcomes[local_id] <= {outcomes[local_id][46:0],actual[0]};
     end
 
     // An entry holds valid, a five-bit signature and a two-bit counter.
@@ -142,8 +142,8 @@ module fetch_predictor(
                                         {actual[3],!actual[3]};
         wire [7:0] value = {1'b1,write_key[15:11],adjusted};
         always_ff @(posedge clk) begin
-            prev_key <= pattern(key_pc[1],past & MASK);
-            next_key <= pattern(key_pc[1],recent & MASK);
+            prev_key <= pattern(key_pc[1],past[31:0] & MASK);
+            next_key <= pattern(key_pc[1],recent[31:0] & MASK);
             prior <= trained[prev_key[10:0]];
             likely <= predicted[next_key[10:0]];
             write_key <= prev_key;
@@ -157,6 +157,36 @@ module fetch_predictor(
             after_valid[r] <= likely[7:2]=={1'b1,next_tag} && (likely[1]==likely[0]);
             after_sign[r] <= likely[1];
         end
+    end
+
+    // Detect variable-period repetitions in the local outcome stream.
+    // With an exact nonconstant suffix match, reuse the bit that followed
+    // the previous occurrence. Smaller periods take priority. None of
+    // the comparisons or priority encoding is on the PC lookup path.
+    logic [31:0] matches_q, follow_q;
+    logic [7:0] candidate, direction_q;
+    logic [1:0] found, follow;
+    logic periodic, periodic_sign;
+    wire diversity = |recent[15:0] && !(&recent[15:0]);
+    always_ff @(posedge clk) begin
+        for (int k=0;k<32;k++) begin
+            matches_q[k] <= diversity && recent[15:0]==recent[k+1+:16];
+            follow_q[k] <= recent[k];
+        end
+        for (int j=0;j<8;j++) begin
+            candidate[j] <= |matches_q[j*4+:4];
+            direction_q[j] <= matches_q[j*4]   ? follow_q[j*4] :
+                              matches_q[j*4+1] ? follow_q[j*4+1] :
+                              matches_q[j*4+2] ? follow_q[j*4+2] : follow_q[j*4+3];
+        end
+        for (int j=0;j<2;j++) begin
+            found[j] <= |candidate[j*4+:4];
+            follow[j] <= candidate[j*4]   ? direction_q[j*4] :
+                         candidate[j*4+1] ? direction_q[j*4+1] :
+                         candidate[j*4+2] ? direction_q[j*4+2] : direction_q[j*4+3];
+        end
+        periodic <= |found;
+        periodic_sign <= found[0] ? follow[0] : follow[1];
     end
 
     // Use the longest confident match. The chooser only trains on
@@ -203,7 +233,8 @@ module fetch_predictor(
         wire [1:0] confidence = change ? count2(trust,correct) : trust;
         always_ff @(posedge clk) if (learn[5] && decision_slot==s) begin
             chooser[decision_index] <= confidence;
-            direction[decision_index] <= confidence[1] && override_valid ? {2{override_sign}} : 2'b01;
+            direction[decision_index] <= periodic ? {2{periodic_sign}} :
+                                         confidence[1] && override_valid ? {2{override_sign}} : 2'b01;
         end
         wire [3:0] h = history[train];
         assign modal[s] = h[3];

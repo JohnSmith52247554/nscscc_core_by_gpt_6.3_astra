@@ -72,7 +72,7 @@ module core_top (
         logic [6:0] fault;
         logic [4:0] ra,rb,dest;
         logic [3:0] alu;
-        logic sequential,use_pc,use_imm,mem,store,branch,sys,kernel,illegal,md;
+        logic fixed_jump,sequential,use_pc,use_imm,mem,store,branch,sys,kernel,illegal,md;
         logic [2:0] mdop;
     } decoded_t;
     typedef struct packed {
@@ -170,7 +170,7 @@ module core_top (
     // With infrequent corrections the normal predictor is well trained.
     // Reuse a saved path only during a burst of redirects.
     logic boundary;  // change in translation or instruction visibility
-    logic [4:0] recent_redirect;
+    logic [6:0] recent_redirect;
     always_ff @(posedge clk) begin
         if (!resetn || boundary) recent_redirect <= 0;
         else if (redirect) recent_redirect <= '1;
@@ -228,6 +228,11 @@ module core_top (
         .next0(raw[0].npc),.next1(raw[1].npc),.fault0(raw[0].fault),.fault1(raw[1].fault),.*);
     for (genvar l=0;l<2;l++) begin: dec
         assign fetched[l] = fd[l].inst;
+        // A correctly predicted direct B has no register operands or
+        // architectural side effects. Validate its destination before
+        // issue so the other lane can use the normal branch machinery.
+        assign f[l].fixed_jump = fd[l].inst[31:26]==6'h14 &&
+                                 fd[l].pc + {{4{fd[l].inst[9]}},fd[l].inst[9:0],fd[l].inst[25:10],2'b0} == fd[l].npc;
         assign f[l].sequential = fd[l].npc == fd[l].pc+4;
         assign f[l].inst = fd[l].inst;
         assign f[l].pc = fd[l].pc;
@@ -295,12 +300,19 @@ module core_top (
 `endif
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = probe_rec || qcount+{1'b0,ndec} <= 4;
-    assign pop = starting || repeating || stream_step!=0 || !accept || !fv0 ? 0 : fv1 ? 2 : 1;
-    assign push = enter_stream ? (match0 ? 0 : 1) : accept && (!probe_rec || rec_hit) ? ndec : 0;
+    // With one vacant queue entry shift the younger decode word across
+    // and replenish only that lane. This does not depend on same-cycle
+    // issue, and recording/replaying traces still sees complete pairs.
+    wire shift_one = !repeating && !starting && qcount==3 && ndec==2 && !capture && !probe_rec && stream_step==0;
+    assign pop = starting || repeating ? 0 : shift_one ? {1'b0,fv0} : stream_step!=0 || !accept || !fv0 ? 0 : fv1 ? 2 : 1;
+    assign push = enter_stream ? (match0 ? 0 : 1) : shift_one ? 1 : accept && (!probe_rec || rec_hit) ? ndec : 0;
     always_ff @(posedge clk) begin
         if (redirect) begin
             fd[0] <= rec_word(fetched_group[0],0);
             fd[1] <= rec_word(fetched_group[0],1);
+        end else if (shift_one) begin
+            fd[0] <= fd[1];
+            fd[1] <= raw[0];
         end else if (accept && !repeating) begin
             fd[0] <= next_group ? rec_word(cached[group_id],0) : raw[0];
             fd[1] <= next_group ? rec_word(cached[group_id],1) : raw[1];
@@ -311,6 +323,7 @@ module core_top (
         end
         if (!resetn) ndec <= 0;
         else if (redirect) ndec <= boundary ? 0 : fetched_group[0].pair_valid ? 2 : 1;
+        else if (shift_one) ndec <= fv0 ? 2 : 1;
         else if (enter_stream) ndec <= 0;
         else if (starting && drained || repeating) ndec <= 2;
         else if (accept) ndec <= next_group ? (cached[group_id].pair_valid ? 2 : 1) : pop;
@@ -532,12 +545,24 @@ module core_top (
     function automatic logic fast_mul(input decoded_t op);
         fast_mul = op.md && !op.mdop[2];
     endfunction
-    wire dual_x = xv1 && x0.mem && x1.mem;
+    // Paired loads, or a multiply with a following load, produce two
+    // delayed results. Keep the multiplier on forwarding port zero.
+    // The dependent ADD and MUL.W share the multiplier partial
+    // products. Both destinations remain independently visible.
+    logic xaddmul, maddmul;
+    wire xslow1 = x1.mem || x1.md || xaddmul;
+    wire mslow1 = m1.mem || m1.md || maddmul;
+    wire addmul = q0.md && q0.mdop==0 && (l1.pair_a ^ l1.pair_b) &&
+                  (q1.inst[31:15]==17'h020 || q1.inst[31:22]==10'h00a);
+    wire two_late_x = xv1 && ((x0.mem || x0.md) && xslow1 || x1.md);
+    wire two_late_m = mv1 && ((m0.mem || m0.md) && mslow1 || m1.md);
     wire dual_m = mv1 && m0.mem && m1.mem;
     logic xl0_used,xl1_used, x0_interlock, x0_late, m0_late;
     always_ff @(posedge clk) if (advance) begin
         xl0_used <= |l0;
-        xl1_used <= |l1;
+        xl1_used <= |l1 && !addmul;
+        xaddmul <= addmul;
+        maddmul <= xv1 && xaddmul;
         x0_interlock <= q0.mem || q0.sys || q0.md;
         x0_late <= (q0.mem && !q0.store) || fast_mul(q0);
         m0_late <= x0_late;
@@ -553,12 +578,12 @@ module core_top (
             b = n!=0 && xv1 && x1.dest==n;
             c = n!=0 && mv0 && m0.dest==n;
             d = n!=0 && mv1 && m1.dest==n;
-            producer.wait_x = (a && x0_interlock) || (b && x1.mem);
-            producer.from_x_load = b ? x1.mem && !x1.store : a && x0_late;
+            producer.wait_x = (a && x0_interlock) || (b && xslow1);
+            producer.from_x_load = b ? xslow1 && !x1.store : a && x0_late;
             producer.prev = {b && xl1_used, !b && a && xl0_used};
-            producer.load_m = !a && !b && (d ? m1.mem : c && m0_late);
-            producer.load_second = !a && !b && d && dual_m;
-            producer.late = b ? xl1_used : a ? xl0_used : d ? m1.mem : c && m0_late;
+            producer.load_m = !a && !b && (d ? mslow1 : c && m0_late);
+            producer.load_second = !a && !b && d && two_late_m;
+            producer.late = b ? xl1_used : a ? xl0_used : d ? mslow1 : c && m0_late;
         end
     endfunction
     dep_t da0,db0,da1,db1;
@@ -571,11 +596,24 @@ module core_top (
     wire late0 = da0.late || db0.late;
     wire late1 = da1.late || db1.late || l1.pair_a || l1.pair_b;
     wire bad_mul = q0.md && (q0.mdop[2] ? late0 :
-                    da0.load_second || db0.load_second || |da0.prev || |db0.prev ||
-                    (m0.md && (da0.load_m || db0.load_m)));
+                    |da0.prev || |db0.prev ||
+                    ((m0.md || (mv1 && m1.md)) && (da0.load_m || db0.load_m)));
+    // A zero-offset address can consume the preceding late ALU result.
+    // Word pointers can also feed the address adder from port zero in P.
+    wire raw_pointer = da0.load_m && !da0.load_second && !m0.md &&
+                       (m0.mem ? m0.inst[23] : m1.inst[23]);
+    wire alu_pointer = |da0.prev && q0.imm==0;
+    wire bypass_address = !q0.sys && (raw_pointer || alu_pointer);
+    logic [3:0] pointer_x, pointer_m;
+    always_ff @(posedge clk) if (advance) begin
+        pointer_x <= q0.mem && bypass_address ?
+                     {1'b0,raw_pointer,da0.prev} : 4'b1000;
+        pointer_m <= pointer_x;
+    end
     wire block0 = da0.wait_x || db0.wait_x || bad_mul ||
-                  ((q0.sys || win[0].indirect) && late0) || (q0.mem && da0.late);
-    // pair_ok already excludes system and multiply operations from slot 1.
+                  ((q0.sys || win[0].indirect) && late0) || (q0.mem && da0.late && !bypass_address);
+    // The second multiplier accepts independent operands resolved in X.
+    // Products never cascade through another DSP in the same cycle.
     wire block1 = da1.wait_x || db1.wait_x || (win[1].indirect && late1) ||
                   (q1.mem && (da1.late || l1.pair_a));
     // Conditional branches may consume a load in the same packet or
@@ -598,18 +636,39 @@ module core_top (
     logic early_taken, wrong_target0, wrong_target1;
     wire memory_safe = (!near_branch || !q1.store) && !win[0].indirect;
     logic [1:0] xnear, mnear, xnear1, xslot1;
-    wire forward_store0 = !(dual_x && q0.rb==x1.dest) && q0.store && !q0.sys &&
+    wire forward_store0 = q0.store && !q0.sys &&
                           db0.from_x_load && !da0.from_x_load && !da0.late;
-    wire forward_store1 = !(dual_x && q1.rb==x1.dest) && q1.store && !q1.sys &&
+    wire forward_store1 = q1.store && !q1.sys &&
                           !l1.pair_b && db1.from_x_load && !da1.from_x_load &&
                           !da1.late && !l1.pair_a;
+    // The data of a dependent store may consume the ALU result
+    // after its final computation in M. Address formation stays early.
+    wire store_pair = q1.store && l1.pair_b && !l1.pair_a && !q0.branch;
+    logic xstore_pair, mstore_pair, pstore_pair;
+    always_ff @(posedge clk) begin
+        if (advance) begin
+            xstore_pair <= store_pair;
+            mstore_pair <= xv1 && xstore_pair;
+        end
+        if (!d_busy) pstore_pair <= mstore_pair;
+    end
     logic xstore, mstore, xstore1;
+    // The prior packet may itself contain two memory operations. Keep
+    // the producing port from issue through store lookup and miss replay.
+    logic [1:0] xstore_port;
+    logic mstore_port, pstore_port;
+    always_ff @(posedge clk) begin
+        if (advance) begin
+            xstore_port <= {two_late_x && q1.rb==x1.dest,two_late_x && q0.rb==x1.dest};
+            mstore_port <= xv1 && x1.store ? xstore_port[1] : xstore_port[0];
+        end
+        if (!d_busy) pstore_port <= mstore_port;
+    end
     logic [1:0] xslot,m_slot;
-    // A load or full store and a following load can share one translation in a
+    // A load or store and a following load can share one translation in a
     // direct segment, or within a mapped 4 KiB page. Any uncertainty
     // about the second access replays that instruction by itself.
-    wire dual_pair = q0.mem && (!q0.store || q0.inst[23]) && q1.mem && !q1.store &&
-                     (q1.inst[25] || q1.inst[23]);
+    wire dual_pair = q0.mem && q1.mem && !q1.store;
     logic [31:0] address2;
     logic pair_ok;
     // Fold the two signed 12-bit immediates during issue. A pointer
@@ -628,7 +687,7 @@ module core_top (
                         (!q1.store || l1.pair_b || !db1.wait_x);
     wire address_pair = can_add_address && !late0;
     wire needs_early = (q0.branch && q1.mem && !near_branch) ||
-                       (!fuse_pair && (l1.pair_a || l1.pair_b));
+                       (!fuse_pair && !addmul && !store_pair && (l1.pair_a || l1.pair_b));
     logic x_address_pair;
     wire irq;
     always_comb begin
@@ -645,11 +704,11 @@ module core_top (
     end
     always_comb begin
         pair_ok = qcount>=2 && !q0.sys && !q1.sys && !q0.fault[6] && !q1.fault[6]
-               && !q1.md
-               && !(q0.branch && (q1.branch || (q1.mem && !memory_safe)))
-               && (dual_pair || !((q0.mem || q0.md) && q1.mem))
-               && (q0.branch || q0.sequential) && (fuse_pair || !((q0.mem || q0.md) && (l1.pair_a || l1.pair_b)))
-               && !(xfused && q1.mem) && (!near_branch || q1.sequential) &&
+               && (!q1.md || (!q1.mdop[2] && !late1 && !(q0.md && q0.mdop[2])))
+               && !(q0.branch && ((q1.branch && !q0.fixed_jump && !q1.fixed_jump) || (q1.mem && !memory_safe)))
+               && (dual_pair || fast_mul(q0) || !((q0.mem || q0.md) && q1.mem))
+               && (q0.branch || q0.sequential) && (fuse_pair || addmul || !((q0.mem || q0.md) && (l1.pair_a || l1.pair_b)))
+               && !(xfused && q1.mem) && (!near_branch || (q1.sequential && !q1.branch)) &&
                   !(needs_early && late0);
         // Arbitration of slot 1 runs independently of first-slot stalls.
         together = pair_ok && (near1 || can_add_address || !block1 || forward_store1);
@@ -694,6 +753,11 @@ module core_top (
     wire [31:0] btarget0=(x0.inst[31:26]==6'h13 ? a0:x0.pc)+x0.imm;
     wire [31:0] btarget1=(x1.inst[31:26]==6'h13 ? a1:x1.pc)+x1.imm;
     logic [31:0] ma1,mb1,last_load,last_second;
+    logic [31:0] normal_address,pointer_address;
+    assign dva = ({32{pointer_m[3]}} & normal_address) |
+                 ({32{pointer_m[2]}} & pointer_address) |
+                 ({32{pointer_m[1]}} & p1.value) |
+                 ({32{pointer_m[0]}} & p0.value);
     // The M-stage data mux uses a registered one-hot select per input.
     // Select preparation is independent of the arithmetic carry chains.
     logic [5:0] ma0_sel,mb0_sel,ma1_sel,mb1_sel;
@@ -733,7 +797,7 @@ module core_top (
         wrong_fall0 <= x0.pc+4 != x0.npc;
         wrong_fall1 <= x1.pc+4 != x1.npc;
     end
-    wire x_use1 = xv1 && !x0.branch;
+    wire x_use1 = xv1 && (!x0.branch || (x0.fixed_jump && x1.branch));
     logic m_use1;
     always_ff @(posedge clk) if (advance) m_use1 <= x_use1;
     // Prepare truth tables in X. Each lane selects its outcome in one
@@ -783,15 +847,15 @@ module core_top (
         if (advance) begin
             x_address_pair <= address_pair;
             xstore <= forward_store0;
-            xstore1 <= forward_store1;
+            xstore1 <= forward_store1 || store_pair;
             mstore <= xstore || (xv1 && xstore1);
             xnear <= near_branch ? near_args : 0;
             xnear1 <= near1 ? near1_args : 0;
-            xslot1 <= {xv1 && x1.mem && x1.dest==q1.ra,
-                       xv1 && x1.mem && x1.dest==q1.rb};
+            xslot1 <= {xv1 && xslow1 && x1.dest==q1.ra,
+                       xv1 && xslow1 && x1.dest==q1.rb};
             mnear <= xv1 && x1.branch ? xnear1 : xnear;
-            xslot <= {xv1 && x1.mem && x1.dest==q0.ra,
-                      xv1 && x1.mem && x1.dest==q0.rb};
+            xslot <= {xv1 && xslow1 && x1.dest==q0.ra,
+                      xv1 && xslow1 && x1.dest==q0.rb};
             m_slot <= xv1 && x1.branch ? xslot1 : xslot;
             x0 <= q0;
             x1 <= q1;
@@ -808,7 +872,8 @@ module core_top (
             ml0 <= xl0;
             ml1 <= xl1;
             address2 <= a1 + x1.imm;
-            dva <= xv1 && x1.mem && !x0.mem ?
+            pointer_address <= (deferred ? deferred_data : load_data) + x0.imm;
+            normal_address <= xv1 && x1.mem && !x0.mem ?
                    (x_address_pair ? (a0 + pair_offset) : (a1 + x1.imm)) : (a0 + x0.imm);
             branch_target <= x_use1 ? btarget1 : btarget0;
         end
@@ -1029,9 +1094,15 @@ module core_top (
     wire wrong0 = yes0 ? wrong_target0 : wrong_fall0;
     wire wrong1 = yes1 ? wrong_target1 : wrong_fall1;
     wire mispredict = m_use1 ? wrong1 : wrong0;
-    wire stale_slot = m0.branch && mv1 && wrong_fall1;
+    wire stale_slot = m0.branch && !m_use1 && mv1 && !m1.fixed_jump && wrong_fall1;
     wire fused = mv1 && m0.mem && m1.branch && (ml1.pair_a || ml1.pair_b);
     wire delayed = fused || |mnear;
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && mv1 && m0.branch && m1.branch) begin
+        if (m_use1) begin assert(m0.inst[31:26]==6'h14 && !wrong0); end
+        else begin assert(m1.inst[31:26]==6'h14 && !wrong1); end
+    end
+`endif
     typedef struct packed {
         logic [31:0] a,b;
         logic [31:0] pc, target, inst, pkt;
@@ -1067,6 +1138,23 @@ module core_top (
     logic [31:0] skip_pc;
     assign redirect_pc = loop_go ? loop_pc : cmp_sel ? (cmp_taken_q ? cmp_jump_q : cmp_linear_q) :
                          trap_sel ? fault_q : skip_q ? skip_pc : jump_sel ? jump_q : linear_q;
+    // A deferred load comparison and a branch without dependencies can
+    // retire together. Prioritise the latter (possibly a call or return)
+    // and remember the older conditional for the next idle training slot.
+    wire immediate_branch = update && !delayed;
+    logic saved_cmp, saved_taken;
+    logic [31:0] saved_pkt, saved_pc, saved_inst, saved_target;
+    always_ff @(posedge clk) begin
+        saved_cmp <= resetn && ((late_valid && immediate_branch) ||
+                                (saved_cmp && (late_valid || immediate_branch)));
+        if (late_valid && immediate_branch) begin
+            saved_pkt <= cmp_w.pkt;
+            saved_pc <= cmp_w.pc;
+            saved_inst <= cmp_w.inst;
+            saved_target <= cmp_w.target;
+            saved_taken <= late_taken;
+        end
+    end
     // No memory or serial instruction is admitted in the first shadow
     // packet behind a fused branch. On a miss cancel the second packet
     // at the D-cache request register and the first at the register file.
@@ -1080,12 +1168,12 @@ module core_top (
         end
         if (!d_busy) cmp_p <= cmp_m;
         cmp_w <= pending_cmp ? cmp_p : cmp_m;
-        train <= resetn && (late_valid || (update && !delayed));
-        train_taken <= late_valid ? late_taken : taken;
-        train_pc <= late_valid ? cmp_w.pc : branch_pc;
-        train_target <= late_valid ? cmp_w.target : branch_target;
-        train_inst <= late_valid ? cmp_w.inst : branch_inst;
-        train_pkt <= late_valid ? cmp_w.pkt : packet_pc;
+        train <= resetn && (immediate_branch ? !late_wrong : late_valid || saved_cmp);
+        train_taken <= immediate_branch ? taken : late_valid ? late_taken : saved_taken;
+        train_pc <= immediate_branch ? branch_pc : late_valid ? cmp_w.pc : saved_pc;
+        train_target <= immediate_branch ? branch_target : late_valid ? cmp_w.target : saved_target;
+        train_inst <= immediate_branch ? branch_inst : late_valid ? cmp_w.inst : saved_inst;
+        train_pkt <= immediate_branch ? packet_pc : late_valid ? cmp_w.pkt : saved_pkt;
         if (!resetn) redirect <= 0;
         else if (late_wrong || replay_stream || leave_stream) redirect <= 1;
         else if (redirect) redirect <= 0;
@@ -1113,22 +1201,24 @@ module core_top (
         endcase
     end
     wire [31:0] load_data,raw_second;
-    // Narrow signed loads stay on port 0. The second port only needs
-    // byte selection and masking, without a sign tree at the RAM output.
-    logic [1:0] offset2;
-    logic wide2, mid2;
+    // The two load ports sign-extend independently.
+    logic [1:0] offset2, sign_index2;
+    logic wide2, mid2, signed2;
     always_ff @(posedge clk) if (!d_busy) begin
         offset2 <= address2[1:0];
+        sign_index2 <= {address2[1],address2[0] || m1.inst[22]};
+        signed2 <= !m1.inst[25] && !m1.inst[23];
         wide2 <= m1.inst[23];
         mid2 <= m1.inst[23] || m1.inst[22];
     end
-    wire [31:0] load_second = {raw_second[31:16] & {16{wide2}},
-                               (offset2[1] ? raw_second[31:24] : raw_second[15:8]) & {8{mid2}},
+    wire sign2 = signed2 && raw_second[{sign_index2,3'b111}];
+    wire [31:0] load_second = {wide2 ? raw_second[31:16] : {16{sign2}},
+                               mid2 ? (offset2[1] ? raw_second[31:24] : raw_second[15:8]) : {8{sign2}},
                                raw_second[8*offset2+:8]};
     wire launch = !read_exit && ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     dcache l1d(.access(launch && !late_wrong && !deny_load),.addr(op_addr),.cached(dcached),.wr(store),
                .dual(dual_access),.addr2(phys2),.rdata2(raw_second),
-               .recent_store(mstore),.recent_data(last_load),
+               .recent_store(mstore),.recent_data(pstore_pair ? p0.value : pstore_port ? last_second : last_load),
                .cmd(dcmd),.wdata(write_data),.strb(byte_mask),.busy(d_busy),
                .rdata(load_data),.*);
     wire [31:0] value0 = m0.md ? md_result : is_sc ? {31'b0,llbit} :
@@ -1165,7 +1255,47 @@ module core_top (
     wire [47:0] carries = (out_pair & lo_hi) | (out_pair & hi_lo) | (lo_hi & hi_lo);
     wire [47:0] upper_product = xor_terms + (carries << 1);
     wire [31:0] product = product_high ? upper_product[47:16] : {upper_product[15:0],ll[15:0]};
+    // Independent multiplier in slot one. Use the ordinary registered
+    // X operands and keep its writeback on the second delayed-result bus.
+    logic pmul1, high1;
+    logic [31:0] ll1, hh1;
+    logic [32:0] lh1, hl1;
+    wire signed [16:0] al1 = {1'b0,ma1[15:0]};
+    wire signed [16:0] bl1 = {1'b0,mb1[15:0]};
+    wire signed [16:0] ah1 = {m1.mdop==1 && ma1[31],ma1[31:16]};
+    wire signed [16:0] bh1 = {m1.mdop==1 && mb1[31],mb1[31:16]};
+    always_ff @(posedge clk) if (!d_busy) begin
+        ll1 <= al1*bl1;
+        hh1 <= ah1*bh1;
+        lh1 <= al1*bh1;
+        hl1 <= ah1*bl1;
+        high1 <= m1.mdop!=0;
+        pmul1 <= mv1 && m1.md;
+    end
+    wire [47:0] double1 = {hh1,ll1[31:16]};
+    wire [47:0] low_high1 = {{15{lh1[32]}},lh1};
+    wire [47:0] high_low1 = {{15{hl1[32]}},hl1};
+    wire [47:0] xor1 = double1 ^ low_high1 ^ high_low1;
+    wire [47:0] carries1 = (double1 & low_high1) | (double1 & high_low1) | (low_high1 & high_low1);
+    wire [47:0] upper1 = xor1 + (carries1 << 1);
+    wire [31:0] product1 = high1 ? upper1[47:16] : {upper1[15:0],ll1[15:0]};
+    logic accumulate;
+    logic [31:0] addend;
+    always_ff @(posedge clk) if (!d_busy) begin
+        accumulate <= maddmul;
+        addend <= ml1.pair_a ? lb1 : la1;
+    end
+    // The two cross terms contribute only to the upper half.
+    // Compress these with the high halves of LL and the addend.
+    wire [15:0] carry1 = (lh[15:0] & hl[15:0]) |
+                          (ll[31:16] & (lh[15:0] | hl[15:0]));
+    wire [15:0] sum1 = lh[15:0] ^ hl[15:0] ^ ll[31:16];
+    wire [15:0] carry2 = (sum1 & (carry1 << 1)) |
+                          (addend[31:16] & (sum1 | (carry1 << 1)));
+    wire [15:0] sum2 = sum1 ^ (carry1 << 1) ^ addend[31:16];
+    wire [31:0] mac_value = {sum2,ll[15:0]} + {carry2[14:0],1'b0,addend[15:0]};
     wire [31:0] extended, prior_value, w_value0, w_value1;
+    wire [31:0] second_result = pmul || pmul1 ? w_value1 : load_second;
     // P can retire while M is waiting on a TLB walk or the divider. Keep
     // the older load available for M until this transfer actually advances.
     logic deferred;
@@ -1174,14 +1304,14 @@ module core_top (
         if (!resetn) deferred <= 0;
         else if (advance) begin
             deferred <= 0;
-            if (deferred || ((pload || pdual) && p0.valid)) begin
+            if (deferred || ((pload || pdual || pmul1) && p0.valid)) begin
                 last_load <= prior_value;
-                last_second <= deferred ? deferred_second : load_second;
+                last_second <= deferred ? deferred_second : second_result;
             end
-        end else if (!d_busy && (pload || pdual) && p0.valid) begin
+        end else if (!d_busy && (pload || pdual || pmul1) && p0.valid) begin
             deferred <= 1;
             deferred_data <= extended;
-            deferred_second <= load_second;
+            deferred_second <= second_result;
         end
     end
 `ifndef SYNTHESIS
@@ -1220,10 +1350,11 @@ module core_top (
         assign low_byte[bit_no] = column[byte_index];
         assign mid_byte[bit_no] = upper[byte_index];
     end
-    wire select0 = pload && !planesel;
+    wire select0 = pload && (!planesel || pmul);
     wire select1 = pload && planesel && !pdual;
     wire use_load = !deferred && !pmul;
-    wire [5:0] take_load = {xl0.load_b && use_load, xl0.load_a && use_load,
+    wire [5:0] take_load = {xl0.load_b && !xl0.second_b && use_load,
+                            xl0.load_a && !xl0.second_a && use_load,
                             select1, select0 && !pmul, use_load, !pmul};
     // A destination choosing memory contributes zero from every other
     // source. Retain the one-hot terms so the final OR stays local.
@@ -1234,11 +1365,17 @@ module core_top (
     assign other[2] = ({32{!select0}} & p0.value) | ({32{select0 && pmul}} & product);
     // The multiply result is always in lane 0. Back-to-back dependent
     // multiplies wait for W, keeping the DSP inputs off the product path.
-    assign other[3] = ({32{pdual}} & load_second) | ({32{!pdual && !select1}} & p1.value);
+    assign other[3] = ({32{pdual}} & load_second) | ({32{accumulate}} & mac_value) |
+                      ({32{pmul1}} & product1) |
+                      ({32{!pdual && !select1 && !accumulate && !pmul1}} & p1.value);
     assign other[4] = ({32{!xl0.load_a}} & a0) |
-                      ({32{xl0.load_a && deferred}} & deferred_data);
+                      ({32{xl0.load_a && !xl0.second_a && deferred}} & deferred_data) |
+                      ({32{xl0.second_a && !deferred}} & load_second) |
+                      ({32{xl0.second_a && deferred}} & deferred_second);
     assign other[5] = ({32{!xl0.load_b}} & b0) |
-                      ({32{xl0.load_b && deferred}} & deferred_data);
+                      ({32{xl0.load_b && !xl0.second_b && deferred}} & deferred_data) |
+                      ({32{xl0.second_b && !deferred}} & load_second) |
+                      ({32{xl0.second_b && deferred}} & deferred_second);
     wire [31:0] routed [0:5];
     for (genvar sink=0; sink<6; sink++) begin : write_data_mux
         wire take = take_load[sink];
@@ -1283,7 +1420,7 @@ module core_top (
             sign_enable <= !load_unsigned && !size[1] && !(size==1 && &dva[1:0]);
             pbyte <= size==0;
             pword <= size[1];
-            planesel <= secondary_mem;
+            planesel <= secondary_mem && !store;
             pdual <= dual_access;
             w0 <= p0;
             w1 <= p1;
