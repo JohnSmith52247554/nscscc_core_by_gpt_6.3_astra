@@ -141,7 +141,6 @@ module privileged #(
         wire misalign = FETCH && |va[1:0];
         wire use_tlb = paging && !window0 && !window1 && !misalign;
         if (FETCH) assign idirect = !use_tlb;
-        else assign ddirect = !use_tlb;
         wire [2:0] segment = window0 ? dmw0[27:25] : window1 ? dmw1[27:25] : va[31:29];
         wire [1:0] direct_mat = window0 ? dmw0[5:4] : window1 ? dmw1[5:4] :
                                 FETCH ? crmd[6:5] : crmd[8:7];
@@ -174,6 +173,9 @@ module privileged #(
             // A segment match therefore selects the PPN for the cache
             // in parallel with the full VPN and store-permission check.
             wire page_segment = step == READY && key[31:29] == va[31:29];
+            // The paired port only consumes ddirect on a completed
+            // translation. Use the same segment test as the first port.
+            assign ddirect = !page_segment;
             wire [2:0] high = ({3{!paging}} & va[31:29]) |
                               ({3{window0}} & dmw0[27:25]) |
                               ({3{window1 && !window0}} & dmw1[27:25]) |

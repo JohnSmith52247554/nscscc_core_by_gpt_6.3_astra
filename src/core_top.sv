@@ -145,7 +145,7 @@ module core_top (
                         (push!=2 || (!fd[1].fault[6] && fd[1].pc[31:12]==rec_pc[31:12]));
     // With infrequent corrections the normal predictor is well trained.
     // Reuse a saved path only during a burst of redirects.
-    wire boundary;  // change in translation or instruction visibility
+    logic boundary;  // change in translation or instruction visibility
     logic [4:0] recent_redirect;
     always_ff @(posedge clk) begin
         if (!resetn || boundary) recent_redirect <= 0;
@@ -263,13 +263,15 @@ module core_top (
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn) begin
         assert(qcount<=4);
+        if (probe_rec) assert(!fv0);
+        if (capture && rec_count==0 && push!=0) assert(fd[0].pc==rec_pc);
         if (qcount!=0) assert(win[0] == ticket(queue[qhead]));
         if (qcount>=2) assert(win[1] == ticket(queue[h1]));
     end
 `endif
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = probe_rec || qcount+{1'b0,ndec} <= 4;
-    assign pop = next_group || !accept || !fv0 ? 0 : fv1 ? 2 : 1;
+    assign pop = stream_step!=0 || !accept || !fv0 ? 0 : fv1 ? 2 : 1;
     assign push = accept && (!probe_rec || rec_hit) ? ndec : 0;
     always_ff @(posedge clk) begin
         if (redirect) begin
@@ -464,7 +466,7 @@ module core_top (
     // Registered outcome and target checks suppress a wrong-path access
     // before the translation and exception checks in M.
     logic early_taken, wrong_target0, wrong_target1;
-    wire memory_safe = !near_branch && !late0 && !win[0].indirect;
+    wire memory_safe = !near_branch && !win[0].indirect;
     logic [1:0] xnear, mnear, xnear1, xslot1;
     wire forward_store0 = !(dual_x && q0.rb==x1.dest) && q0.store && !q0.sys &&
                           db0.from_x_load && !da0.from_x_load && !da0.late;
@@ -491,9 +493,12 @@ module core_top (
         x_increment <= increment;
     end
     wire [31:0] pair_offset = x_increment ? {{19{combined[12]}},combined} : b0;
-    wire address_pair = q1.mem && (increment || q1.imm==0) && l1.pair_a && !q0.branch &&
-                        q0.alu==0 && !q0.md && !q0.mem && !late0 &&
+    wire can_add_address = q1.mem && (increment || q1.imm==0) && l1.pair_a && !q0.branch &&
+                        q0.alu==0 && !q0.md && !q0.mem &&
                         (!q1.store || l1.pair_b || !db1.wait_x);
+    wire address_pair = can_add_address && !late0;
+    wire needs_early = (q0.branch && q1.mem) ||
+                       (!fuse_pair && (l1.pair_a || l1.pair_b));
     logic x_address_pair;
     wire irq;
     always_comb begin
@@ -513,10 +518,11 @@ module core_top (
                && !q1.md
                && !(q0.branch && (q1.branch || (q1.mem && !memory_safe)))
                && (dual_pair || !((q0.mem || q0.md) && q1.mem))
-               && (q0.branch || q0.sequential) && (fuse_pair || !((q0.mem || q0.md || late0) && (l1.pair_a || l1.pair_b)))
-               && !(xfused && q1.mem) && (!near_branch || q1.sequential);
+               && (q0.branch || q0.sequential) && (fuse_pair || !((q0.mem || q0.md) && (l1.pair_a || l1.pair_b)))
+               && !(xfused && q1.mem) && (!near_branch || q1.sequential) &&
+                  !(needs_early && late0);
         // Arbitration of slot 1 runs independently of first-slot stalls.
-        together = pair_ok && (near1 || address_pair || !block1 || forward_store1);
+        together = pair_ok && (near1 || can_add_address || !block1 || forward_store1);
         dispatch = advance && (!sleeping || irq) && qcount!=0 &&
                  !(xfused && (q0.mem || q0.sys || q0.md || q0.fault[6])) &&
                  (near_branch || forward_store0 || !block0);
@@ -525,9 +531,12 @@ module core_top (
 
     function automatic logic [31:0] alu(input decoded_t op, input logic [31:0] a,b);
         logic [31:0] u,v;
+        logic [32:0] right;
         begin
             u=a;
             v=b;
+            // A single signed shifter implements both right shifts.
+            right = $signed({op.alu==10 && u[31],u}) >>> v[4:0];
             case(op.alu)
                 1: alu=u-v;
                 2: alu={31'b0,$signed(u)<$signed(v)};
@@ -537,8 +546,7 @@ module core_top (
                 6: alu=u|v;
                 7: alu=u^v;
                 8: alu=u<<v[4:0];
-                9: alu=u>>v[4:0];
-                10: alu=$signed(u)>>>v[4:0];
+                9,10: alu=right[31:0];
                 default: alu=u+v;
             endcase
             if (op.branch) alu=op.pc+4;
@@ -844,7 +852,9 @@ module core_top (
     wire [31:0] predicted = m_use1 ? m1.npc : m0.npc;
     wire serialize = cacop || is_ibar || is_idle || is_ertn || write_csr ||
                      (inst[31:24]==8'h06 && !cacop);
-    assign boundary = exc || (sys_commit && serialize) || fence_i;
+    // Invalidate at the redirect edge. The offending instruction has
+    // committed, and no new path can use a trace before this edge.
+    always_ff @(posedge clk) boundary <= resetn && (exc || (sys_commit && serialize) || fence_i);
     wire bad_target = m_use1 ? wrong_target1 : wrong_target0;
     wire wrong0 = yes0 ? wrong_target0 : wrong_fall0;
     wire wrong1 = yes1 ? wrong_target1 : wrong_fall1;
