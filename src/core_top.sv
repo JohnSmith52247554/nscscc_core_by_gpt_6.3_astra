@@ -1005,20 +1005,23 @@ module core_top (
                    late_sel(xl1.prev_a,xl1.load_a,xl1.pair_a,xl1.second_a);
         mb1_sel <= late_sel(xl1.prev_b,xl1.load_b,xl1.pair_b,xl1.second_b);
     end
-    function automatic logic [31:0] late_mux(input logic [6:0] sel, input logic [31:0] fallback);
-        late_mux = ({32{sel[6]}} & mr0) | ({32{sel[5]}} & last_load) | ({32{sel[4]}} & last_second) |
-                   ({32{sel[3]}} & p2.value) |
-                   ({32{sel[2]}} & p1.value) | ({32{sel[1]}} & p0.value) | ({32{sel[0]}} & fallback);
+    // Pass every producer explicitly, including data that can change
+    // during an interlock without a change to the forwarding tags.
+    function automatic logic [31:0] late_mux(input logic [6:0] sel,
+        input logic [31:0] fallback, paired, first, second, older0, older1, older2);
+        late_mux = ({32{sel[6]}} & paired) | ({32{sel[5]}} & first) | ({32{sel[4]}} & second) |
+                   ({32{sel[3]}} & older2) | ({32{sel[2]}} & older1) |
+                   ({32{sel[1]}} & older0) | ({32{sel[0]}} & fallback);
     endfunction
-    logic [31:0] la0, lb0, la1, lb1;
+    logic [31:0] la0, lb0, la1, lb1, la2, lb2;
     always_comb begin
-        la0 = late_mux(ma0_sel,ma);
-        lb0 = late_mux(mb0_sel,mb);
-        la1 = late_mux(ma1_sel,ma1);
-        lb1 = late_mux(mb1_sel,mb1);
+        la0 = late_mux(ma0_sel,ma,mr0,last_load,last_second,p0.value,p1.value,p2.value);
+        lb0 = late_mux(mb0_sel,mb,mr0,last_load,last_second,p0.value,p1.value,p2.value);
+        la1 = late_mux(ma1_sel,ma1,mr0,last_load,last_second,p0.value,p1.value,p2.value);
+        lb1 = late_mux(mb1_sel,mb1,mr0,last_load,last_second,p0.value,p1.value,p2.value);
+        la2 = m_use1a ? mr1 : late_mux(ma2_sel,ma2,mr0,last_load,last_second,p0.value,p1.value,p2.value);
+        lb2 = m_use1b ? mr1 : late_mux(mb2_sel,mb2,mr0,last_load,last_second,p0.value,p1.value,p2.value);
     end
-    wire [31:0] la2 = m_use1a ? mr1 : late_mux(ma2_sel,ma2);
-    wire [31:0] lb2 = m_use1b ? mr1 : late_mux(mb2_sel,mb2);
     wire [31:0] final_alu2 = alu(om2,la2,lb2,lb2[4:0],m2.pc+4);
     wire [31:0] store_value = mv1 && m1.mem && !m0.mem ? lb1 : lb0;
     wire [31:0] final_alu0 = alu(om0,la0,lb0,lb0[4:0],m0.pc+4);
@@ -1578,7 +1581,7 @@ module core_top (
     // bit only at the high end of signed MULH. Carry-save reduction
     // in P combines the overlapping three terms before selection.
     logic [31:0] mul_a, mul_b;
-    wire [31:0] next_mul_a, next_mul_b;
+    logic [31:0] next_mul_a, next_mul_b;
     logic [31:0] ll, hh;
     logic [32:0] lh, hl;
     logic product_high;
@@ -1771,15 +1774,20 @@ module core_top (
     wire ordinary1 = !(select1 || pmul1 || accumulate);
     assign w_value1 = ({32{!pdual && ordinary1}} & p1.value) | second_result;
     function automatic logic [31:0] multiplier_source(
-        input logic [31:0] normal, input logic load, second);
+        input logic [31:0] normal, input logic load, second, held,
+        input logic [31:0] ram0, ram1, saved0, saved1);
         multiplier_source = ({32{!load}} & normal) |
-                            ({32{load && !second && !deferred}} & load_data) |
-                            ({32{load && second && !deferred}} & raw_second) |
-                            ({32{load && !second && deferred}} & deferred_data) |
-                            ({32{load && second && deferred}} & deferred_second);
+                            ({32{load && !second && !held}} & ram0) |
+                            ({32{load && second && !held}} & ram1) |
+                            ({32{load && !second && held}} & saved0) |
+                            ({32{load && second && held}} & saved1);
     endfunction
-    assign next_mul_a = multiplier_source(a0,xl0.load_a,xl0.second_a);
-    assign next_mul_b = multiplier_source(b0,xl0.load_b,xl0.second_b);
+    always_comb begin
+        next_mul_a = multiplier_source(a0,xl0.load_a,xl0.second_a,deferred,
+                                       load_data,raw_second,deferred_data,deferred_second);
+        next_mul_b = multiplier_source(b0,xl0.load_b,xl0.second_b,deferred,
+                                       load_data,raw_second,deferred_data,deferred_second);
+    end
     always_ff @(posedge clk) begin
         if (!resetn) begin
             p2.valid<=0;
