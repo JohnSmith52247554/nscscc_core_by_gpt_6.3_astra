@@ -117,7 +117,7 @@ module dcache (
     logic pair_forward;
     always_ff @(posedge clk) if (!busy)
         pair_forward <= wr && dual && addr[28:2]==addr2[28:2];
-    wire usable2 = (pair_forward && full_store) || skip_check2 || forward_second || |found2;
+    wire usable2 = skip_check2 || forward_second || |found2;
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn && lookup && q_cached && q_cmd==NORMAL) begin
         assert(!forward_first || matched);
@@ -264,7 +264,7 @@ module dcache (
         same_word2 <= {addr2[31:29]==q_addr[31:29], addr2[28:14]==q_addr[28:14],
                        addr2[13:2]==q_addr[13:2]};
         skip_check <= wr && &strb;
-        skip_check2 <= !dual;
+        skip_check2 <= !dual || (wr && &strb && addr[28:2]==addr2[28:2]);
         fwd_data <= q_data;
     end
     // The first three ways fit a single LUT6 per bit. Select the fourth

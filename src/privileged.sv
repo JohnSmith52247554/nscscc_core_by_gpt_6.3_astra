@@ -18,6 +18,7 @@ module privileged #(
     input logic store,
     input logic ivalid, dvalid,
     output logic iwait, dwait,
+    output logic [7:0] page_map, cache_map, low_map,
     output logic [31:0] ipa, dpa,
     output logic icached, idirect, dcached, ddirect,
     output logic [6:0] ifault, dfault,
@@ -130,6 +131,22 @@ module privileged #(
     wire paging = crmd[4] && !crmd[3];
     wire enable0 = paging && dmw0[{3'b0,crmd[1:0]}];
     wire enable1 = paging && dmw1[{3'b0,crmd[1:0]}];
+
+    // Direct mapping and memory type depend on the segment alone.
+    // Prepare all eight cases in parallel. A translation-changing
+    // retirement flushes the younger requests while this table updates.
+    for (genvar seg=0;seg<8;seg++) begin : segments
+        wire hit0 = enable0 && dmw0[31:29]==seg[2:0];
+        wire hit1 = enable1 && dmw1[31:29]==seg[2:0];
+        wire mapped = paging && !hit0 && !hit1;
+        wire [2:0] region = hit0 ? dmw0[27:25] : hit1 ? dmw1[27:25] : seg[2:0];
+        wire [1:0] mat = hit0 ? dmw0[5:4] : hit1 ? dmw1[5:4] : crmd[8:7];
+        always_ff @(posedge clk) begin
+            page_map[seg] <= mapped;
+            cache_map[seg] <= !mapped && mat==1 && (region[1] || region==3'b100);
+            low_map[seg] <= !mapped && mat==1 && region==0;
+        end
+    end
 
     for (genvar port = 0; port < 2; port++) begin : translations
         localparam bit FETCH = port == 0;

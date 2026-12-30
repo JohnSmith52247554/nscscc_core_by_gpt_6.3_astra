@@ -121,7 +121,7 @@ module core_top (
     wire match1 = stream_ok && ndec>=2 && stream.a.pc==fd[1].pc;
     wire match2 = stream_ok && ndec==3 && stream.a.pc==fd[2].pc;
     wire enter_stream = accept && (match0 || match1 || match2) && !starting && !repeating &&
-                        !capture && !next_group && !probe_rec;
+                        !capture && stream_step==0 && !probe_rec;
     wire drained;
     function automatic raw_t replay_op(input op_t o);
         replay_op = {o.pc,o.inst,o.pc+4,o.pc,7'b0};
@@ -353,9 +353,12 @@ module core_top (
         else if (enter_stream) ndec <= 0;
         else if (starting && drained || repeating) ndec <= 2;
         else if (accept) ndec <= next_group ? (cached[group_id].pair_valid ? 2 : 1) : pop;
-        if (push!=0) queue[qtail] <= f[0];
-        if (push>=2) queue[qtail+3'd1] <= f[1];
-        if (push==3) queue[qtail+3'd2] <= f[2];
+        // Only an accepted ticket can expose a payload. Prepare all
+        // free positions in parallel, without waiting for a replay hit
+        // or a trace entry match to propagate to the wide RAM.
+        if (!(|reserved) && qcount<8) queue[qtail] <= f[0];
+        if (!(|reserved) && qcount<7) queue[qtail+3'd1] <= f[1];
+        if (!(|reserved) && qcount<6) queue[qtail+3'd2] <= f[2];
     end
     wire [3:0] qtotal = qcount+{2'b0,enqueue};
     always_ff @(posedge clk) begin
@@ -447,16 +450,23 @@ module core_top (
         for (int i=0;i<4;i++) h[i] <= history[3'(end_index)+3'(i)];
     end
     loop_t pattern;
-    wire first_jump = h[2].inst[31:26]==6'h14;
-    wire last_jump = h[1].inst[31:26]==6'h14;
+    wire candidate_first = h[2].inst[31:26]==6'h14;
+    wire candidate_last = h[1].inst[31:26]==6'h14;
+    logic first_jump, last_jump, full_history;
     wire has_jump = first_jump || last_jump;
-    op_t u,v,jump_op;
-    assign u = has_jump ? h[3] : h[2];
-    assign v = last_jump ? h[2] : h[1];
-    assign jump_op = first_jump ? h[2] : h[1];
+    op_t u,v,jump_op,conditional;
+    always_ff @(posedge clk) begin
+        u <= candidate_first || candidate_last ? h[3] : h[2];
+        v <= candidate_last ? h[2] : h[1];
+        jump_op <= candidate_first ? h[2] : h[1];
+        conditional <= h[0];
+        first_jump <= candidate_first;
+        last_jump <= candidate_last;
+        full_history <= span;
+    end
     wire [31:0] dest_pc = jump_op.pc + {{4{jump_op.inst[9]}},jump_op.inst[9:0],jump_op.inst[25:10],2'b0};
-    wire [31:0] target_pc = h[0].pc + {{14{h[0].inst[25]}},h[0].inst[25:10],2'b0};
-    wire [31:0] fall_pc = h[0].pc+4;
+    wire [31:0] target_pc = conditional.pc + {{14{conditional.inst[25]}},conditional.inst[25:10],2'b0};
+    wire [31:0] fall_pc = conditional.pc+4;
     wire [4:0] urj,urk,urd,vrj,vrk,vrd;
     wire umem,ubr,umd,usys,vmem,vstore,vsys;
     decoder u_check(.inst(u.inst),.ra(urj),.rb(urk),.dest(urd),.mem(umem),
@@ -464,25 +474,25 @@ module core_top (
         .store(),.privileged_op(),.illegal(),.mdop());
     decoder v_check(.inst(v.inst),.ra(vrj),.rb(vrk),.dest(vrd),.mem(vmem),.store(vstore),
         .system_op(vsys),.imm(),.alu(),.use_pc(),.use_imm(),.branch(),.md(),.privileged_op(),.illegal(),.mdop());
-    logic shape, checked;
+    logic shape, dependencies_ok, checked;
     loop_t verified;
     always_ff @(posedge clk) begin
-        pattern <= {u,v,jump_op,h[0],has_jump,first_jump,!vstore,target_pc==u.pc,
+        pattern <= {u,v,jump_op,conditional,has_jump,first_jump,!vstore,target_pc==u.pc,
                     target_pc==u.pc ? fall_pc : target_pc,urd,vrd};
-        shape <= resetn && span && is_test(h[0]) && !(umem || ubr || umd || usys) &&
+        dependencies_ok <= (vrd==0 || (vrd!=urj && vrd!=urk && vrd!=vrj && vrd!=urd)) &&
+                           (urd==0 || urd!=vrj || u.inst[31:22]==10'h00a);
+        shape <= resetn && full_history && is_test(conditional) && !(umem || ubr || umd || usys) &&
                  !(u.inst[31:15]==17'h02e || u.inst[31:15]==17'h02f || u.inst[31:15]==17'h030) &&
                  vmem && !vsys && (target_pc==u.pc || fall_pc==u.pc) &&
-                 (vrd==0 || (vrd!=urj && vrd!=urk && vrd!=vrj && vrd!=urd)) &&
-                 (urd==0 || urd!=vrj || u.inst[31:22]==10'h00a) &&
                  (u.pc+4==(first_jump ? jump_op.pc : v.pc)) &&
-                 (v.pc+4==(last_jump ? jump_op.pc : h[0].pc)) &&
-                 (!has_jump || dest_pc==(first_jump ? v.pc : h[0].pc)) &&
-                 h[0].pc[31:12]==u.pc[31:12] && v.pc[31:12]==u.pc[31:12] &&
+                 (v.pc+4==(last_jump ? jump_op.pc : conditional.pc)) &&
+                 (!has_jump || dest_pc==(first_jump ? v.pc : conditional.pc)) &&
+                 conditional.pc[31:12]==u.pc[31:12] && v.pc[31:12]==u.pc[31:12] &&
                  (!has_jump || jump_op.pc[31:12]==u.pc[31:12]);
         verified <= pattern;
-        checked <= shape && idirect && icached && !ifault[6] && iva[31:12]==pattern.a.pc[31:12];
+        checked <= shape && dependencies_ok && idirect && icached && !ifault[6] && iva[31:12]==pattern.a.pc[31:12];
         if (!resetn || redirect) stream_ok <= 0;
-        else if (checked && stream_age>8 && !enter_stream && !starting && !repeating) begin
+        else if (checked && stream_age>9 && !enter_stream && !starting && !repeating) begin
             stream <= verified;
             stream_ok <= 1;
         end
@@ -1128,16 +1138,38 @@ module core_top (
         else if ((mem || translate_op) && !probe_load && dfault[6]) ecode=dfault[5:0];
         else begin exception=0; ecode=0; end
     end
-    wire probe_ram = dpa[31:24]==8'h1c || dpa[31:28]==0 ||
-                     dpa[30] || dpa[31:29]==3'b100;
-    wire deny_load = probe_load && (misaligned || !dcached || !ddirect ||
-                                   dwait || dfault[6] || !probe_ram);
-    // Speculative reads are confined to aligned direct cached RAM.
-    // Replay a rejected iteration from its first PC in normal mode.
-    // This also handles interrupts, page crossings and device regions.
+    wire [7:0] page_map, cache_map, low_map;
+    wire [2:0] segment = dva[31:29];
+    wire safe_ram = cache_map[segment] ||
+                    (low_map[segment] && (!dva[28] || dva[28:24]==5'h1c));
+    wire deny_load = probe_load && (misaligned || !safe_ram);
+    // A mapped access holds M until the translation has been sampled.
+    // Keep the full VPN match and permission logic local to the MMU.
+    // DA and direct windows can still accept one request every cycle.
+    logic page_checked, page_fault;
+    wire page_wait = dvalid && page_map[segment] && !page_checked;
+    always_ff @(posedge clk) begin
+        if (!resetn || redirect || advance) begin
+            page_checked <= 0;
+            page_fault <= 0;
+        end else if (dvalid && !dwait) begin
+            page_checked <= 1;
+            page_fault <= dfault[6];
+        end
+    end
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && mv0 && !redirect && (mem || translate_op)) begin
+        assert(!dwait || page_map[segment]);
+        if (dvalid && !page_wait) begin
+            assert(!dwait && page_map[segment]==!ddirect);
+            assert(page_fault==dfault[6]);
+        end
+        assert(safe_ram == (!dwait && ddirect && dcached && !dfault[6] &&
+                (dpa[31:24]==8'h1c || dpa[31:28]==0 || dpa[30] || dpa[31:29]==3'b100)));
+    end
+`endif
     logic retry_iteration;
-    wire bad_iteration = repeating && mv0 && (irq || misaligned || !dcached ||
-                                           !ddirect || dwait || dfault[6] || !probe_ram);
+    wire bad_iteration = repeating && mv0 && (irq || misaligned || !safe_ram);
     // Stop only the side effects on a rejected iteration. The queue
     // and both ALU stages may keep moving while the older P result
     // drains and its branch finally resolves.
@@ -1165,13 +1197,13 @@ module core_top (
         iterative <= x0.md && x0.mdop[2];
     end
     wire special = barrier_op || irq ||
-                   (data_op && !annul_memory && !probe_load && (misaligned || dfault[6]));
+                   (data_op && !annul_memory && !probe_load && (misaligned || page_fault));
     logic authorized;
     always_ff @(posedge clk) begin
         if (!resetn || redirect || advance) authorized <= 0;
         else if (mv0 && special && !d_busy && !pending_cmp) authorized <= 1;
     end
-    wire ready = !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
+    wire ready = !page_wait && !(drain_ic && !ic_ready) &&
                  !(mv0 && serial_md && !(md_started && md_done));
     wire exc = !repeating && authorized && ready && mv0 && exception && !redirect;
     // System instructions occupy slot zero alone. The authorization
@@ -1186,7 +1218,7 @@ module core_top (
         sys_fetch <= do_ic;
     end
     // IRQ, translation and cache drain status can still change on this edge.
-    wire sys_permit = authorized && sys_eligible && !irq && !redirect;
+    wire sys_permit = !page_wait && authorized && sys_eligible && !irq && !redirect;
     wire sys_commit = sys_permit && !(sys_data && (dwait || dfault[6])) &&
                       !(sys_fetch && !ic_ready);
     // Only LL/SC changes privileged state after a data translation.
@@ -1526,11 +1558,11 @@ module core_top (
         // dfault is data, valid only on a completed translation. While
         // waiting, check the interlock instead of comparing a stale or
         // uninitialized fault code. This includes wrong-path addresses.
-        if (dvalid && dwait) begin
+        if (dvalid && !redirect && (dwait || page_wait)) begin
             assert(!advance && !commit && !launch && !exc && !sys_commit);
             assert(!priv_permit || (m0.mem && !do_dc));
         end else begin
-            assert(special == (m0.sys || exception));
+            if (!redirect) assert(special == (m0.sys || exception));
         end
         assert(ic_op == do_ic);
         assert(iterative == (m0.md && !fast_mul(m0)));
