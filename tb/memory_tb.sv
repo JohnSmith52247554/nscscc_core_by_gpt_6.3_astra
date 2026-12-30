@@ -11,7 +11,7 @@ module memory_tb;
     logic [2:0] cmd;
     wire busy;
     logic dual=0;
-    logic [3:0] index2=0;
+    logic [31:0] addr2=0;
     wire [31:0] rdata,rdata2;
     wire d_req,d_line,d_write,d_accept,d_valid,d_last,d_next;
     wire [31:0] d_addr,d_wdata,d_data;
@@ -107,27 +107,32 @@ module memory_tb;
             end
         end
     endtask
-    task automatic read_pair(input logic [31:0] pa, input logic [3:0] other);
+    task automatic read_span(input logic [31:0] pa,pb,input logic [1:0] width);
         logic [15:0] ia,ib;
         begin
             if (busy !== 0) $fatal(1,"pair while busy");
-            ia=pa[17:2]; ib={pa[17:6],other};
-            addr=pa; cached=1; dual=1; index2=other;
-            wr=0; cmd=0; access=1; size=2; strb=0;
+            ia=pa[17:2]; ib=pb[17:2];
+            addr=pa; addr2=pb; cached=1; dual=1;
+            wr=0; cmd=0; access=1; size=width; strb=0;
             tick();
-            dual=0; index2=~other; access=0;
+            dual=0; addr2=~pb; access=0;
             wait_cycles=0;
             while (busy) begin
-                addr=$urandom; cmd=1; access=1;
+                addr=$urandom; addr2=$urandom; cmd=1; access=1; wr=1;
+                strb=15; wdata=$urandom; cached=0;
                 tick();
                 wait_cycles=wait_cycles+1;
+                if (wait_cycles>1000) $fatal(1,"pair stalled at %h/%h",pa,pb);
             end
             access=0;
-            if (rdata!==reference[ia] || rdata2!==reference[ib])
+            if (busy !== 0 || rdata!==reference[ia] || rdata2!==reference[ib])
                 $fatal(1,"pair %h/%h expected %h/%h got %h/%h",
-                       ia,ib,reference[ia],reference[ib],rdata,rdata2);
+                       pa,pb,reference[ia],reference[ib],rdata,rdata2);
             requests=requests+2;
         end
+    endtask
+    task automatic read_pair(input logic [31:0] pa, input logic [3:0] other);
+        read_span(pa,{pa[31:6],other,2'b0},2);
     endtask
     task automatic load(input logic [31:0] pa);
         issue(pa,1,0,0,0);
@@ -177,6 +182,21 @@ module memory_tb;
         load(B+4);
         read_pair(B+56,1);
         if (misses!=3) $fatal(1,"stale replica survived CACOP");
+        // Two sparse lines with independently matching replica data.
+        repeat (1100) tick();
+        for (int j=0;j<16;j++) begin
+            issue(32'h2100+j*4,0,15,$urandom,0);
+            issue(32'h2140+j*4,0,15,$urandom,0);
+        end
+        issue(32'h2110,1,15,$urandom,0);
+        issue(32'h2150,1,15,$urandom,0);
+        read_span(32'h2100,32'h2140,2);
+        read_span(32'h2150,32'h2110,2);
+        if (wait_cycles!=0 || misses!=3) $fatal(1,"dual mirror replay");
+        read_span(32'h6500,32'h2500,2);
+        read_span(32'h2500,32'h6500,2);
+        if (wait_cycles!=0 || misses!=5) $fatal(1,"dual external replay");
+        issue(0,1,0,0,4);
         for (integer i=0;i<65536;i=i+1)
             if (memory[i]!==reference[i]) $fatal(1,"memory mismatch at %h",i*4);
         $display("memory PASS (%0d requests, %0d reads, %0d writes)",requests,misses,stores);

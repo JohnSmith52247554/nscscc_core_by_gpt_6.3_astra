@@ -17,7 +17,7 @@ module pipeline_tb;
       .debug0_wb_rf_wdata(),.*);
 
     localparam int N=32768;
-    localparam logic [31:0] BASE=32'h1c00_0000, DATA=32'h1000_0000;
+    localparam logic [31:0] BASE=32'h1c00_0000, DATA=32'h0800_0000;
     localparam logic [31:0] BARRIER=32'h3872_8000, END_PC=BASE+N*4;
     bit [31:0] rom[0:N+15],ram[0:N-1],shadow[0:N-1],regs[0:31];
     integer cycles=0, retired=0, dual=0, reads=0, writes=0;
@@ -90,8 +90,8 @@ module pipeline_tb;
             rom[i+12]= 32'h0010_10c7;
         end
         // Exercise line and page crossings with a pair whose displacements
-        // alone would permit a dual read. Both pairs must replay the younger
-        // instruction. The skipped load is deliberately misaligned.
+        // alone would permit a dual read. Both pairs exercise the independent
+        // second port. The skipped load is deliberately misaligned.
         for (int i=2060; i<4070; i+=17) begin
             base=$urandom_range(16,9)<<5;
             rom[i+0] = 32'h0280_1011 | base;  // r17 = base + 4
@@ -148,7 +148,7 @@ module pipeline_tb;
         if (pc==END_PC) begin
             for (int i=0; i<N; i++) if (ram[i]!=shadow[i])
                 $fatal(1,"RAM mismatch at word %0d, got %h expected %h",i,ram[i],shadow[i]);
-            $display("coverage dual_load=%0d line_replay=%0d page_replay=%0d annul_ale=%0d late_cmp=%0d late_store=%0d recovered=%0d paired_off=%0d mulh=%0d",
+            $display("coverage dual_load=%0d line_dual=%0d page_dual=%0d annul_ale=%0d late_cmp=%0d late_store=%0d recovered=%0d paired_off=%0d mulh=%0d",
                      same_line,cross_line,cross_page,annul_ale,result_compare,late_store,recovered,paired_off,mulh);
             if (same_line==0 || cross_line==0 || cross_page==0 || annul_ale==0 ||
                 result_compare==0 || late_store==0 || recovered==0 || paired_off==0 || mulh==0) $fatal(1,"missing coverage");
@@ -240,9 +240,11 @@ module pipeline_tb;
             @(posedge aclk);
             if (dut.priv.exc || (dut.retire1 && !dut.retire0)) $fatal(1,"invalid retirement");
             if (dut.commit && !dut.late_wrong) begin
-                if (dut.dual_access) same_line++;
-                if (dut.replay && dut.dva[11:0]==12'hffc) cross_page++;
-                else if (dut.replay) cross_line++;
+                if (dut.dual_access) begin
+                    if (dut.dva[31:12]!=dut.address2[31:12]) cross_page++;
+                    else if (dut.dva[11:6]!=dut.address2[11:6]) cross_line++;
+                    else same_line++;
+                end
                 if (dut.mv1 && dut.m1.mem && dut.annul_memory &&
                     dut.m1.inst[31:22]==10'ha2 && (|dut.dva[1:0])) annul_ale++;
                 if (dut.mstore) late_store++;
@@ -270,7 +272,7 @@ module pipeline_tb;
                 nw--; wa+=4; reply=(nw==0);
             end
             if (bvalid && bready) reply=0;
-            if (++cycles>2000000) $fatal(1,"timeout pc=%x retired=%d r18=%x",next_pc,retired,regs[18]);
+            if (++cycles>2000000) $fatal(1,"timeout");
             @(negedge aclk);
         end
     end

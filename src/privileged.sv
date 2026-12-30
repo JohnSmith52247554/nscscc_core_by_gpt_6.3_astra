@@ -19,7 +19,7 @@ module privileged #(
     input logic ivalid, dvalid,
     output logic iwait, dwait,
     output logic [31:0] ipa, dpa,
-    output logic icached, idirect, dcached,
+    output logic icached, idirect, dcached, ddirect,
     output logic [6:0] ifault, dfault,
     input logic [31:0] inst, rj, rd,
     output logic [31:0] csr_result,
@@ -141,6 +141,7 @@ module privileged #(
         wire misalign = FETCH && |va[1:0];
         wire use_tlb = paging && !window0 && !window1 && !misalign;
         if (FETCH) assign idirect = !use_tlb;
+        else assign ddirect = !use_tlb;
         wire [2:0] segment = window0 ? dmw0[27:25] : window1 ? dmw1[27:25] : va[31:29];
         wire [1:0] direct_mat = window0 ? dmw0[5:4] : window1 ? dmw1[5:4] :
                                 FETCH ? crmd[6:5] : crmd[8:7];

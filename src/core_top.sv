@@ -82,7 +82,7 @@ module core_top (
     } result_t;
     logic [31:0] iva, ipa, dva, dpa;
     logic [6:0] ifault,dfault;
-    logic icached, idirect, dcached, i_busy, d_busy, redirect, update;
+    logic icached, idirect, dcached, ddirect, i_busy, d_busy, redirect, update;
     logic [31:0] redirect_pc, packet_pc, branch_pc, branch_inst, branch_target;
     logic taken;
     logic [1:0] pop;
@@ -473,39 +473,11 @@ module core_top (
                           !da1.late && !l1.pair_a;
     logic xstore, mstore, xstore1;
     logic [1:0] xslot,m_slot;
-    // Adjacent loads can share an access if they have the same base,
-    // upper displacement and byte offset. Compute this at enqueue, even
-    // across a packet boundary. A one-instruction issue moves an existing
-    // pair along with its younger instruction.
-    typedef struct packed {
-        logic word_load;
-        logic [12:0] key;
-    } load_key_t;
-    function automatic load_key_t load_key(input logic [31:0] ins);
-        load_key = {ins[31:22]==10'ha2,ins[9:5],ins[21:16],ins[11:10]};
-    endfunction
-    load_key_t last_key, first_key, next_key;
-    assign first_key = load_key(fd[0].inst);
-    assign next_key = load_key(fd[1].inst);
-    wire linked0 = first_key.word_load && last_key.word_load && first_key.key==last_key.key;
-    wire linked1 = first_key.word_load && next_key.word_load && first_key.key==next_key.key;
-    logic [3:1] linked;
-    wire joined1 = qcount==0 ? linked1 : qcount==1 ? linked0 : linked[1];
-    wire joined2 = qcount==1 ? linked1 : qcount==2 ? linked0 : linked[2];
-    wire joined3 = qcount==2 ? linked1 : qcount==3 ? linked0 : linked[3];
-    always_ff @(posedge clk) begin
-        if (push!=0) last_key <= push==2 ? next_key : first_key;
-        linked[1] <= !dispatch ? joined1 : together ? joined3 : joined2;
-        linked[2] <= dispatch ? joined3 : joined2;
-        linked[3] <= joined3;
-    end
-    wire two_reads = linked[1];
-`ifndef SYNTHESIS
-    always @(posedge clk) if (resetn && qcount>=2)
-        assert(two_reads == (q0.inst[31:22]==10'ha2 && q1.inst[31:22]==10'ha2 &&
-            q0.ra==q1.ra && q0.imm[31:6]==q1.imm[31:6] && q0.imm[1:0]==q1.imm[1:0]));
-`endif
-    logic [6:0] address2;
+    // Independent ordinary loads can share one translation in a
+    // direct segment, or within a mapped 4 KiB page. Any uncertainty
+    // about the second access replays that instruction by itself.
+    wire two_reads = q0.mem && !q0.store && q1.mem && !q1.store;
+    logic [31:0] address2;
     logic pair_ok;
     // Fold the two signed 12-bit immediates during issue. A pointer
     // increment and a dependent memory operation then need only one
@@ -696,7 +668,7 @@ module core_top (
             xl1 <= l1;
             ml0 <= xl0;
             ml1 <= xl1;
-            address2 <= a0[6:0] + x1.imm[6:0];
+            address2 <= a1 + x1.imm;
             dva <= xv1 && x1.mem && !x0.mem ?
                    (x_address_pair ? (a0 + pair_offset) : (a1 + x1.imm)) : (a0 + x0.imm);
             branch_target <= x_use1 ? btarget1 : btarget0;
@@ -707,7 +679,12 @@ module core_top (
     // second operation faults the first one is still allowed to retire.
     wire annul_memory = m0.branch && (early_taken ? wrong_target0 : wrong_fall0);
     wire secondary_mem = mv1 && m1.mem && !m0.mem && !annul_memory;
-    wire dual_access = dual_m && dcached && address2[6]==dva[6];
+    wire [31:0] phys2 = {dpa[31:29],ddirect ? address2[28:12] : dpa[28:12],address2[11:0]};
+    wire second_ram = phys2[31:24]==8'h1c || phys2[31:28]==0 ||
+                      phys2[30] || phys2[31:29]==3'b100;
+    wire same_translation = ddirect ? address2[31:29]==dva[31:29] : address2[31:12]==dva[31:12];
+    wire aligned2 = m1.inst[23] ? !(|address2[1:0]) : !m1.inst[22] || !address2[0];
+    wire dual_access = dual_m && dcached && same_translation && aligned2 && second_ram;
     wire replay = dual_m && !dual_access;
     logic pdual;
     wire mem = m0.mem || secondary_mem;
@@ -933,10 +910,22 @@ module core_top (
             default: begin write_data=store_value; byte_mask=4'hf; end
         endcase
     end
-    wire [31:0] load_data,load_second;
+    wire [31:0] load_data,raw_second;
+    logic [1:0] size2, offset2;
+    logic unsigned2;
+    always_ff @(posedge clk) if (!d_busy) begin
+        size2 <= m1.inst[23:22];
+        offset2 <= address2[1:0];
+        unsigned2 <= m1.inst[25];
+    end
+    wire [7:0] byte2 = raw_second[8*offset2+:8];
+    wire [15:0] half2 = offset2[1] ? raw_second[31:16] : raw_second[15:0];
+    wire [31:0] load_second = size2[1] ? raw_second :
+                              size2[0] ? {{16{!unsigned2 && half2[15]}},half2} :
+                                         {{24{!unsigned2 && byte2[7]}},byte2};
     wire launch = ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     dcache l1d(.access(launch && !late_wrong),.addr(op_addr),.cached(dcached),.wr(store),
-               .dual(dual_access),.index2(address2[5:2]),.rdata2(load_second),
+               .dual(dual_access),.addr2(phys2),.rdata2(raw_second),
                .recent_store(mstore),.recent_data(last_load),
                .cmd(dcmd),.wdata(write_data),.strb(byte_mask),.busy(d_busy),
                .rdata(load_data),.*);

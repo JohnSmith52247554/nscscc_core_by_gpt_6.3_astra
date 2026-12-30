@@ -9,7 +9,7 @@ module dcache_tb;
     logic [2:0] cmd;
     wire busy;
     logic dual=0;
-    logic [3:0] index2=0;
+    logic [31:0] addr2=0;
     wire [31:0] rdata,rdata2;
     wire d_req, d_line, d_write;
     wire [31:0] d_addr, d_wdata;
@@ -98,27 +98,32 @@ module dcache_tb;
             end
         end
     endtask
-    task automatic read_pair(input logic [31:0] pa, input logic [3:0] other);
+    task automatic read_span(input logic [31:0] pa,pb,input logic [1:0] width);
         logic [15:0] ia,ib;
         begin
             if (busy !== 0) $fatal(1,"pair while busy");
-            ia=pa[17:2]; ib={pa[17:6],other};
-            addr=pa; cached=1; dual=1; index2=other;
-            wr=0; cmd=0; access=1; size=2; strb=0;
+            ia=pa[17:2]; ib=pb[17:2];
+            addr=pa; addr2=pb; cached=1; dual=1;
+            wr=0; cmd=0; access=1; size=width; strb=0;
             tick();
-            dual=0; index2=~other; access=0;
+            dual=0; addr2=~pb; access=0;
             wait_cycles=0;
             while (busy) begin
-                addr=$urandom; cmd=1; access=1;
+                addr=$urandom; addr2=$urandom; cmd=1; access=1; wr=1;
+                strb=15; wdata=$urandom; cached=0;
                 tick();
                 wait_cycles=wait_cycles+1;
+                if (wait_cycles>1000) $fatal(1,"pair stalled at %h/%h",pa,pb);
             end
             access=0;
-            if (rdata!==reference[ia] || rdata2!==reference[ib])
+            if (busy !== 0 || rdata!==reference[ia] || rdata2!==reference[ib])
                 $fatal(1,"pair %h/%h expected %h/%h got %h/%h",
-                       ia,ib,reference[ia],reference[ib],rdata,rdata2);
+                       pa,pb,reference[ia],reference[ib],rdata,rdata2);
             requests=requests+2;
         end
+    endtask
+    task automatic read_pair(input logic [31:0] pa, input logic [3:0] other);
+        read_span(pa,{pa[31:6],other,2'b0},2);
     endtask
     task automatic load(input logic [31:0] pa);
         issue(pa,1,0,0,0);
@@ -196,6 +201,71 @@ module dcache_tb;
             issue(C,1,0,0,3);
             read_pair(C+52,0);
             if (misses!=reads_before+4) $fatal(1,"cold pair");
+        end
+    endtask
+    task automatic cross_line_tests;
+        localparam logic [31:0] A=32'h2000, B=32'h2040, C=32'h6000;
+        localparam logic [31:0] D=32'h2080, E=D+32'h4000, F=32'h20c0;
+        localparam logic [31:0] G=32'h2100, H=32'h2140;
+        integer reads_before,writes_before;
+        begin
+            reads_before=misses;
+            read_span(A+4,B+4,2);
+            if (misses!=reads_before+2) $fatal(1,"independent cold pair");
+            read_span(A+60,B,2);
+            if (wait_cycles!=0) $fatal(1,"cross-set hot pair stalled");
+            read_span(B+5,A+33,0);
+            if (wait_cycles!=0) $fatal(1,"hot byte pair stalled");
+            read_span(A+2,C+6,1);
+            if (misses!=reads_before+3) $fatal(1,"second miss");
+            read_span(C+30,A+2,1);
+            if (wait_cycles!=0) $fatal(1,"same-set hot pair stalled");
+
+            // Colliding low addresses in different tags and different sets.
+            late_store(C+5,0,$urandom);
+            read_span(A+4,C+5,0);
+            if (wait_cycles!=0) $fatal(1,"second byte forwarding");
+            late_store(A+6,1,$urandom);
+            read_span(A+4,B+4,1);
+            if (wait_cycles!=0) $fatal(1,"first half forwarding");
+            late_store(B+4,2,$urandom);
+            read_span(F+4,B+4,2);
+            if (misses!=reads_before+4) $fatal(1,"first miss with forwarding");
+            late_store(B+4,2,$urandom);
+            read_span(B+4,F+32'h4004,2);
+            if (misses!=reads_before+5) $fatal(1,"second miss with forwarding");
+
+            // Two sparse lines sharing a set. The second port may see a
+            // full-word hit store to a hole before the validity bit updates.
+            issue(D+12,1,15,$urandom,0);
+            issue(E+12,1,15,$urandom,0);
+            late_store(E+36,2,$urandom);
+            read_span(D+12,E+36,2);
+            if (wait_cycles!=0) $fatal(1,"sparse forwarding stalled");
+            late_store(D+20,2,$urandom);
+            read_span(D+20,E+12,2);
+            if (wait_cycles!=0) $fatal(1,"sparse primary forwarding stalled");
+            read_span(E+8,D+8,2);
+            if (misses!=reads_before+7) $fatal(1,"independent partial lines");
+            read_span(D+20,E+36,2);
+            if (wait_cycles!=0) $fatal(1,"refilled hits stalled");
+
+            // Fill all four ways with sparse dirty lines. The first read
+            // replaces the second read's way. Preserve the second hit.
+            for (int i=0;i<4;i++) issue(G+i*32'h4000,1,15,$urandom,0);
+            writes_before=stores;
+            read_span(G+32'h10000,G,2);
+            if (misses!=reads_before+8 || stores!=writes_before+1 || last_write_address!=G)
+                $fatal(1,"first miss replaced wrong way");
+            // Repeat with an absent word in the second line. Retry must
+            // observe the eviction instead of using the old sparse mask.
+            for (int i=0;i<4;i++) issue(H+i*32'h4000,1,15,$urandom,0);
+            writes_before=stores;
+            read_span(H+32'h10000,H+4,2);
+            if (misses!=reads_before+10 || stores!=writes_before+2)
+                $fatal(1,"retry did not replace two dirty lines");
+            read_span(H,H+32'h10000,2);
+            if (wait_cycles!=0) $fatal(1,"replayed pair not retained");
         end
     endtask
     task automatic sparse_lines;
@@ -311,11 +381,14 @@ module dcache_tb;
 
         late_tests();
         dual_tests();
+        cross_line_tests();
         for (integer i=0; i<2000; i=i+1) begin
             index=$urandom_range(65535);
             if (i%3==0) index=index & 32'hf00f;
             issue(index*4,1,4'($urandom_range(15)),$urandom,0);
             if (i%4==0) read_pair(index*4,4'($urandom));
+            else if (i%4==1) read_span(index*4,$urandom_range(65535)*4,2);
+            else if (i%4==2) read_span($urandom_range(65535)*4,index*4,2);
             else load(index*4);
         end
         issue(0,1,0,0,4);
