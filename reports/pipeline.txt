@@ -1,512 +1,512 @@
 seed 1
-coverage dual_load=166 line_replay=90 page_replay=71 annul_ale=119 late_cmp=633 late_store=445
-pipeline PASS cycles=277494 retired=29570 pairs=8999 AR=6832 AW=3565
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=182 line_dual=109 page_dual=551 annul_ale=118 late_cmp=891 late_store=363 recovered=94 paired_off=219 mulh=4455
+pipeline PASS cycles=264609 retired=33111 pairs=8900 AR=5973 AW=2821
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 2
-coverage dual_load=164 line_replay=89 page_replay=76 annul_ale=119 late_cmp=604 late_store=414
-pipeline PASS cycles=273024 retired=29500 pairs=8953 AR=6734 AW=3532
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=175 line_dual=114 page_dual=494 annul_ale=117 late_cmp=888 late_store=403 recovered=74 paired_off=75 mulh=4610
+pipeline PASS cycles=261920 retired=33221 pairs=8848 AR=5801 AW=2861
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 3
-coverage dual_load=170 line_replay=90 page_replay=73 annul_ale=119 late_cmp=616 late_store=417
-pipeline PASS cycles=278606 retired=29643 pairs=9122 AR=6891 AW=3595
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=120 page_dual=556 annul_ale=119 late_cmp=881 late_store=378 recovered=77 paired_off=109 mulh=4661
+pipeline PASS cycles=267030 retired=33326 pairs=8885 AR=5945 AW=2844
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 4
-coverage dual_load=164 line_replay=89 page_replay=73 annul_ale=119 late_cmp=623 late_store=408
-pipeline PASS cycles=274380 retired=29431 pairs=8966 AR=6774 AW=3537
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=196 line_dual=122 page_dual=538 annul_ale=119 late_cmp=907 late_store=385 recovered=86 paired_off=213 mulh=4585
+pipeline PASS cycles=265969 retired=33320 pairs=8869 AR=5927 AW=2883
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 5
-coverage dual_load=165 line_replay=90 page_replay=76 annul_ale=119 late_cmp=601 late_store=423
-pipeline PASS cycles=273509 retired=29480 pairs=8950 AR=6754 AW=3519
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=123 page_dual=517 annul_ale=119 late_cmp=936 late_store=413 recovered=68 paired_off=149 mulh=4525
+pipeline PASS cycles=265221 retired=33209 pairs=8807 AR=5908 AW=2828
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 6
-coverage dual_load=176 line_replay=90 page_replay=70 annul_ale=119 late_cmp=620 late_store=437
-pipeline PASS cycles=276190 retired=29483 pairs=8975 AR=6794 AW=3569
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=189 line_dual=136 page_dual=567 annul_ale=119 late_cmp=849 late_store=387 recovered=54 paired_off=118 mulh=4538
+pipeline PASS cycles=268563 retired=33199 pairs=8792 AR=5993 AW=2892
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 7
-coverage dual_load=171 line_replay=90 page_replay=77 annul_ale=119 late_cmp=609 late_store=417
-pipeline PASS cycles=271362 retired=29571 pairs=9036 AR=6725 AW=3479
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=196 line_dual=125 page_dual=547 annul_ale=119 late_cmp=868 late_store=386 recovered=94 paired_off=225 mulh=4511
+pipeline PASS cycles=267393 retired=33238 pairs=8943 AR=5957 AW=2871
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 8
-coverage dual_load=166 line_replay=90 page_replay=76 annul_ale=119 late_cmp=625 late_store=408
-pipeline PASS cycles=274130 retired=29427 pairs=9014 AR=6750 AW=3551
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=182 line_dual=121 page_dual=532 annul_ale=119 late_cmp=884 late_store=396 recovered=98 paired_off=129 mulh=4555
+pipeline PASS cycles=266486 retired=33256 pairs=8806 AR=5909 AW=2913
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 9
-coverage dual_load=163 line_replay=90 page_replay=73 annul_ale=119 late_cmp=653 late_store=385
-pipeline PASS cycles=279067 retired=29606 pairs=9009 AR=6856 AW=3647
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=198 line_dual=128 page_dual=538 annul_ale=118 late_cmp=914 late_store=362 recovered=65 paired_off=69 mulh=4571
+pipeline PASS cycles=265088 retired=33162 pairs=8849 AR=5970 AW=2834
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 10
-coverage dual_load=164 line_replay=90 page_replay=75 annul_ale=119 late_cmp=635 late_store=402
-pipeline PASS cycles=274825 retired=29478 pairs=9006 AR=6775 AW=3584
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=198 line_dual=125 page_dual=563 annul_ale=119 late_cmp=882 late_store=392 recovered=78 paired_off=116 mulh=4568
+pipeline PASS cycles=267638 retired=33182 pairs=8873 AR=5987 AW=2841
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 11
-coverage dual_load=170 line_replay=90 page_replay=65 annul_ale=119 late_cmp=648 late_store=409
-pipeline PASS cycles=271902 retired=29509 pairs=8937 AR=6724 AW=3509
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=183 line_dual=118 page_dual=574 annul_ale=119 late_cmp=887 late_store=389 recovered=82 paired_off=188 mulh=4592
+pipeline PASS cycles=265414 retired=33207 pairs=8910 AR=5931 AW=2874
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 12
-coverage dual_load=163 line_replay=89 page_replay=69 annul_ale=119 late_cmp=620 late_store=392
-pipeline PASS cycles=270091 retired=29484 pairs=9011 AR=6720 AW=3499
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=189 line_dual=119 page_dual=536 annul_ale=119 late_cmp=944 late_store=388 recovered=68 paired_off=269 mulh=4546
+pipeline PASS cycles=264096 retired=33144 pairs=8790 AR=5890 AW=2835
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 13
-coverage dual_load=167 line_replay=89 page_replay=76 annul_ale=119 late_cmp=633 late_store=413
-pipeline PASS cycles=277323 retired=29584 pairs=9057 AR=6842 AW=3573
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=192 line_dual=118 page_dual=528 annul_ale=118 late_cmp=887 late_store=418 recovered=68 paired_off=105 mulh=4544
+pipeline PASS cycles=265072 retired=33134 pairs=8773 AR=5889 AW=2885
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 14
-coverage dual_load=172 line_replay=90 page_replay=76 annul_ale=119 late_cmp=596 late_store=421
-pipeline PASS cycles=276437 retired=29520 pairs=9013 AR=6765 AW=3614
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=196 line_dual=119 page_dual=553 annul_ale=119 late_cmp=893 late_store=396 recovered=100 paired_off=198 mulh=4593
+pipeline PASS cycles=268276 retired=33232 pairs=8831 AR=5953 AW=2894
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 15
-coverage dual_load=170 line_replay=90 page_replay=76 annul_ale=119 late_cmp=663 late_store=387
-pipeline PASS cycles=273034 retired=29561 pairs=9079 AR=6785 AW=3494
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=120 page_dual=532 annul_ale=119 late_cmp=886 late_store=413 recovered=66 paired_off=138 mulh=4552
+pipeline PASS cycles=267029 retired=33316 pairs=8849 AR=5940 AW=2924
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 16
-coverage dual_load=168 line_replay=90 page_replay=79 annul_ale=119 late_cmp=642 late_store=411
-pipeline PASS cycles=272738 retired=29536 pairs=8966 AR=6756 AW=3515
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=189 line_dual=128 page_dual=559 annul_ale=119 late_cmp=893 late_store=400 recovered=78 paired_off=148 mulh=4611
+pipeline PASS cycles=271708 retired=33343 pairs=8858 AR=6045 AW=2959
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 17
-coverage dual_load=167 line_replay=90 page_replay=76 annul_ale=119 late_cmp=588 late_store=424
-pipeline PASS cycles=277484 retired=29604 pairs=9035 AR=6851 AW=3591
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=121 page_dual=577 annul_ale=119 late_cmp=869 late_store=395 recovered=89 paired_off=184 mulh=4616
+pipeline PASS cycles=268091 retired=33257 pairs=8829 AR=5985 AW=2890
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 18
-coverage dual_load=174 line_replay=89 page_replay=73 annul_ale=119 late_cmp=616 late_store=417
-pipeline PASS cycles=279869 retired=29700 pairs=9133 AR=6864 AW=3670
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=197 line_dual=117 page_dual=535 annul_ale=119 late_cmp=882 late_store=397 recovered=69 paired_off=218 mulh=4607
+pipeline PASS cycles=267080 retired=33197 pairs=8879 AR=5957 AW=2893
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 19
-coverage dual_load=169 line_replay=90 page_replay=73 annul_ale=119 late_cmp=619 late_store=404
-pipeline PASS cycles=272521 retired=29467 pairs=9041 AR=6687 AW=3572
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=183 line_dual=118 page_dual=532 annul_ale=119 late_cmp=900 late_store=420 recovered=82 paired_off=80 mulh=4554
+pipeline PASS cycles=266391 retired=33108 pairs=8784 AR=5962 AW=2853
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 20
-coverage dual_load=170 line_replay=90 page_replay=74 annul_ale=119 late_cmp=635 late_store=414
-pipeline PASS cycles=276420 retired=29589 pairs=9003 AR=6805 AW=3612
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=121 page_dual=550 annul_ale=119 late_cmp=927 late_store=377 recovered=83 paired_off=212 mulh=4691
+pipeline PASS cycles=264632 retired=33242 pairs=8842 AR=5932 AW=2814
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 21
-coverage dual_load=169 line_replay=90 page_replay=85 annul_ale=119 late_cmp=652 late_store=417
-pipeline PASS cycles=270112 retired=29468 pairs=9011 AR=6718 AW=3427
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=118 page_dual=534 annul_ale=119 late_cmp=887 late_store=375 recovered=79 paired_off=220 mulh=4525
+pipeline PASS cycles=265741 retired=33143 pairs=8836 AR=5951 AW=2863
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 22
-coverage dual_load=167 line_replay=89 page_replay=83 annul_ale=119 late_cmp=618 late_store=435
-pipeline PASS cycles=272595 retired=29465 pairs=9008 AR=6702 AW=3550
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=189 line_dual=121 page_dual=530 annul_ale=119 late_cmp=929 late_store=414 recovered=61 paired_off=247 mulh=4540
+pipeline PASS cycles=264005 retired=33237 pairs=8968 AR=5868 AW=2888
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 23
-coverage dual_load=161 line_replay=90 page_replay=79 annul_ale=119 late_cmp=637 late_store=422
-pipeline PASS cycles=278112 retired=29569 pairs=8986 AR=6840 AW=3621
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=127 page_dual=529 annul_ale=119 late_cmp=894 late_store=417 recovered=85 paired_off=160 mulh=4628
+pipeline PASS cycles=262351 retired=33272 pairs=8850 AR=5857 AW=2795
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 24
-coverage dual_load=174 line_replay=89 page_replay=81 annul_ale=119 late_cmp=618 late_store=397
-pipeline PASS cycles=276524 retired=29442 pairs=8991 AR=6780 AW=3620
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=118 page_dual=546 annul_ale=119 late_cmp=909 late_store=408 recovered=85 paired_off=244 mulh=4532
+pipeline PASS cycles=268376 retired=33252 pairs=8915 AR=5973 AW=2869
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 25
-coverage dual_load=173 line_replay=90 page_replay=76 annul_ale=119 late_cmp=623 late_store=425
-pipeline PASS cycles=276933 retired=29560 pairs=9040 AR=6838 AW=3551
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=191 line_dual=115 page_dual=530 annul_ale=119 late_cmp=881 late_store=389 recovered=80 paired_off=91 mulh=4569
+pipeline PASS cycles=267067 retired=33185 pairs=8821 AR=5935 AW=2870
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 26
-coverage dual_load=171 line_replay=90 page_replay=83 annul_ale=119 late_cmp=640 late_store=388
-pipeline PASS cycles=280599 retired=29507 pairs=8976 AR=6898 AW=3632
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=195 line_dual=119 page_dual=509 annul_ale=118 late_cmp=897 late_store=416 recovered=82 paired_off=89 mulh=4588
+pipeline PASS cycles=262735 retired=33245 pairs=8776 AR=5867 AW=2841
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 27
-coverage dual_load=167 line_replay=90 page_replay=74 annul_ale=119 late_cmp=633 late_store=425
-pipeline PASS cycles=278343 retired=29494 pairs=8983 AR=6875 AW=3570
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=125 page_dual=566 annul_ale=119 late_cmp=897 late_store=377 recovered=71 paired_off=139 mulh=4562
+pipeline PASS cycles=266292 retired=33300 pairs=8880 AR=5914 AW=2878
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 28
-coverage dual_load=171 line_replay=90 page_replay=72 annul_ale=119 late_cmp=615 late_store=419
-pipeline PASS cycles=272722 retired=29421 pairs=8967 AR=6750 AW=3522
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=176 line_dual=115 page_dual=505 annul_ale=118 late_cmp=900 late_store=382 recovered=71 paired_off=139 mulh=4607
+pipeline PASS cycles=262010 retired=33134 pairs=8710 AR=5825 AW=2796
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 29
-coverage dual_load=165 line_replay=90 page_replay=77 annul_ale=119 late_cmp=638 late_store=442
-pipeline PASS cycles=274517 retired=29555 pairs=9055 AR=6762 AW=3533
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=192 line_dual=113 page_dual=558 annul_ale=119 late_cmp=906 late_store=399 recovered=70 paired_off=89 mulh=4567
+pipeline PASS cycles=264324 retired=33197 pairs=8845 AR=5909 AW=2829
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 30
-coverage dual_load=164 line_replay=89 page_replay=66 annul_ale=119 late_cmp=637 late_store=404
-pipeline PASS cycles=274791 retired=29476 pairs=9045 AR=6722 AW=3583
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=183 line_dual=127 page_dual=538 annul_ale=119 late_cmp=901 late_store=387 recovered=82 paired_off=218 mulh=4567
+pipeline PASS cycles=266643 retired=33234 pairs=8848 AR=6009 AW=2844
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 31
-coverage dual_load=168 line_replay=90 page_replay=81 annul_ale=119 late_cmp=608 late_store=424
-pipeline PASS cycles=276558 retired=29586 pairs=8991 AR=6803 AW=3573
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=196 line_dual=125 page_dual=543 annul_ale=119 late_cmp=904 late_store=399 recovered=88 paired_off=139 mulh=4493
+pipeline PASS cycles=269989 retired=33208 pairs=8882 AR=5990 AW=2935
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 32
-coverage dual_load=170 line_replay=90 page_replay=85 annul_ale=119 late_cmp=614 late_store=420
-pipeline PASS cycles=274313 retired=29493 pairs=9070 AR=6777 AW=3539
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=139 page_dual=582 annul_ale=119 late_cmp=879 late_store=403 recovered=75 paired_off=194 mulh=4472
+pipeline PASS cycles=269799 retired=33227 pairs=8921 AR=6045 AW=2885
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 33
-coverage dual_load=171 line_replay=90 page_replay=73 annul_ale=119 late_cmp=611 late_store=427
-pipeline PASS cycles=273798 retired=29619 pairs=9048 AR=6761 AW=3569
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=113 page_dual=554 annul_ale=119 late_cmp=932 late_store=374 recovered=96 paired_off=105 mulh=4664
+pipeline PASS cycles=264069 retired=33167 pairs=8806 AR=5886 AW=2830
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 34
-coverage dual_load=183 line_replay=90 page_replay=72 annul_ale=119 late_cmp=634 late_store=402
-pipeline PASS cycles=269856 retired=29599 pairs=9039 AR=6710 AW=3458
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=179 line_dual=132 page_dual=547 annul_ale=119 late_cmp=871 late_store=410 recovered=92 paired_off=128 mulh=4588
+pipeline PASS cycles=266491 retired=33289 pairs=8910 AR=5982 AW=2872
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 35
-coverage dual_load=165 line_replay=90 page_replay=78 annul_ale=119 late_cmp=632 late_store=416
-pipeline PASS cycles=273115 retired=29541 pairs=8995 AR=6725 AW=3519
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=178 line_dual=127 page_dual=539 annul_ale=119 late_cmp=946 late_store=401 recovered=78 paired_off=120 mulh=4619
+pipeline PASS cycles=267648 retired=33217 pairs=8815 AR=5975 AW=2888
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 36
-coverage dual_load=171 line_replay=90 page_replay=72 annul_ale=119 late_cmp=618 late_store=423
-pipeline PASS cycles=273643 retired=29508 pairs=9021 AR=6768 AW=3523
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=119 page_dual=539 annul_ale=118 late_cmp=881 late_store=400 recovered=73 paired_off=204 mulh=4651
+pipeline PASS cycles=261909 retired=33281 pairs=8893 AR=5790 AW=2810
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 37
-coverage dual_load=171 line_replay=90 page_replay=80 annul_ale=119 late_cmp=604 late_store=411
-pipeline PASS cycles=272522 retired=29484 pairs=8990 AR=6718 AW=3563
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=193 line_dual=120 page_dual=557 annul_ale=119 late_cmp=903 late_store=403 recovered=81 paired_off=113 mulh=4599
+pipeline PASS cycles=263333 retired=33211 pairs=8835 AR=5909 AW=2798
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 38
-coverage dual_load=172 line_replay=90 page_replay=72 annul_ale=119 late_cmp=623 late_store=380
-pipeline PASS cycles=276005 retired=29491 pairs=9021 AR=6792 AW=3607
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=172 line_dual=115 page_dual=523 annul_ale=119 late_cmp=902 late_store=378 recovered=101 paired_off=95 mulh=4527
+pipeline PASS cycles=261862 retired=33142 pairs=8828 AR=5828 AW=2778
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 39
-coverage dual_load=171 line_replay=90 page_replay=86 annul_ale=119 late_cmp=620 late_store=423
-pipeline PASS cycles=283582 retired=29682 pairs=9043 AR=6987 AW=3669
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=179 line_dual=132 page_dual=524 annul_ale=119 late_cmp=872 late_store=413 recovered=79 paired_off=190 mulh=4580
+pipeline PASS cycles=268613 retired=33325 pairs=8860 AR=5995 AW=2856
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 40
-coverage dual_load=162 line_replay=90 page_replay=83 annul_ale=119 late_cmp=648 late_store=404
-pipeline PASS cycles=272116 retired=29541 pairs=8975 AR=6712 AW=3529
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=180 line_dual=128 page_dual=557 annul_ale=118 late_cmp=911 late_store=413 recovered=95 paired_off=231 mulh=4575
+pipeline PASS cycles=267283 retired=33266 pairs=8927 AR=5978 AW=2854
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 41
-coverage dual_load=173 line_replay=90 page_replay=75 annul_ale=119 late_cmp=623 late_store=396
-pipeline PASS cycles=275944 retired=29484 pairs=8917 AR=6804 AW=3578
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=194 line_dual=129 page_dual=538 annul_ale=119 late_cmp=894 late_store=410 recovered=80 paired_off=117 mulh=4577
+pipeline PASS cycles=274167 retired=33417 pairs=8836 AR=6118 AW=2966
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 42
-coverage dual_load=172 line_replay=90 page_replay=86 annul_ale=119 late_cmp=632 late_store=424
-pipeline PASS cycles=275834 retired=29501 pairs=9077 AR=6803 AW=3537
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=194 line_dual=125 page_dual=572 annul_ale=118 late_cmp=889 late_store=413 recovered=87 paired_off=200 mulh=4351
+pipeline PASS cycles=266584 retired=33208 pairs=9060 AR=5953 AW=2844
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 43
-coverage dual_load=169 line_replay=90 page_replay=75 annul_ale=119 late_cmp=591 late_store=393
-pipeline PASS cycles=272140 retired=29556 pairs=9135 AR=6737 AW=3483
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=125 page_dual=555 annul_ale=119 late_cmp=867 late_store=396 recovered=75 paired_off=61 mulh=4529
+pipeline PASS cycles=268597 retired=33307 pairs=8857 AR=5958 AW=2906
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 44
-coverage dual_load=166 line_replay=90 page_replay=74 annul_ale=119 late_cmp=627 late_store=415
-pipeline PASS cycles=271945 retired=29499 pairs=9038 AR=6740 AW=3493
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=117 page_dual=539 annul_ale=118 late_cmp=901 late_store=406 recovered=86 paired_off=245 mulh=4604
+pipeline PASS cycles=264531 retired=33268 pairs=8892 AR=5908 AW=2855
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 45
-coverage dual_load=164 line_replay=90 page_replay=72 annul_ale=119 late_cmp=626 late_store=407
-pipeline PASS cycles=277151 retired=29646 pairs=9017 AR=6787 AW=3610
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=126 page_dual=530 annul_ale=118 late_cmp=911 late_store=387 recovered=81 paired_off=219 mulh=4594
+pipeline PASS cycles=261046 retired=33151 pairs=8958 AR=5865 AW=2799
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 46
-coverage dual_load=169 line_replay=90 page_replay=78 annul_ale=119 late_cmp=614 late_store=441
-pipeline PASS cycles=273747 retired=29499 pairs=8982 AR=6758 AW=3525
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=194 line_dual=116 page_dual=528 annul_ale=119 late_cmp=915 late_store=391 recovered=81 paired_off=227 mulh=4521
+pipeline PASS cycles=265246 retired=33304 pairs=9016 AR=5916 AW=2841
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 47
-coverage dual_load=160 line_replay=89 page_replay=87 annul_ale=119 late_cmp=630 late_store=397
-pipeline PASS cycles=279332 retired=29593 pairs=9034 AR=6909 AW=3566
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=182 line_dual=112 page_dual=531 annul_ale=119 late_cmp=895 late_store=399 recovered=75 paired_off=151 mulh=4495
+pipeline PASS cycles=270179 retired=33287 pairs=8943 AR=6046 AW=2924
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 48
-coverage dual_load=174 line_replay=89 page_replay=79 annul_ale=119 late_cmp=598 late_store=453
-pipeline PASS cycles=279834 retired=29633 pairs=9077 AR=6886 AW=3642
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=121 page_dual=509 annul_ale=119 late_cmp=871 late_store=414 recovered=97 paired_off=248 mulh=4610
+pipeline PASS cycles=266616 retired=33197 pairs=8743 AR=5946 AW=2846
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 49
-coverage dual_load=181 line_replay=89 page_replay=61 annul_ale=119 late_cmp=644 late_store=396
-pipeline PASS cycles=270546 retired=29574 pairs=8999 AR=6644 AW=3507
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=191 line_dual=119 page_dual=535 annul_ale=118 late_cmp=879 late_store=408 recovered=78 paired_off=78 mulh=4579
+pipeline PASS cycles=267818 retired=33132 pairs=8779 AR=5992 AW=2848
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 50
-coverage dual_load=171 line_replay=89 page_replay=78 annul_ale=119 late_cmp=631 late_store=402
-pipeline PASS cycles=273850 retired=29496 pairs=8952 AR=6775 AW=3552
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=121 page_dual=507 annul_ale=119 late_cmp=889 late_store=405 recovered=56 paired_off=39 mulh=4386
+pipeline PASS cycles=258042 retired=33201 pairs=8889 AR=5758 AW=2772
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 51
-coverage dual_load=168 line_replay=90 page_replay=73 annul_ale=119 late_cmp=609 late_store=428
-pipeline PASS cycles=274822 retired=29585 pairs=9045 AR=6765 AW=3586
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=125 page_dual=524 annul_ale=119 late_cmp=913 late_store=386 recovered=93 paired_off=142 mulh=4535
+pipeline PASS cycles=262878 retired=33093 pairs=8859 AR=5843 AW=2825
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 52
-coverage dual_load=163 line_replay=90 page_replay=68 annul_ale=119 late_cmp=640 late_store=396
-pipeline PASS cycles=276483 retired=29546 pairs=9014 AR=6806 AW=3576
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=111 page_dual=548 annul_ale=119 late_cmp=871 late_store=383 recovered=89 paired_off=184 mulh=4524
+pipeline PASS cycles=264924 retired=33179 pairs=8847 AR=5904 AW=2861
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 53
-coverage dual_load=174 line_replay=90 page_replay=74 annul_ale=119 late_cmp=623 late_store=406
-pipeline PASS cycles=278303 retired=29617 pairs=9022 AR=6870 AW=3579
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=192 line_dual=124 page_dual=566 annul_ale=118 late_cmp=931 late_store=414 recovered=92 paired_off=198 mulh=4536
+pipeline PASS cycles=269870 retired=33353 pairs=8907 AR=6043 AW=2849
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 54
-coverage dual_load=175 line_replay=89 page_replay=77 annul_ale=119 late_cmp=633 late_store=410
-pipeline PASS cycles=274265 retired=29619 pairs=9002 AR=6786 AW=3549
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=180 line_dual=122 page_dual=531 annul_ale=119 late_cmp=888 late_store=393 recovered=71 paired_off=66 mulh=4594
+pipeline PASS cycles=265568 retired=33103 pairs=8849 AR=5968 AW=2797
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 55
-coverage dual_load=171 line_replay=89 page_replay=75 annul_ale=119 late_cmp=627 late_store=411
-pipeline PASS cycles=273808 retired=29542 pairs=9046 AR=6754 AW=3540
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=193 line_dual=123 page_dual=538 annul_ale=119 late_cmp=903 late_store=384 recovered=63 paired_off=109 mulh=4529
+pipeline PASS cycles=260444 retired=33226 pairs=8888 AR=5802 AW=2819
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 56
-coverage dual_load=169 line_replay=90 page_replay=84 annul_ale=119 late_cmp=621 late_store=403
-pipeline PASS cycles=274211 retired=29625 pairs=9101 AR=6770 AW=3529
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=195 line_dual=130 page_dual=547 annul_ale=118 late_cmp=882 late_store=407 recovered=69 paired_off=161 mulh=4570
+pipeline PASS cycles=267685 retired=33291 pairs=8862 AR=5950 AW=2908
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 57
-coverage dual_load=165 line_replay=90 page_replay=78 annul_ale=119 late_cmp=619 late_store=432
-pipeline PASS cycles=276273 retired=29645 pairs=9081 AR=6813 AW=3602
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=118 page_dual=539 annul_ale=119 late_cmp=893 late_store=363 recovered=70 paired_off=107 mulh=4511
+pipeline PASS cycles=264531 retired=33160 pairs=8832 AR=5859 AW=2861
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 58
-coverage dual_load=162 line_replay=90 page_replay=75 annul_ale=119 late_cmp=641 late_store=402
-pipeline PASS cycles=275345 retired=29496 pairs=8928 AR=6779 AW=3572
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=183 line_dual=117 page_dual=568 annul_ale=119 late_cmp=885 late_store=388 recovered=89 paired_off=119 mulh=4563
+pipeline PASS cycles=266181 retired=33220 pairs=8897 AR=5916 AW=2854
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 59
-coverage dual_load=175 line_replay=90 page_replay=70 annul_ale=119 late_cmp=629 late_store=424
-pipeline PASS cycles=273632 retired=29484 pairs=9029 AR=6740 AW=3567
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=119 page_dual=555 annul_ale=118 late_cmp=878 late_store=394 recovered=70 paired_off=69 mulh=4616
+pipeline PASS cycles=265421 retired=33232 pairs=8850 AR=5927 AW=2852
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 60
-coverage dual_load=167 line_replay=89 page_replay=81 annul_ale=119 late_cmp=606 late_store=383
-pipeline PASS cycles=280505 retired=29620 pairs=8978 AR=6925 AW=3637
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=112 page_dual=533 annul_ale=119 late_cmp=885 late_store=387 recovered=100 paired_off=166 mulh=4504
+pipeline PASS cycles=266177 retired=33241 pairs=8960 AR=5994 AW=2826
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 61
-coverage dual_load=166 line_replay=90 page_replay=71 annul_ale=119 late_cmp=627 late_store=419
-pipeline PASS cycles=270563 retired=29358 pairs=8966 AR=6691 AW=3470
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=181 line_dual=123 page_dual=528 annul_ale=119 late_cmp=894 late_store=385 recovered=64 paired_off=45 mulh=4585
+pipeline PASS cycles=263911 retired=33118 pairs=8764 AR=5915 AW=2822
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 62
-coverage dual_load=165 line_replay=90 page_replay=75 annul_ale=119 late_cmp=646 late_store=418
-pipeline PASS cycles=272044 retired=29533 pairs=9074 AR=6770 AW=3476
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=112 page_dual=559 annul_ale=119 late_cmp=895 late_store=412 recovered=92 paired_off=222 mulh=4465
+pipeline PASS cycles=266259 retired=33203 pairs=8942 AR=5954 AW=2864
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 63
-coverage dual_load=163 line_replay=90 page_replay=83 annul_ale=119 late_cmp=621 late_store=432
-pipeline PASS cycles=276223 retired=29503 pairs=9011 AR=6812 AW=3582
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=127 page_dual=528 annul_ale=119 late_cmp=906 late_store=391 recovered=77 paired_off=82 mulh=4636
+pipeline PASS cycles=264074 retired=33311 pairs=8773 AR=5864 AW=2858
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 64
-coverage dual_load=162 line_replay=89 page_replay=79 annul_ale=119 late_cmp=614 late_store=400
-pipeline PASS cycles=268791 retired=29346 pairs=8919 AR=6660 AW=3435
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=113 page_dual=541 annul_ale=117 late_cmp=912 late_store=383 recovered=72 paired_off=138 mulh=4536
+pipeline PASS cycles=263619 retired=33307 pairs=9002 AR=5887 AW=2822
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 65
-coverage dual_load=165 line_replay=89 page_replay=80 annul_ale=119 late_cmp=606 late_store=418
-pipeline PASS cycles=276586 retired=29579 pairs=9156 AR=6840 AW=3562
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=195 line_dual=105 page_dual=552 annul_ale=119 late_cmp=897 late_store=412 recovered=75 paired_off=87 mulh=4643
+pipeline PASS cycles=263908 retired=33339 pairs=8836 AR=5804 AW=2857
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 66
-coverage dual_load=171 line_replay=90 page_replay=77 annul_ale=119 late_cmp=627 late_store=382
-pipeline PASS cycles=271576 retired=29436 pairs=8851 AR=6718 AW=3470
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=183 line_dual=113 page_dual=506 annul_ale=119 late_cmp=880 late_store=391 recovered=79 paired_off=253 mulh=4606
+pipeline PASS cycles=267931 retired=33375 pairs=8947 AR=5976 AW=2876
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 67
-coverage dual_load=164 line_replay=89 page_replay=70 annul_ale=119 late_cmp=622 late_store=429
-pipeline PASS cycles=275906 retired=29622 pairs=9040 AR=6762 AW=3585
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=126 page_dual=532 annul_ale=118 late_cmp=909 late_store=415 recovered=60 paired_off=59 mulh=4583
+pipeline PASS cycles=263534 retired=33197 pairs=8770 AR=5910 AW=2815
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 68
-coverage dual_load=166 line_replay=90 page_replay=75 annul_ale=119 late_cmp=641 late_store=439
-pipeline PASS cycles=274153 retired=29403 pairs=8878 AR=6740 AW=3550
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=197 line_dual=122 page_dual=534 annul_ale=119 late_cmp=949 late_store=401 recovered=88 paired_off=81 mulh=4486
+pipeline PASS cycles=264541 retired=33202 pairs=8839 AR=5900 AW=2865
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 69
-coverage dual_load=172 line_replay=90 page_replay=81 annul_ale=119 late_cmp=616 late_store=418
-pipeline PASS cycles=278036 retired=29476 pairs=8959 AR=6852 AW=3611
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=191 line_dual=116 page_dual=477 annul_ale=119 late_cmp=875 late_store=393 recovered=90 paired_off=228 mulh=4586
+pipeline PASS cycles=261953 retired=33209 pairs=8853 AR=5814 AW=2808
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 70
-coverage dual_load=168 line_replay=89 page_replay=78 annul_ale=119 late_cmp=653 late_store=408
-pipeline PASS cycles=272305 retired=29411 pairs=9029 AR=6730 AW=3493
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=197 line_dual=119 page_dual=520 annul_ale=119 late_cmp=860 late_store=382 recovered=94 paired_off=159 mulh=4584
+pipeline PASS cycles=259521 retired=33209 pairs=8906 AR=5853 AW=2722
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 71
-coverage dual_load=172 line_replay=90 page_replay=73 annul_ale=119 late_cmp=636 late_store=454
-pipeline PASS cycles=273583 retired=29655 pairs=9128 AR=6770 AW=3544
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=192 line_dual=127 page_dual=565 annul_ale=118 late_cmp=869 late_store=401 recovered=64 paired_off=104 mulh=4684
+pipeline PASS cycles=262466 retired=33432 pairs=8925 AR=5859 AW=2818
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 72
-coverage dual_load=172 line_replay=90 page_replay=74 annul_ale=119 late_cmp=633 late_store=434
-pipeline PASS cycles=277860 retired=29529 pairs=8997 AR=6806 AW=3619
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=176 line_dual=130 page_dual=533 annul_ale=119 late_cmp=866 late_store=368 recovered=82 paired_off=80 mulh=4698
+pipeline PASS cycles=260265 retired=33136 pairs=8830 AR=5869 AW=2749
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 73
-coverage dual_load=168 line_replay=90 page_replay=68 annul_ale=119 late_cmp=638 late_store=402
-pipeline PASS cycles=276033 retired=29567 pairs=8974 AR=6820 AW=3559
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=123 page_dual=570 annul_ale=119 late_cmp=878 late_store=385 recovered=71 paired_off=86 mulh=4537
+pipeline PASS cycles=266286 retired=33134 pairs=8843 AR=5935 AW=2855
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 74
-coverage dual_load=169 line_replay=90 page_replay=74 annul_ale=119 late_cmp=616 late_store=412
-pipeline PASS cycles=276392 retired=29540 pairs=9084 AR=6821 AW=3574
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=114 page_dual=556 annul_ale=119 late_cmp=897 late_store=367 recovered=93 paired_off=89 mulh=4473
+pipeline PASS cycles=263201 retired=33214 pairs=8866 AR=5904 AW=2769
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 75
-coverage dual_load=164 line_replay=90 page_replay=79 annul_ale=119 late_cmp=671 late_store=423
-pipeline PASS cycles=274459 retired=29402 pairs=8975 AR=6776 AW=3563
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=191 line_dual=115 page_dual=562 annul_ale=119 late_cmp=901 late_store=383 recovered=77 paired_off=239 mulh=4614
+pipeline PASS cycles=262699 retired=33198 pairs=8879 AR=5913 AW=2761
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 76
-coverage dual_load=164 line_replay=89 page_replay=71 annul_ale=119 late_cmp=616 late_store=426
-pipeline PASS cycles=275484 retired=29429 pairs=8986 AR=6789 AW=3584
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=193 line_dual=119 page_dual=560 annul_ale=119 late_cmp=903 late_store=405 recovered=88 paired_off=168 mulh=4591
+pipeline PASS cycles=266000 retired=33253 pairs=8778 AR=5955 AW=2825
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 77
-coverage dual_load=165 line_replay=90 page_replay=76 annul_ale=119 late_cmp=623 late_store=437
-pipeline PASS cycles=274327 retired=29598 pairs=9025 AR=6815 AW=3508
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=189 line_dual=118 page_dual=537 annul_ale=119 late_cmp=893 late_store=386 recovered=75 paired_off=115 mulh=4587
+pipeline PASS cycles=262713 retired=33166 pairs=8812 AR=5858 AW=2756
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 78
-coverage dual_load=180 line_replay=90 page_replay=75 annul_ale=119 late_cmp=653 late_store=403
-pipeline PASS cycles=272673 retired=29513 pairs=9010 AR=6792 AW=3469
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=121 page_dual=555 annul_ale=119 late_cmp=888 late_store=389 recovered=95 paired_off=234 mulh=4595
+pipeline PASS cycles=265567 retired=33314 pairs=8818 AR=5938 AW=2831
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 79
-coverage dual_load=167 line_replay=90 page_replay=70 annul_ale=119 late_cmp=595 late_store=409
-pipeline PASS cycles=271528 retired=29571 pairs=8993 AR=6687 AW=3547
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=196 line_dual=119 page_dual=551 annul_ale=119 late_cmp=897 late_store=408 recovered=82 paired_off=83 mulh=4603
+pipeline PASS cycles=262312 retired=33310 pairs=8827 AR=5832 AW=2831
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 80
-coverage dual_load=165 line_replay=90 page_replay=78 annul_ale=119 late_cmp=635 late_store=435
-pipeline PASS cycles=279383 retired=29562 pairs=9032 AR=6890 AW=3609
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=194 line_dual=116 page_dual=565 annul_ale=119 late_cmp=884 late_store=389 recovered=100 paired_off=193 mulh=4555
+pipeline PASS cycles=262183 retired=33260 pairs=8887 AR=5832 AW=2795
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 81
-coverage dual_load=174 line_replay=90 page_replay=78 annul_ale=119 late_cmp=647 late_store=437
-pipeline PASS cycles=277979 retired=29586 pairs=8945 AR=6841 AW=3585
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=191 line_dual=116 page_dual=543 annul_ale=118 late_cmp=880 late_store=430 recovered=89 paired_off=166 mulh=4625
+pipeline PASS cycles=266604 retired=33363 pairs=8887 AR=5975 AW=2866
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 82
-coverage dual_load=174 line_replay=90 page_replay=75 annul_ale=119 late_cmp=627 late_store=411
-pipeline PASS cycles=276942 retired=29576 pairs=8987 AR=6830 AW=3598
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=111 page_dual=568 annul_ale=119 late_cmp=883 late_store=390 recovered=88 paired_off=195 mulh=4512
+pipeline PASS cycles=265083 retired=33181 pairs=8856 AR=5925 AW=2849
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 83
-coverage dual_load=155 line_replay=90 page_replay=83 annul_ale=119 late_cmp=627 late_store=427
-pipeline PASS cycles=278118 retired=29510 pairs=9007 AR=6873 AW=3593
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=111 page_dual=498 annul_ale=119 late_cmp=903 late_store=389 recovered=93 paired_off=181 mulh=4543
+pipeline PASS cycles=264649 retired=33168 pairs=8880 AR=5924 AW=2821
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 84
-coverage dual_load=168 line_replay=90 page_replay=70 annul_ale=119 late_cmp=641 late_store=416
-pipeline PASS cycles=276419 retired=29620 pairs=9037 AR=6811 AW=3572
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=188 line_dual=116 page_dual=553 annul_ale=119 late_cmp=909 late_store=415 recovered=89 paired_off=114 mulh=4536
+pipeline PASS cycles=267894 retired=33337 pairs=8872 AR=5926 AW=2882
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 85
-coverage dual_load=176 line_replay=90 page_replay=80 annul_ale=119 late_cmp=622 late_store=415
-pipeline PASS cycles=273026 retired=29551 pairs=9009 AR=6746 AW=3508
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=123 page_dual=561 annul_ale=119 late_cmp=873 late_store=403 recovered=92 paired_off=149 mulh=4582
+pipeline PASS cycles=265413 retired=33186 pairs=8795 AR=5925 AW=2820
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 86
-coverage dual_load=162 line_replay=90 page_replay=76 annul_ale=119 late_cmp=610 late_store=423
-pipeline PASS cycles=272691 retired=29511 pairs=8946 AR=6770 AW=3482
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=115 page_dual=544 annul_ale=119 late_cmp=906 late_store=393 recovered=82 paired_off=211 mulh=4570
+pipeline PASS cycles=271266 retired=33241 pairs=8871 AR=6065 AW=2899
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 87
-coverage dual_load=171 line_replay=90 page_replay=75 annul_ale=119 late_cmp=610 late_store=432
-pipeline PASS cycles=272299 retired=29510 pairs=8885 AR=6691 AW=3550
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=117 page_dual=561 annul_ale=117 late_cmp=875 late_store=414 recovered=66 paired_off=46 mulh=4488
+pipeline PASS cycles=269834 retired=33176 pairs=8866 AR=6035 AW=2919
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 88
-coverage dual_load=168 line_replay=90 page_replay=80 annul_ale=119 late_cmp=632 late_store=421
-pipeline PASS cycles=278573 retired=29491 pairs=8929 AR=6888 AW=3560
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=119 page_dual=571 annul_ale=119 late_cmp=885 late_store=422 recovered=74 paired_off=265 mulh=4477
+pipeline PASS cycles=263827 retired=33196 pairs=8968 AR=5866 AW=2822
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 89
-coverage dual_load=167 line_replay=89 page_replay=68 annul_ale=119 late_cmp=631 late_store=441
-pipeline PASS cycles=273306 retired=29479 pairs=9014 AR=6712 AW=3553
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=120 page_dual=517 annul_ale=118 late_cmp=919 late_store=417 recovered=88 paired_off=237 mulh=4534
+pipeline PASS cycles=271147 retired=33282 pairs=8896 AR=6045 AW=2898
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 90
-coverage dual_load=165 line_replay=90 page_replay=70 annul_ale=119 late_cmp=649 late_store=404
-pipeline PASS cycles=268680 retired=29559 pairs=9083 AR=6667 AW=3415
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=124 page_dual=534 annul_ale=119 late_cmp=890 late_store=416 recovered=77 paired_off=179 mulh=4570
+pipeline PASS cycles=269019 retired=33321 pairs=8926 AR=6032 AW=2905
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 91
-coverage dual_load=161 line_replay=89 page_replay=68 annul_ale=119 late_cmp=667 late_store=429
-pipeline PASS cycles=280120 retired=29568 pairs=8998 AR=6902 AW=3656
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=124 page_dual=569 annul_ale=119 late_cmp=900 late_store=400 recovered=85 paired_off=193 mulh=4597
+pipeline PASS cycles=267760 retired=33328 pairs=8876 AR=5951 AW=2824
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 92
-coverage dual_load=168 line_replay=90 page_replay=79 annul_ale=119 late_cmp=591 late_store=430
-pipeline PASS cycles=278733 retired=29622 pairs=9009 AR=6899 AW=3575
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=193 line_dual=124 page_dual=506 annul_ale=119 late_cmp=879 late_store=407 recovered=78 paired_off=154 mulh=4554
+pipeline PASS cycles=263994 retired=33135 pairs=8868 AR=5871 AW=2842
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 93
-coverage dual_load=169 line_replay=90 page_replay=81 annul_ale=119 late_cmp=649 late_store=420
-pipeline PASS cycles=274088 retired=29342 pairs=8885 AR=6787 AW=3504
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=119 page_dual=540 annul_ale=119 late_cmp=909 late_store=390 recovered=95 paired_off=212 mulh=4648
+pipeline PASS cycles=264186 retired=33193 pairs=8842 AR=5854 AW=2867
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 94
-coverage dual_load=172 line_replay=90 page_replay=78 annul_ale=119 late_cmp=634 late_store=416
-pipeline PASS cycles=281633 retired=29463 pairs=8949 AR=6896 AW=3691
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=192 line_dual=116 page_dual=524 annul_ale=119 late_cmp=872 late_store=382 recovered=83 paired_off=263 mulh=4637
+pipeline PASS cycles=264354 retired=33200 pairs=8920 AR=5943 AW=2848
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 95
-coverage dual_load=171 line_replay=89 page_replay=70 annul_ale=119 late_cmp=614 late_store=420
-pipeline PASS cycles=272873 retired=29428 pairs=8952 AR=6750 AW=3523
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=118 page_dual=564 annul_ale=119 late_cmp=915 late_store=392 recovered=74 paired_off=108 mulh=4493
+pipeline PASS cycles=265887 retired=33153 pairs=8899 AR=5934 AW=2823
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 96
-coverage dual_load=164 line_replay=90 page_replay=75 annul_ale=119 late_cmp=630 late_store=420
-pipeline PASS cycles=272968 retired=29254 pairs=8836 AR=6739 AW=3505
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=170 line_dual=115 page_dual=530 annul_ale=119 late_cmp=865 late_store=396 recovered=94 paired_off=139 mulh=4637
+pipeline PASS cycles=268655 retired=33293 pairs=8824 AR=5974 AW=2912
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 97
-coverage dual_load=171 line_replay=89 page_replay=74 annul_ale=119 late_cmp=630 late_store=441
-pipeline PASS cycles=280664 retired=29577 pairs=8976 AR=6870 AW=3696
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=125 page_dual=534 annul_ale=119 late_cmp=890 late_store=393 recovered=93 paired_off=168 mulh=4649
+pipeline PASS cycles=266546 retired=33257 pairs=8813 AR=5900 AW=2883
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 98
-coverage dual_load=162 line_replay=89 page_replay=79 annul_ale=119 late_cmp=643 late_store=418
-pipeline PASS cycles=279059 retired=29511 pairs=8979 AR=6873 AW=3612
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=107 page_dual=521 annul_ale=118 late_cmp=901 late_store=394 recovered=69 paired_off=146 mulh=4502
+pipeline PASS cycles=265101 retired=33202 pairs=8870 AR=5956 AW=2772
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 99
-coverage dual_load=171 line_replay=90 page_replay=76 annul_ale=119 late_cmp=623 late_store=423
-pipeline PASS cycles=275850 retired=29556 pairs=9038 AR=6827 AW=3547
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=196 line_dual=117 page_dual=522 annul_ale=119 late_cmp=914 late_store=417 recovered=89 paired_off=140 mulh=4529
+pipeline PASS cycles=260805 retired=33110 pairs=8889 AR=5829 AW=2813
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 100
-coverage dual_load=165 line_replay=90 page_replay=76 annul_ale=119 late_cmp=636 late_store=419
-pipeline PASS cycles=276769 retired=29538 pairs=8965 AR=6786 AW=3623
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=199 line_dual=132 page_dual=583 annul_ale=119 late_cmp=927 late_store=386 recovered=90 paired_off=246 mulh=4565
+pipeline PASS cycles=268220 retired=33240 pairs=8845 AR=6017 AW=2896
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 101
-coverage dual_load=164 line_replay=90 page_replay=84 annul_ale=119 late_cmp=615 late_store=405
-pipeline PASS cycles=270591 retired=29579 pairs=8992 AR=6703 AW=3483
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=189 line_dual=118 page_dual=582 annul_ale=119 late_cmp=883 late_store=400 recovered=90 paired_off=224 mulh=4519
+pipeline PASS cycles=268428 retired=33222 pairs=8893 AR=5986 AW=2845
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 102
-coverage dual_load=166 line_replay=90 page_replay=75 annul_ale=119 late_cmp=661 late_store=392
-pipeline PASS cycles=273639 retired=29669 pairs=9039 AR=6772 AW=3543
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=185 line_dual=117 page_dual=557 annul_ale=118 late_cmp=892 late_store=406 recovered=84 paired_off=224 mulh=4646
+pipeline PASS cycles=269274 retired=33321 pairs=8789 AR=6043 AW=2857
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 103
-coverage dual_load=168 line_replay=90 page_replay=78 annul_ale=119 late_cmp=608 late_store=438
-pipeline PASS cycles=274973 retired=29519 pairs=9075 AR=6820 AW=3529
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=179 line_dual=115 page_dual=561 annul_ale=118 late_cmp=900 late_store=410 recovered=79 paired_off=180 mulh=4560
+pipeline PASS cycles=262841 retired=33229 pairs=8747 AR=5857 AW=2792
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 104
-coverage dual_load=163 line_replay=90 page_replay=78 annul_ale=119 late_cmp=616 late_store=449
-pipeline PASS cycles=275829 retired=29510 pairs=8939 AR=6758 AW=3573
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=193 line_dual=120 page_dual=585 annul_ale=119 late_cmp=903 late_store=391 recovered=110 paired_off=227 mulh=4629
+pipeline PASS cycles=264989 retired=33226 pairs=8830 AR=5935 AW=2819
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 105
-coverage dual_load=168 line_replay=90 page_replay=79 annul_ale=119 late_cmp=644 late_store=439
-pipeline PASS cycles=278447 retired=29565 pairs=9009 AR=6821 AW=3621
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=182 line_dual=127 page_dual=521 annul_ale=119 late_cmp=896 late_store=399 recovered=86 paired_off=177 mulh=4515
+pipeline PASS cycles=264930 retired=33237 pairs=8903 AR=5927 AW=2809
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 106
-coverage dual_load=175 line_replay=90 page_replay=79 annul_ale=119 late_cmp=619 late_store=427
-pipeline PASS cycles=276427 retired=29509 pairs=9070 AR=6799 AW=3585
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=181 line_dual=125 page_dual=565 annul_ale=119 late_cmp=902 late_store=399 recovered=73 paired_off=196 mulh=4474
+pipeline PASS cycles=268285 retired=33182 pairs=8915 AR=5980 AW=2853
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 107
-coverage dual_load=166 line_replay=90 page_replay=70 annul_ale=119 late_cmp=625 late_store=388
-pipeline PASS cycles=274878 retired=29471 pairs=9000 AR=6766 AW=3600
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=186 line_dual=123 page_dual=540 annul_ale=119 late_cmp=915 late_store=385 recovered=82 paired_off=244 mulh=4568
+pipeline PASS cycles=268014 retired=33194 pairs=8900 AR=5938 AW=2935
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 108
-coverage dual_load=165 line_replay=90 page_replay=74 annul_ale=119 late_cmp=617 late_store=436
-pipeline PASS cycles=272391 retired=29563 pairs=9055 AR=6756 AW=3499
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=188 line_dual=120 page_dual=525 annul_ale=119 late_cmp=899 late_store=411 recovered=80 paired_off=274 mulh=4617
+pipeline PASS cycles=262925 retired=33234 pairs=8870 AR=5889 AW=2848
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 109
-coverage dual_load=167 line_replay=90 page_replay=73 annul_ale=119 late_cmp=655 late_store=417
-pipeline PASS cycles=272792 retired=29489 pairs=9057 AR=6708 AW=3547
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=188 line_dual=125 page_dual=562 annul_ale=118 late_cmp=900 late_store=415 recovered=79 paired_off=87 mulh=4560
+pipeline PASS cycles=264871 retired=33224 pairs=8899 AR=5892 AW=2886
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 110
-coverage dual_load=166 line_replay=90 page_replay=72 annul_ale=119 late_cmp=646 late_store=406
-pipeline PASS cycles=270214 retired=29482 pairs=9048 AR=6677 AW=3472
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=199 line_dual=118 page_dual=544 annul_ale=119 late_cmp=907 late_store=396 recovered=78 paired_off=133 mulh=4619
+pipeline PASS cycles=262137 retired=33222 pairs=8862 AR=5870 AW=2791
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 111
-coverage dual_load=169 line_replay=90 page_replay=80 annul_ale=119 late_cmp=620 late_store=435
-pipeline PASS cycles=276482 retired=29433 pairs=8999 AR=6800 AW=3576
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=191 line_dual=127 page_dual=558 annul_ale=118 late_cmp=897 late_store=376 recovered=87 paired_off=75 mulh=4618
+pipeline PASS cycles=265901 retired=33269 pairs=8864 AR=5942 AW=2855
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 112
-coverage dual_load=170 line_replay=90 page_replay=76 annul_ale=119 late_cmp=619 late_store=381
-pipeline PASS cycles=268225 retired=29514 pairs=9133 AR=6649 AW=3447
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=177 line_dual=124 page_dual=529 annul_ale=119 late_cmp=893 late_store=397 recovered=101 paired_off=218 mulh=4613
+pipeline PASS cycles=268152 retired=33247 pairs=8732 AR=5944 AW=2906
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 113
-coverage dual_load=166 line_replay=90 page_replay=79 annul_ale=119 late_cmp=608 late_store=408
-pipeline PASS cycles=278802 retired=29483 pairs=8957 AR=6882 AW=3596
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=132 page_dual=526 annul_ale=119 late_cmp=897 late_store=371 recovered=71 paired_off=226 mulh=4604
+pipeline PASS cycles=264785 retired=33184 pairs=8948 AR=5964 AW=2849
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 114
-coverage dual_load=169 line_replay=90 page_replay=82 annul_ale=119 late_cmp=642 late_store=395
-pipeline PASS cycles=274271 retired=29498 pairs=8962 AR=6787 AW=3504
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=180 line_dual=120 page_dual=543 annul_ale=118 late_cmp=891 late_store=409 recovered=87 paired_off=121 mulh=4614
+pipeline PASS cycles=262871 retired=33171 pairs=8823 AR=5874 AW=2785
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 115
-coverage dual_load=161 line_replay=90 page_replay=75 annul_ale=119 late_cmp=601 late_store=422
-pipeline PASS cycles=278857 retired=29542 pairs=8941 AR=6863 AW=3621
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=195 line_dual=123 page_dual=564 annul_ale=118 late_cmp=930 late_store=398 recovered=82 paired_off=200 mulh=4669
+pipeline PASS cycles=263187 retired=33251 pairs=8806 AR=5871 AW=2809
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 116
-coverage dual_load=168 line_replay=90 page_replay=77 annul_ale=119 late_cmp=635 late_store=430
-pipeline PASS cycles=274233 retired=29517 pairs=8985 AR=6760 AW=3581
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=188 line_dual=114 page_dual=522 annul_ale=119 late_cmp=891 late_store=397 recovered=92 paired_off=214 mulh=4529
+pipeline PASS cycles=265525 retired=33180 pairs=8829 AR=5905 AW=2846
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 117
-coverage dual_load=167 line_replay=90 page_replay=79 annul_ale=119 late_cmp=644 late_store=398
-pipeline PASS cycles=276687 retired=29554 pairs=9016 AR=6810 AW=3591
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=182 line_dual=121 page_dual=544 annul_ale=118 late_cmp=888 late_store=380 recovered=65 paired_off=258 mulh=4659
+pipeline PASS cycles=266528 retired=33265 pairs=8846 AR=5948 AW=2844
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 118
-coverage dual_load=171 line_replay=90 page_replay=82 annul_ale=119 late_cmp=638 late_store=438
-pipeline PASS cycles=277485 retired=29503 pairs=8961 AR=6824 AW=3553
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=179 line_dual=113 page_dual=552 annul_ale=118 late_cmp=878 late_store=389 recovered=78 paired_off=77 mulh=4542
+pipeline PASS cycles=267669 retired=33220 pairs=8795 AR=5968 AW=2895
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 119
-coverage dual_load=162 line_replay=89 page_replay=78 annul_ale=119 late_cmp=610 late_store=424
-pipeline PASS cycles=277019 retired=29513 pairs=9034 AR=6833 AW=3563
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=174 line_dual=112 page_dual=518 annul_ale=118 late_cmp=881 late_store=384 recovered=92 paired_off=166 mulh=4597
+pipeline PASS cycles=266682 retired=33231 pairs=8870 AR=5931 AW=2851
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 120
-coverage dual_load=169 line_replay=90 page_replay=76 annul_ale=119 late_cmp=637 late_store=421
-pipeline PASS cycles=277758 retired=29580 pairs=9043 AR=6801 AW=3631
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=190 line_dual=119 page_dual=554 annul_ale=119 late_cmp=909 late_store=391 recovered=81 paired_off=230 mulh=4604
+pipeline PASS cycles=263268 retired=33123 pairs=8841 AR=5877 AW=2780
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 121
-coverage dual_load=168 line_replay=90 page_replay=72 annul_ale=119 late_cmp=623 late_store=424
-pipeline PASS cycles=276717 retired=29556 pairs=8983 AR=6834 AW=3594
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=183 line_dual=122 page_dual=521 annul_ale=119 late_cmp=863 late_store=418 recovered=90 paired_off=126 mulh=4636
+pipeline PASS cycles=266286 retired=33263 pairs=8830 AR=5965 AW=2885
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 122
-coverage dual_load=165 line_replay=90 page_replay=74 annul_ale=119 late_cmp=610 late_store=412
-pipeline PASS cycles=279031 retired=29572 pairs=8986 AR=6891 AW=3586
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=127 page_dual=532 annul_ale=119 late_cmp=929 late_store=364 recovered=89 paired_off=139 mulh=4569
+pipeline PASS cycles=263916 retired=33127 pairs=8872 AR=5899 AW=2835
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 123
-coverage dual_load=170 line_replay=90 page_replay=77 annul_ale=119 late_cmp=627 late_store=435
-pipeline PASS cycles=276717 retired=29572 pairs=9105 AR=6849 AW=3591
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=188 line_dual=119 page_dual=528 annul_ale=119 late_cmp=896 late_store=394 recovered=73 paired_off=225 mulh=4569
+pipeline PASS cycles=265252 retired=33084 pairs=8919 AR=5934 AW=2839
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 124
-coverage dual_load=173 line_replay=90 page_replay=76 annul_ale=119 late_cmp=623 late_store=426
-pipeline PASS cycles=274585 retired=29543 pairs=9055 AR=6775 AW=3548
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=184 line_dual=118 page_dual=506 annul_ale=118 late_cmp=923 late_store=431 recovered=96 paired_off=193 mulh=4551
+pipeline PASS cycles=268457 retired=33153 pairs=8836 AR=5968 AW=2872
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 125
-coverage dual_load=164 line_replay=90 page_replay=71 annul_ale=119 late_cmp=627 late_store=412
-pipeline PASS cycles=280253 retired=29660 pairs=9053 AR=6905 AW=3640
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=181 line_dual=114 page_dual=539 annul_ale=119 late_cmp=939 late_store=391 recovered=94 paired_off=155 mulh=4564
+pipeline PASS cycles=262843 retired=33175 pairs=8868 AR=5876 AW=2805
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 126
-coverage dual_load=167 line_replay=90 page_replay=73 annul_ale=119 late_cmp=613 late_store=454
-pipeline PASS cycles=277078 retired=29525 pairs=9034 AR=6841 AW=3566
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=198 line_dual=124 page_dual=567 annul_ale=119 late_cmp=905 late_store=429 recovered=77 paired_off=208 mulh=4437
+pipeline PASS cycles=266764 retired=33228 pairs=8989 AR=5913 AW=2908
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 127
-coverage dual_load=170 line_replay=90 page_replay=71 annul_ale=119 late_cmp=669 late_store=413
-pipeline PASS cycles=272918 retired=29461 pairs=8985 AR=6772 AW=3490
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=187 line_dual=124 page_dual=554 annul_ale=119 late_cmp=878 late_store=392 recovered=85 paired_off=113 mulh=4448
+pipeline PASS cycles=265656 retired=33079 pairs=8916 AR=5967 AW=2880
+- tb/pipeline_tb.sv:157: Verilog $finish
 seed 128
-coverage dual_load=166 line_replay=90 page_replay=81 annul_ale=119 late_cmp=608 late_store=438
-pipeline PASS cycles=279935 retired=29475 pairs=8981 AR=6906 AW=3597
-- tb/pipeline_tb.sv:132: Verilog $finish
+coverage dual_load=179 line_dual=118 page_dual=549 annul_ale=119 late_cmp=901 late_store=393 recovered=91 paired_off=173 mulh=4667
+pipeline PASS cycles=265779 retired=33194 pairs=8841 AR=6018 AW=2850
+- tb/pipeline_tb.sv:157: Verilog $finish

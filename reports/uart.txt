@@ -62,45 +62,45 @@ uart work!
 [    0.072000] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
 [    0.072000] TCP bind hash table entries: 1024 (order: 0, 4096 bytes, linear)
 [    0.072000] TCP: Hash tables configured (established 1024 bind 1024)
-[    0.076000] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
-[    0.076000] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.072000] UDP hash table entries: 256 (order: 0, 4096 bytes, linear)
+[    0.072000] UDP-Lite hash table entries: 256 (order: 0, 4096 bytes, linear)
 [    0.076000] NET: Registered PF_UNIX/PF_LOCAL protocol family
 [    0.076000] workingset: timestamp_bits=14 max_order=15 bucket_order=1
-[    0.120000] IPMI message handler: version 39.2
-[    0.120000] ipmi device interface
-[    0.120000] ipmi_si: IPMI System Interface driver
+[    0.112000] IPMI message handler: version 39.2
+[    0.112000] ipmi device interface
+[    0.112000] ipmi_si: IPMI System Interface driver
 [    0.120000] ipmi_si: Unable to find any System Interface(s)
-[    0.140000] Serial: 8250/16550 driver, 16 ports, IRQ sharing enabled
-[    0.156000] printk: console [ttyS0] disabled
-[    0.156000] 1fe001e0.serial: ttyS0 at MMIO 0x1fe001e0 (irq = 18, base_baud = 2062500) is a 16550A
-[    0.156000] printk: console [ttyS0] enabled
-[    0.156000] printk: console [ttyS0] enabled
-[    0.156000] printk: bootconsole [early0] disabled
-[    0.156000] printk: bootconsole [early0] disabled
-[    0.156000] ls1a-nand driver initializing
-[    0.156000] dormouse! now start ls1a_nand_probe
-[    0.156000] ls1a_nand : mtd struct base address is a102b800
-[    0.164000] info->data_buff===================0xa115e000
-[    0.164000] nand: No NAND device found
-[    0.164000] ls1a-nand 1fe78000.nand: failed to scan nand
-[    0.164000] ERROR dormouse: dont go to fail_free_mtd
-[    0.164000] ITC MAC 10/100M Fast Ethernet Adapter driver 1.0 init
-[    0.172000] libphy: Fixed MDIO Bus: probed
-[    0.180000] mousedev: PS/2 mouse device common for all mice
-[    0.180000] IR MCE Keyboard/mouse protocol handler initialized
-[    0.180000] hid: raw HID events driver (C) Jiri Kosina
-[    0.188000] NET: Registered PF_INET6 protocol family
-[    0.196000] Segment Routing with IPv6
-[    0.196000] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    0.132000] Serial: 8250/16550 driver, 16 ports, IRQ sharing enabled
+[    0.144000] printk: console [ttyS0] disabled
+[    0.144000] 1fe001e0.serial: ttyS0 at MMIO 0x1fe001e0 (irq = 18, base_baud = 2062500) is a 16550A
+[    0.144000] printk: console [ttyS0] enabled
+[    0.144000] printk: console [ttyS0] enabled
+[    0.144000] printk: bootconsole [early0] disabled
+[    0.144000] printk: bootconsole [early0] disabled
+[    0.148000] ls1a-nand driver initializing
+[    0.148000] dormouse! now start ls1a_nand_probe
+[    0.148000] ls1a_nand : mtd struct base address is a102b800
+[    0.148000] info->data_buff===================0xa115e000
+[    0.156000] nand: No NAND device found
+[    0.156000] ls1a-nand 1fe78000.nand: failed to scan nand
+[    0.156000] ERROR dormouse: dont go to fail_free_mtd
+[    0.156000] ITC MAC 10/100M Fast Ethernet Adapter driver 1.0 init
+[    0.164000] libphy: Fixed MDIO Bus: probed
+[    0.164000] mousedev: PS/2 mouse device common for all mice
+[    0.164000] IR MCE Keyboard/mouse protocol handler initialized
+[    0.164000] hid: raw HID events driver (C) Jiri Kosina
+[    0.172000] NET: Registered PF_INET6 protocol family
+[    0.176000] Segment Routing with IPv6
+[    0.176000] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
 [    1.016000] random: fast init done
-[    1.900000] Freeing unused kernel image (initmem) memory: 4352K
-[    1.900000] This architecture does not have kernel memory protection.
-[    1.900000] Run /init as init process
-[    1.900000]   with arguments:
-[    1.900000]     /init
-[    1.900000]   with environment:
-[    1.900000]     HOME=/
-[    1.900000]     TERM=linux
+[    1.768000] Freeing unused kernel image (initmem) memory: 4352K
+[    1.768000] This architecture does not have kernel memory protection.
+[    1.768000] Run /init as init process
+[    1.768000]   with arguments:
+[    1.768000]     /init
+[    1.768000]   with environment:
+[    1.768000]     HOME=/
+[    1.768000]     TERM=linux
 can't run '/etc/init.d/rcS': No such file or directory
 
 Please press Enter to activate this console. 

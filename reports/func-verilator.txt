@@ -58,5 +58,5 @@ Number 8'd56 Functional Test Point PASS!!!
 Number 8'd57 Functional Test Point PASS!!!
 Number 8'd58 Functional Test Point PASS!!!
 
-RESULT segments=0 instructions=0 cycles=0 total_cycles=2048445 total_retired=116532
-- /home/hyh/dev/loongson/pure_ai/build/r26/tb/nscscc_tb.sv:155: Verilog $finish
+RESULT segments=0 instructions=0 cycles=0 total_cycles=2049575 total_retired=116532
+- /home/hyh/dev/loongson/pure_ai/build/r62/tb/nscscc_tb.sv:155: Verilog $finish

@@ -1,55 +1,53 @@
 cycle=0 pc=00000000 retired=0 userspace=0 irq=0 tlbr=0 syscall=0
-cycle=13999524 trap=0 epc=a09c0c58 badv=0000dbe0
-cycle=14811502 trap=0 epc=a0309978 badv=a1044010
-cycle=15622364 trap=0 epc=a04ce25c badv=a10051aa
-cycle=16433870 trap=0 epc=a0414f8c badv=a1040010
-cycle=16777216 pc=a07a9bc8 retired=18955287 userspace=0 irq=4 tlbr=0 syscall=0
-cycle=33554432 pc=a040fda8 retired=34151211 userspace=0 irq=26 tlbr=0 syscall=0
-cycle=50331648 pc=a04d1b38 retired=48716142 userspace=0 irq=47 tlbr=0 syscall=0
-cycle=67108864 pc=a07a9b60 retired=63997640 userspace=0 irq=68 tlbr=0 syscall=0
-cycle=83886080 pc=a050507c retired=79448260 userspace=0 irq=89 tlbr=0 syscall=0
-cycle=100663296 pc=a05052a0 retired=94720249 userspace=0 irq=110 tlbr=0 syscall=0
-cycle=117440512 pc=a07a9b64 retired=110456361 userspace=0 irq=131 tlbr=0 syscall=0
-cycle=134217728 pc=a0505058 retired=125280031 userspace=0 irq=152 tlbr=0 syscall=0
-cycle=150994944 pc=a0505074 retired=141068275 userspace=0 irq=173 tlbr=0 syscall=0
-cycle=167772160 pc=a07a9b6c retired=156825844 userspace=0 irq=194 tlbr=0 syscall=0
-cycle=184549376 pc=a0505284 retired=172622951 userspace=0 irq=215 tlbr=0 syscall=0
-cycle=201326592 pc=a050502c retired=188390040 userspace=0 irq=236 tlbr=0 syscall=0
-cycle=218103808 pc=a0505074 retired=204180254 userspace=0 irq=257 tlbr=0 syscall=0
-cycle=234881024 pc=a0505154 retired=220043432 userspace=0 irq=278 tlbr=0 syscall=0
-cycle=251658240 pc=a07a9b6c retired=236109412 userspace=0 irq=299 tlbr=0 syscall=0
-cycle=268435456 pc=a0505250 retired=251942172 userspace=0 irq=320 tlbr=0 syscall=0
-cycle=285212672 pc=a07a9b6c retired=267637605 userspace=0 irq=341 tlbr=0 syscall=0
-cycle=301989888 pc=a07a76e0 retired=283484913 userspace=0 irq=362 tlbr=0 syscall=0
-cycle=318767104 pc=a07a9b58 retired=299550640 userspace=0 irq=383 tlbr=0 syscall=0
-cycle=335544320 pc=a050502c retired=316099067 userspace=0 irq=404 tlbr=0 syscall=0
-cycle=352321536 pc=a0462500 retired=330183802 userspace=0 irq=425 tlbr=0 syscall=0
-cycle=369098752 pc=a0505198 retired=345486429 userspace=0 irq=446 tlbr=0 syscall=0
-cycle=385875968 pc=a07a9bc4 retired=362106697 userspace=0 irq=467 tlbr=0 syscall=0
-cycle=394541158 trap=63 epc=a07a9930 badv=0024558c
-cycle=394541324 trap=2 epc=a07a9930 badv=0024558c
-cycle=394560703 trap=2 epc=a07a9930 badv=0024558c
-cycle=394593972 trap=63 epc=a07a9950 badv=7f81a17e
-cycle=394594086 trap=2 epc=a07a9950 badv=7f81a17e
-cycle=394601503 trap=63 epc=00010498 badv=00010498
-cycle=394601676 trap=3 epc=00010498 badv=00010498
-cycle=394616528 trap=3 epc=00010498 badv=00010498
-cycle=394616791 trap=63 epc=00121320 badv=00121320
-cycle=394616906 trap=3 epc=00121320 badv=00121320
-cycle=394629792 trap=3 epc=00121320 badv=00121320
-cycle=394630045 trap=2 epc=0012138c badv=00244eb4
-cycle=394677177 trap=1 epc=0018c1c0 badv=00213524
-cycle=394690230 trap=1 epc=0018c1c0 badv=00213524
-cycle=394720750 trap=11 epc=001aad70 badv=00000000
-cycle=394721490 trap=11 epc=001aad70 badv=00000000
-cycle=394740230 trap=1 epc=0014eff4 badv=0020ff4c
-cycle=394752785 trap=1 epc=0014eff4 badv=0020ff4c
-cycle=394774490 trap=11 epc=001b5ec8 badv=00000000
-cycle=394803572 trap=11 epc=001aad70 badv=00000000
-cycle=395200478 trap=4 epc=0017cd5c badv=7f819d50
-cycle=395211125 trap=4 epc=000865d0 badv=002d5fb4
-cycle=395244398 trap=4 epc=0015b234 badv=00247060
-cycle=395302498 trap=4 epc=00084a08 badv=00245a20
-cycle=402653184 pc=00201028 retired=379739474 userspace=237150 irq=498 tlbr=1503 syscall=212
-cycle=405077887 pc=a056e724 retired=381034339 userspace=377391 irq=637 tlbr=2008 syscall=394
+cycle=13619314 trap=0 epc=a09c0c58 badv=0000dbe0
+cycle=14427699 trap=0 epc=a030742c badv=a1049524
+cycle=15238627 trap=0 epc=a04d2a18 badv=a1041e8c
+cycle=16049461 trap=0 epc=a07a9bcc badv=00000000
+cycle=16777216 pc=a07a9bc4 retired=19369947 userspace=0 irq=4 tlbr=0 syscall=0
+cycle=33554432 pc=a07a9b60 retired=35105922 userspace=0 irq=27 tlbr=0 syscall=0
+cycle=50331648 pc=a04009bc retired=50440315 userspace=0 irq=48 tlbr=0 syscall=0
+cycle=67108864 pc=a07a9b64 retired=67241490 userspace=0 irq=69 tlbr=0 syscall=0
+cycle=83886080 pc=a07a9b60 retired=84007857 userspace=0 irq=90 tlbr=0 syscall=0
+cycle=100663296 pc=a05052a0 retired=100820144 userspace=0 irq=111 tlbr=0 syscall=0
+cycle=117440512 pc=a09c27e0 retired=117642109 userspace=0 irq=132 tlbr=0 syscall=0
+cycle=134217728 pc=a07a9bcc retired=134234084 userspace=0 irq=153 tlbr=0 syscall=0
+cycle=150994944 pc=a07a9b58 retired=151305064 userspace=0 irq=174 tlbr=0 syscall=0
+cycle=167772160 pc=a05053d0 retired=168293492 userspace=0 irq=195 tlbr=0 syscall=0
+cycle=184549376 pc=a0505080 retired=185359866 userspace=0 irq=216 tlbr=0 syscall=0
+cycle=201326592 pc=a0505280 retired=202449857 userspace=0 irq=237 tlbr=0 syscall=0
+cycle=218103808 pc=a07a9b60 retired=219644432 userspace=0 irq=258 tlbr=0 syscall=0
+cycle=234881024 pc=a07a9b58 retired=237009677 userspace=0 irq=279 tlbr=0 syscall=0
+cycle=251658240 pc=a05052c0 retired=254098944 userspace=0 irq=300 tlbr=0 syscall=0
+cycle=268435456 pc=a07a9bcc retired=271209795 userspace=0 irq=321 tlbr=0 syscall=0
+cycle=285212672 pc=a050704c retired=288278876 userspace=0 irq=342 tlbr=0 syscall=0
+cycle=301989888 pc=a07a9b6c retired=305424888 userspace=0 irq=363 tlbr=0 syscall=0
+cycle=318767104 pc=a07a9b58 retired=322467627 userspace=0 irq=384 tlbr=0 syscall=0
+cycle=335544320 pc=a0505074 retired=337928439 userspace=0 irq=405 tlbr=0 syscall=0
+cycle=352321536 pc=a046e5b4 retired=354364480 userspace=0 irq=426 tlbr=0 syscall=0
+cycle=367514689 trap=63 epc=a07a9930 badv=0024558c
+cycle=367514865 trap=2 epc=a07a9930 badv=0024558c
+cycle=367535522 trap=2 epc=a07a9930 badv=0024558c
+cycle=367557060 trap=63 epc=a07a9950 badv=7fc360f6
+cycle=367557178 trap=2 epc=a07a9950 badv=7fc360f6
+cycle=367564261 trap=63 epc=00010498 badv=00010498
+cycle=367564372 trap=3 epc=00010498 badv=00010498
+cycle=367578155 trap=3 epc=00010498 badv=00010498
+cycle=367578410 trap=63 epc=00121320 badv=00121320
+cycle=367578532 trap=3 epc=00121320 badv=00121320
+cycle=367590542 trap=3 epc=00121320 badv=00121320
+cycle=367590850 trap=2 epc=0012134c badv=7fc35fbc
+cycle=367636603 trap=1 epc=0018c1c0 badv=00213524
+cycle=367649108 trap=1 epc=0018c1c0 badv=00213524
+cycle=367678912 trap=11 epc=001aad70 badv=00000000
+cycle=367679596 trap=11 epc=001aad70 badv=00000000
+cycle=367696958 trap=1 epc=0014eff4 badv=0020ff4c
+cycle=367708947 trap=1 epc=0014eff4 badv=0020ff4c
+cycle=367735324 trap=11 epc=001b5ec8 badv=00000000
+cycle=367763654 trap=11 epc=001aad70 badv=00000000
+cycle=368158423 trap=4 epc=0017cd5c badv=7fc35cd0
+cycle=368169608 trap=4 epc=000865d0 badv=00920fb4
+cycle=368201889 trap=4 epc=0015b234 badv=00247060
+cycle=368292014 trap=4 epc=00084a08 badv=00245a20
+cycle=369098752 pc=a035d0a4 retired=375554240 userspace=62853 irq=447 tlbr=385 syscall=40
+cycle=377852972 pc=a056e724 retired=380832362 userspace=377391 irq=604 tlbr=2025 syscall=394
 LINUX PASS

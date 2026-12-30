@@ -1,4 +1,3 @@
-WARNING: 0ns : none of the conditions were true for unique case from File:/home/hyh/dev/loongson/pure_ai/build/r26/build/vivado-func-133.333-WDDg1q/IP/myCPU/core_top.sv:152
 ==============================================================
 Test begin!
         [  22000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -539,7 +538,7 @@ Test begin!
         [5232000 ns] Test is running, debug_wb_pc = 0x00000000
         [5242000 ns] Test is running, debug_wb_pc = 0x00000000
         [5252000 ns] Test is running, debug_wb_pc = 0x00000000
-        [5262000 ns] Test is running, debug_wb_pc = 0x1c019924
+        [5262000 ns] Test is running, debug_wb_pc = 0x00000000
         [5272000 ns] Test is running, debug_wb_pc = 0x00000000
         [5282000 ns] Test is running, debug_wb_pc = 0x00000000
         [5292000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -552,8 +551,8 @@ Test begin!
         [5362000 ns] Test is running, debug_wb_pc = 0x00000000
         [5372000 ns] Test is running, debug_wb_pc = 0x00000000
         [5382000 ns] Test is running, debug_wb_pc = 0x00000000
-----[5384505 ns] Number 8'd15 Functional Test Point PASS!!!
         [5392000 ns] Test is running, debug_wb_pc = 0x00000000
+----[5396965 ns] Number 8'd15 Functional Test Point PASS!!!
         [5402000 ns] Test is running, debug_wb_pc = 0x00000000
         [5412000 ns] Test is running, debug_wb_pc = 0x00000000
         [5422000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -562,12 +561,12 @@ Test begin!
         [5452000 ns] Test is running, debug_wb_pc = 0x00000000
         [5462000 ns] Test is running, debug_wb_pc = 0x00000000
         [5472000 ns] Test is running, debug_wb_pc = 0x00000000
-        [5482000 ns] Test is running, debug_wb_pc = 0x1c01ad94
+        [5482000 ns] Test is running, debug_wb_pc = 0x00000000
         [5492000 ns] Test is running, debug_wb_pc = 0x00000000
         [5502000 ns] Test is running, debug_wb_pc = 0x00000000
         [5512000 ns] Test is running, debug_wb_pc = 0x00000000
         [5522000 ns] Test is running, debug_wb_pc = 0x00000000
-        [5532000 ns] Test is running, debug_wb_pc = 0x00000000
+        [5532000 ns] Test is running, debug_wb_pc = 0x1c01b17c
         [5542000 ns] Test is running, debug_wb_pc = 0x00000000
         [5552000 ns] Test is running, debug_wb_pc = 0x00000000
         [5562000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -579,7 +578,7 @@ Test begin!
         [5622000 ns] Test is running, debug_wb_pc = 0x00000000
         [5632000 ns] Test is running, debug_wb_pc = 0x00000000
         [5642000 ns] Test is running, debug_wb_pc = 0x00000000
-        [5652000 ns] Test is running, debug_wb_pc = 0x1c01bf40
+        [5652000 ns] Test is running, debug_wb_pc = 0x00000000
         [5662000 ns] Test is running, debug_wb_pc = 0x00000000
         [5672000 ns] Test is running, debug_wb_pc = 0x00000000
         [5682000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -602,7 +601,7 @@ Test begin!
         [5852000 ns] Test is running, debug_wb_pc = 0x00000000
         [5862000 ns] Test is running, debug_wb_pc = 0x00000000
         [5872000 ns] Test is running, debug_wb_pc = 0x00000000
-        [5882000 ns] Test is running, debug_wb_pc = 0x00000000
+        [5882000 ns] Test is running, debug_wb_pc = 0x1c01d3b0
         [5892000 ns] Test is running, debug_wb_pc = 0x00000000
         [5902000 ns] Test is running, debug_wb_pc = 0x00000000
         [5912000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -615,12 +614,12 @@ Test begin!
         [5982000 ns] Test is running, debug_wb_pc = 0x00000000
         [5992000 ns] Test is running, debug_wb_pc = 0x00000000
         [6002000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6012000 ns] Test is running, debug_wb_pc = 0x1c01dfc4
-        [6022000 ns] Test is running, debug_wb_pc = 0x1c01e0a8
+        [6012000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6022000 ns] Test is running, debug_wb_pc = 0x00000000
         [6032000 ns] Test is running, debug_wb_pc = 0x00000000
         [6042000 ns] Test is running, debug_wb_pc = 0x00000000
         [6052000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6062000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6062000 ns] Test is running, debug_wb_pc = 0x1c01e2f8
         [6072000 ns] Test is running, debug_wb_pc = 0x00000000
         [6082000 ns] Test is running, debug_wb_pc = 0x00000000
         [6092000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -633,13 +632,13 @@ Test begin!
         [6162000 ns] Test is running, debug_wb_pc = 0x00000000
         [6172000 ns] Test is running, debug_wb_pc = 0x00000000
         [6182000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6192000 ns] Test is running, debug_wb_pc = 0x1c01eee4
+        [6192000 ns] Test is running, debug_wb_pc = 0x00000000
         [6202000 ns] Test is running, debug_wb_pc = 0x00000000
         [6212000 ns] Test is running, debug_wb_pc = 0x00000000
         [6222000 ns] Test is running, debug_wb_pc = 0x00000000
         [6232000 ns] Test is running, debug_wb_pc = 0x00000000
         [6242000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6252000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6252000 ns] Test is running, debug_wb_pc = 0x1c01f31c
         [6262000 ns] Test is running, debug_wb_pc = 0x00000000
         [6272000 ns] Test is running, debug_wb_pc = 0x00000000
         [6282000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -651,12 +650,12 @@ Test begin!
         [6342000 ns] Test is running, debug_wb_pc = 0x00000000
         [6352000 ns] Test is running, debug_wb_pc = 0x00000000
         [6362000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6372000 ns] Test is running, debug_wb_pc = 0x1c0200e0
+        [6372000 ns] Test is running, debug_wb_pc = 0x00000000
         [6382000 ns] Test is running, debug_wb_pc = 0x00000000
         [6392000 ns] Test is running, debug_wb_pc = 0x00000000
         [6402000 ns] Test is running, debug_wb_pc = 0x00000000
         [6412000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6422000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6422000 ns] Test is running, debug_wb_pc = 0x1c0204c8
         [6432000 ns] Test is running, debug_wb_pc = 0x00000000
         [6442000 ns] Test is running, debug_wb_pc = 0x00000000
         [6452000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -668,16 +667,16 @@ Test begin!
         [6512000 ns] Test is running, debug_wb_pc = 0x00000000
         [6522000 ns] Test is running, debug_wb_pc = 0x00000000
         [6532000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6542000 ns] Test is running, debug_wb_pc = 0x1c02128c
+        [6542000 ns] Test is running, debug_wb_pc = 0x00000000
         [6552000 ns] Test is running, debug_wb_pc = 0x00000000
         [6562000 ns] Test is running, debug_wb_pc = 0x00000000
         [6572000 ns] Test is running, debug_wb_pc = 0x00000000
         [6582000 ns] Test is running, debug_wb_pc = 0x00000000
         [6592000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6602000 ns] Test is running, debug_wb_pc = 0x00000000
-----[6610225 ns] Number 8'd16 Functional Test Point PASS!!!
+        [6602000 ns] Test is running, debug_wb_pc = 0x1c021784
         [6612000 ns] Test is running, debug_wb_pc = 0x00000000
         [6622000 ns] Test is running, debug_wb_pc = 0x00000000
+----[6622685 ns] Number 8'd16 Functional Test Point PASS!!!
         [6632000 ns] Test is running, debug_wb_pc = 0x00000000
         [6642000 ns] Test is running, debug_wb_pc = 0x00000000
         [6652000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -686,12 +685,12 @@ Test begin!
         [6682000 ns] Test is running, debug_wb_pc = 0x00000000
         [6692000 ns] Test is running, debug_wb_pc = 0x00000000
         [6702000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6712000 ns] Test is running, debug_wb_pc = 0x1c0221c8
+        [6712000 ns] Test is running, debug_wb_pc = 0x00000000
         [6722000 ns] Test is running, debug_wb_pc = 0x00000000
         [6732000 ns] Test is running, debug_wb_pc = 0x00000000
         [6742000 ns] Test is running, debug_wb_pc = 0x00000000
         [6752000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6762000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6762000 ns] Test is running, debug_wb_pc = 0x1c0224f0
         [6772000 ns] Test is running, debug_wb_pc = 0x00000000
         [6782000 ns] Test is running, debug_wb_pc = 0x00000000
         [6792000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -704,12 +703,12 @@ Test begin!
         [6862000 ns] Test is running, debug_wb_pc = 0x00000000
         [6872000 ns] Test is running, debug_wb_pc = 0x00000000
         [6882000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6892000 ns] Test is running, debug_wb_pc = 0x1c0230d0
-        [6902000 ns] Test is running, debug_wb_pc = 0x1c0231c0
+        [6892000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6902000 ns] Test is running, debug_wb_pc = 0x00000000
         [6912000 ns] Test is running, debug_wb_pc = 0x00000000
         [6922000 ns] Test is running, debug_wb_pc = 0x00000000
         [6932000 ns] Test is running, debug_wb_pc = 0x00000000
-        [6942000 ns] Test is running, debug_wb_pc = 0x00000000
+        [6942000 ns] Test is running, debug_wb_pc = 0x1c023410
         [6952000 ns] Test is running, debug_wb_pc = 0x00000000
         [6962000 ns] Test is running, debug_wb_pc = 0x00000000
         [6972000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -722,13 +721,13 @@ Test begin!
         [7042000 ns] Test is running, debug_wb_pc = 0x00000000
         [7052000 ns] Test is running, debug_wb_pc = 0x00000000
         [7062000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7072000 ns] Test is running, debug_wb_pc = 0x1c024018
+        [7072000 ns] Test is running, debug_wb_pc = 0x00000000
         [7082000 ns] Test is running, debug_wb_pc = 0x00000000
         [7092000 ns] Test is running, debug_wb_pc = 0x00000000
         [7102000 ns] Test is running, debug_wb_pc = 0x00000000
         [7112000 ns] Test is running, debug_wb_pc = 0x00000000
         [7122000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7132000 ns] Test is running, debug_wb_pc = 0x00000000
+        [7132000 ns] Test is running, debug_wb_pc = 0x1c0244d8
         [7142000 ns] Test is running, debug_wb_pc = 0x00000000
         [7152000 ns] Test is running, debug_wb_pc = 0x00000000
         [7162000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -740,12 +739,12 @@ Test begin!
         [7222000 ns] Test is running, debug_wb_pc = 0x00000000
         [7232000 ns] Test is running, debug_wb_pc = 0x00000000
         [7242000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7252000 ns] Test is running, debug_wb_pc = 0x1c0252a0
+        [7252000 ns] Test is running, debug_wb_pc = 0x00000000
         [7262000 ns] Test is running, debug_wb_pc = 0x00000000
         [7272000 ns] Test is running, debug_wb_pc = 0x00000000
         [7282000 ns] Test is running, debug_wb_pc = 0x00000000
         [7292000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7302000 ns] Test is running, debug_wb_pc = 0x00000000
+        [7302000 ns] Test is running, debug_wb_pc = 0x1c025688
         [7312000 ns] Test is running, debug_wb_pc = 0x00000000
         [7322000 ns] Test is running, debug_wb_pc = 0x00000000
         [7332000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -757,13 +756,13 @@ Test begin!
         [7392000 ns] Test is running, debug_wb_pc = 0x00000000
         [7402000 ns] Test is running, debug_wb_pc = 0x00000000
         [7412000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7422000 ns] Test is running, debug_wb_pc = 0x1c02644c
+        [7422000 ns] Test is running, debug_wb_pc = 0x00000000
         [7432000 ns] Test is running, debug_wb_pc = 0x00000000
         [7442000 ns] Test is running, debug_wb_pc = 0x00000000
         [7452000 ns] Test is running, debug_wb_pc = 0x00000000
         [7462000 ns] Test is running, debug_wb_pc = 0x00000000
         [7472000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7482000 ns] Test is running, debug_wb_pc = 0x00000000
+        [7482000 ns] Test is running, debug_wb_pc = 0x1c0268f8
         [7492000 ns] Test is running, debug_wb_pc = 0x00000000
         [7502000 ns] Test is running, debug_wb_pc = 0x00000000
         [7512000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -775,14 +774,14 @@ Test begin!
         [7572000 ns] Test is running, debug_wb_pc = 0x00000000
         [7582000 ns] Test is running, debug_wb_pc = 0x00000000
         [7592000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7602000 ns] Test is running, debug_wb_pc = 0x1c027400
+        [7602000 ns] Test is running, debug_wb_pc = 0x00000000
         [7612000 ns] Test is running, debug_wb_pc = 0x00000000
         [7622000 ns] Test is running, debug_wb_pc = 0x00000000
         [7632000 ns] Test is running, debug_wb_pc = 0x00000000
         [7642000 ns] Test is running, debug_wb_pc = 0x00000000
         [7652000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7662000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7672000 ns] Test is running, debug_wb_pc = 0x00000000
+        [7662000 ns] Test is running, debug_wb_pc = 0x1c027818
+        [7672000 ns] Test is running, debug_wb_pc = 0x1c0278f0
         [7682000 ns] Test is running, debug_wb_pc = 0x00000000
         [7692000 ns] Test is running, debug_wb_pc = 0x00000000
         [7702000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -799,7 +798,7 @@ Test begin!
         [7812000 ns] Test is running, debug_wb_pc = 0x00000000
         [7822000 ns] Test is running, debug_wb_pc = 0x00000000
         [7832000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7842000 ns] Test is running, debug_wb_pc = 0x00000000
+        [7842000 ns] Test is running, debug_wb_pc = 0x1c028720
         [7852000 ns] Test is running, debug_wb_pc = 0x00000000
         [7862000 ns] Test is running, debug_wb_pc = 0x00000000
         [7872000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -808,15 +807,15 @@ Test begin!
         [7902000 ns] Test is running, debug_wb_pc = 0x00000000
         [7912000 ns] Test is running, debug_wb_pc = 0x00000000
         [7922000 ns] Test is running, debug_wb_pc = 0x00000000
-----[7924405 ns] Number 8'd17 Functional Test Point PASS!!!
         [7932000 ns] Test is running, debug_wb_pc = 0x00000000
+----[7936865 ns] Number 8'd17 Functional Test Point PASS!!!
         [7942000 ns] Test is running, debug_wb_pc = 0x00000000
         [7952000 ns] Test is running, debug_wb_pc = 0x00000000
         [7962000 ns] Test is running, debug_wb_pc = 0x00000000
         [7972000 ns] Test is running, debug_wb_pc = 0x00000000
         [7982000 ns] Test is running, debug_wb_pc = 0x00000000
-        [7992000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8002000 ns] Test is running, debug_wb_pc = 0x00000000
+        [7992000 ns] Test is running, debug_wb_pc = 0x1c029398
+        [8002000 ns] Test is running, debug_wb_pc = 0x1c029470
         [8012000 ns] Test is running, debug_wb_pc = 0x00000000
         [8022000 ns] Test is running, debug_wb_pc = 0x00000000
         [8032000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -828,12 +827,12 @@ Test begin!
         [8092000 ns] Test is running, debug_wb_pc = 0x00000000
         [8102000 ns] Test is running, debug_wb_pc = 0x00000000
         [8112000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8122000 ns] Test is running, debug_wb_pc = 0x1c029fa0
+        [8122000 ns] Test is running, debug_wb_pc = 0x00000000
         [8132000 ns] Test is running, debug_wb_pc = 0x00000000
         [8142000 ns] Test is running, debug_wb_pc = 0x00000000
         [8152000 ns] Test is running, debug_wb_pc = 0x00000000
         [8162000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8172000 ns] Test is running, debug_wb_pc = 0x00000000
+        [8172000 ns] Test is running, debug_wb_pc = 0x1c02a2bc
         [8182000 ns] Test is running, debug_wb_pc = 0x00000000
         [8192000 ns] Test is running, debug_wb_pc = 0x00000000
         [8202000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -845,13 +844,13 @@ Test begin!
         [8262000 ns] Test is running, debug_wb_pc = 0x00000000
         [8272000 ns] Test is running, debug_wb_pc = 0x00000000
         [8282000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8292000 ns] Test is running, debug_wb_pc = 0x1c02adf8
+        [8292000 ns] Test is running, debug_wb_pc = 0x00000000
         [8302000 ns] Test is running, debug_wb_pc = 0x00000000
         [8312000 ns] Test is running, debug_wb_pc = 0x00000000
         [8322000 ns] Test is running, debug_wb_pc = 0x00000000
         [8332000 ns] Test is running, debug_wb_pc = 0x00000000
         [8342000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8352000 ns] Test is running, debug_wb_pc = 0x00000000
+        [8352000 ns] Test is running, debug_wb_pc = 0x1c02b1fc
         [8362000 ns] Test is running, debug_wb_pc = 0x00000000
         [8372000 ns] Test is running, debug_wb_pc = 0x00000000
         [8382000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -863,12 +862,12 @@ Test begin!
         [8442000 ns] Test is running, debug_wb_pc = 0x00000000
         [8452000 ns] Test is running, debug_wb_pc = 0x00000000
         [8462000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8472000 ns] Test is running, debug_wb_pc = 0x1c02bd28
+        [8472000 ns] Test is running, debug_wb_pc = 0x00000000
         [8482000 ns] Test is running, debug_wb_pc = 0x00000000
         [8492000 ns] Test is running, debug_wb_pc = 0x00000000
         [8502000 ns] Test is running, debug_wb_pc = 0x00000000
         [8512000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8522000 ns] Test is running, debug_wb_pc = 0x00000000
+        [8522000 ns] Test is running, debug_wb_pc = 0x1c02c054
         [8532000 ns] Test is running, debug_wb_pc = 0x00000000
         [8542000 ns] Test is running, debug_wb_pc = 0x00000000
         [8552000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -881,12 +880,12 @@ Test begin!
         [8622000 ns] Test is running, debug_wb_pc = 0x00000000
         [8632000 ns] Test is running, debug_wb_pc = 0x00000000
         [8642000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8652000 ns] Test is running, debug_wb_pc = 0x1c02cc4c
+        [8652000 ns] Test is running, debug_wb_pc = 0x00000000
         [8662000 ns] Test is running, debug_wb_pc = 0x00000000
         [8672000 ns] Test is running, debug_wb_pc = 0x00000000
         [8682000 ns] Test is running, debug_wb_pc = 0x00000000
         [8692000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8702000 ns] Test is running, debug_wb_pc = 0x00000000
+        [8702000 ns] Test is running, debug_wb_pc = 0x1c02cf84
         [8712000 ns] Test is running, debug_wb_pc = 0x00000000
         [8722000 ns] Test is running, debug_wb_pc = 0x00000000
         [8732000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -899,13 +898,13 @@ Test begin!
         [8802000 ns] Test is running, debug_wb_pc = 0x00000000
         [8812000 ns] Test is running, debug_wb_pc = 0x00000000
         [8822000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8832000 ns] Test is running, debug_wb_pc = 0x1c02db8c
+        [8832000 ns] Test is running, debug_wb_pc = 0x00000000
         [8842000 ns] Test is running, debug_wb_pc = 0x00000000
         [8852000 ns] Test is running, debug_wb_pc = 0x00000000
         [8862000 ns] Test is running, debug_wb_pc = 0x00000000
         [8872000 ns] Test is running, debug_wb_pc = 0x00000000
         [8882000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8892000 ns] Test is running, debug_wb_pc = 0x00000000
+        [8892000 ns] Test is running, debug_wb_pc = 0x1c02dfa0
         [8902000 ns] Test is running, debug_wb_pc = 0x00000000
         [8912000 ns] Test is running, debug_wb_pc = 0x00000000
         [8922000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -913,16 +912,16 @@ Test begin!
         [8942000 ns] Test is running, debug_wb_pc = 0x00000000
         [8952000 ns] Test is running, debug_wb_pc = 0x00000000
         [8962000 ns] Test is running, debug_wb_pc = 0x00000000
-----[8966715 ns] Number 8'd18 Functional Test Point PASS!!!
         [8972000 ns] Test is running, debug_wb_pc = 0x00000000
-        [8982000 ns] Test is running, debug_wb_pc = 0x1c02e7dc
-        [8992000 ns] Test is running, debug_wb_pc = 0x1c02e8b4
+----[8979185 ns] Number 8'd18 Functional Test Point PASS!!!
+        [8982000 ns] Test is running, debug_wb_pc = 0x00000000
+        [8992000 ns] Test is running, debug_wb_pc = 0x00000000
         [9002000 ns] Test is running, debug_wb_pc = 0x00000000
         [9012000 ns] Test is running, debug_wb_pc = 0x00000000
         [9022000 ns] Test is running, debug_wb_pc = 0x00000000
         [9032000 ns] Test is running, debug_wb_pc = 0x00000000
         [9042000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9052000 ns] Test is running, debug_wb_pc = 0x00000000
+        [9052000 ns] Test is running, debug_wb_pc = 0x1c02ecb4
         [9062000 ns] Test is running, debug_wb_pc = 0x00000000
         [9072000 ns] Test is running, debug_wb_pc = 0x00000000
         [9082000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -951,7 +950,7 @@ Test begin!
         [9312000 ns] Test is running, debug_wb_pc = 0x00000000
         [9322000 ns] Test is running, debug_wb_pc = 0x00000000
         [9332000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9342000 ns] Test is running, debug_wb_pc = 0x1c030628
+        [9342000 ns] Test is running, debug_wb_pc = 0x00000000
         [9352000 ns] Test is running, debug_wb_pc = 0x00000000
         [9362000 ns] Test is running, debug_wb_pc = 0x00000000
         [9372000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -968,14 +967,14 @@ Test begin!
         [9482000 ns] Test is running, debug_wb_pc = 0x00000000
         [9492000 ns] Test is running, debug_wb_pc = 0x00000000
         [9502000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9512000 ns] Test is running, debug_wb_pc = 0x1c031478
+        [9512000 ns] Test is running, debug_wb_pc = 0x00000000
         [9522000 ns] Test is running, debug_wb_pc = 0x00000000
         [9532000 ns] Test is running, debug_wb_pc = 0x00000000
         [9542000 ns] Test is running, debug_wb_pc = 0x00000000
         [9552000 ns] Test is running, debug_wb_pc = 0x00000000
         [9562000 ns] Test is running, debug_wb_pc = 0x00000000
         [9572000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9582000 ns] Test is running, debug_wb_pc = 0x00000000
+        [9582000 ns] Test is running, debug_wb_pc = 0x1c031950
         [9592000 ns] Test is running, debug_wb_pc = 0x00000000
         [9602000 ns] Test is running, debug_wb_pc = 0x00000000
         [9612000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -986,7 +985,7 @@ Test begin!
         [9662000 ns] Test is running, debug_wb_pc = 0x00000000
         [9672000 ns] Test is running, debug_wb_pc = 0x00000000
         [9682000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9692000 ns] Test is running, debug_wb_pc = 0x1c0323a0
+        [9692000 ns] Test is running, debug_wb_pc = 0x00000000
         [9702000 ns] Test is running, debug_wb_pc = 0x00000000
         [9712000 ns] Test is running, debug_wb_pc = 0x00000000
         [9722000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -994,7 +993,7 @@ Test begin!
         [9742000 ns] Test is running, debug_wb_pc = 0x00000000
         [9752000 ns] Test is running, debug_wb_pc = 0x00000000
         [9762000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9772000 ns] Test is running, debug_wb_pc = 0x00000000
+        [9772000 ns] Test is running, debug_wb_pc = 0x1c032950
         [9782000 ns] Test is running, debug_wb_pc = 0x00000000
         [9792000 ns] Test is running, debug_wb_pc = 0x00000000
         [9802000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1005,14 +1004,14 @@ Test begin!
         [9852000 ns] Test is running, debug_wb_pc = 0x00000000
         [9862000 ns] Test is running, debug_wb_pc = 0x00000000
         [9872000 ns] Test is running, debug_wb_pc = 0x00000000
-        [9882000 ns] Test is running, debug_wb_pc = 0x1c03339c
+        [9882000 ns] Test is running, debug_wb_pc = 0x00000000
         [9892000 ns] Test is running, debug_wb_pc = 0x00000000
         [9902000 ns] Test is running, debug_wb_pc = 0x00000000
         [9912000 ns] Test is running, debug_wb_pc = 0x00000000
         [9922000 ns] Test is running, debug_wb_pc = 0x00000000
         [9932000 ns] Test is running, debug_wb_pc = 0x00000000
-----[9937545 ns] Number 8'd19 Functional Test Point PASS!!!
-        [9942000 ns] Test is running, debug_wb_pc = 0x00000000
+        [9942000 ns] Test is running, debug_wb_pc = 0x1c033794
+----[9949985 ns] Number 8'd19 Functional Test Point PASS!!!
         [9952000 ns] Test is running, debug_wb_pc = 0x00000000
         [9962000 ns] Test is running, debug_wb_pc = 0x00000000
         [9972000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1020,7 +1019,7 @@ Test begin!
         [9992000 ns] Test is running, debug_wb_pc = 0x00000000
         [10002000 ns] Test is running, debug_wb_pc = 0x00000000
         [10012000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10022000 ns] Test is running, debug_wb_pc = 0x1c034e58
+        [10022000 ns] Test is running, debug_wb_pc = 0x00000000
         [10032000 ns] Test is running, debug_wb_pc = 0x00000000
         [10042000 ns] Test is running, debug_wb_pc = 0x00000000
         [10052000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1029,7 +1028,7 @@ Test begin!
         [10082000 ns] Test is running, debug_wb_pc = 0x00000000
         [10092000 ns] Test is running, debug_wb_pc = 0x00000000
         [10102000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10112000 ns] Test is running, debug_wb_pc = 0x00000000
+        [10112000 ns] Test is running, debug_wb_pc = 0x1c0354d0
         [10122000 ns] Test is running, debug_wb_pc = 0x00000000
         [10132000 ns] Test is running, debug_wb_pc = 0x00000000
         [10142000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1046,7 +1045,7 @@ Test begin!
         [10252000 ns] Test is running, debug_wb_pc = 0x00000000
         [10262000 ns] Test is running, debug_wb_pc = 0x00000000
         [10272000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10282000 ns] Test is running, debug_wb_pc = 0x00000000
+        [10282000 ns] Test is running, debug_wb_pc = 0x1c036300
         [10292000 ns] Test is running, debug_wb_pc = 0x00000000
         [10302000 ns] Test is running, debug_wb_pc = 0x00000000
         [10312000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1056,7 +1055,7 @@ Test begin!
         [10352000 ns] Test is running, debug_wb_pc = 0x00000000
         [10362000 ns] Test is running, debug_wb_pc = 0x00000000
         [10372000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10382000 ns] Test is running, debug_wb_pc = 0x1c036c60
+        [10382000 ns] Test is running, debug_wb_pc = 0x00000000
         [10392000 ns] Test is running, debug_wb_pc = 0x00000000
         [10402000 ns] Test is running, debug_wb_pc = 0x00000000
         [10412000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1064,7 +1063,7 @@ Test begin!
         [10432000 ns] Test is running, debug_wb_pc = 0x00000000
         [10442000 ns] Test is running, debug_wb_pc = 0x00000000
         [10452000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10462000 ns] Test is running, debug_wb_pc = 0x00000000
+        [10462000 ns] Test is running, debug_wb_pc = 0x1c037204
         [10472000 ns] Test is running, debug_wb_pc = 0x00000000
         [10482000 ns] Test is running, debug_wb_pc = 0x00000000
         [10492000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1091,16 +1090,16 @@ Test begin!
         [10702000 ns] Test is running, debug_wb_pc = 0x00000000
         [10712000 ns] Test is running, debug_wb_pc = 0x00000000
         [10722000 ns] Test is running, debug_wb_pc = 0x00000000
-----[10729615 ns] Number 8'd20 Functional Test Point PASS!!!
         [10732000 ns] Test is running, debug_wb_pc = 0x00000000
         [10742000 ns] Test is running, debug_wb_pc = 0x00000000
+----[10742045 ns] Number 8'd20 Functional Test Point PASS!!!
         [10752000 ns] Test is running, debug_wb_pc = 0x00000000
         [10762000 ns] Test is running, debug_wb_pc = 0x00000000
         [10772000 ns] Test is running, debug_wb_pc = 0x00000000
         [10782000 ns] Test is running, debug_wb_pc = 0x00000000
         [10792000 ns] Test is running, debug_wb_pc = 0x00000000
         [10802000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10812000 ns] Test is running, debug_wb_pc = 0x00000000
+        [10812000 ns] Test is running, debug_wb_pc = 0x1c038dc0
         [10822000 ns] Test is running, debug_wb_pc = 0x00000000
         [10832000 ns] Test is running, debug_wb_pc = 0x00000000
         [10842000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1109,7 +1108,7 @@ Test begin!
         [10872000 ns] Test is running, debug_wb_pc = 0x00000000
         [10882000 ns] Test is running, debug_wb_pc = 0x00000000
         [10892000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10902000 ns] Test is running, debug_wb_pc = 0x1c039470
+        [10902000 ns] Test is running, debug_wb_pc = 0x00000000
         [10912000 ns] Test is running, debug_wb_pc = 0x00000000
         [10922000 ns] Test is running, debug_wb_pc = 0x00000000
         [10932000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1118,7 +1117,7 @@ Test begin!
         [10962000 ns] Test is running, debug_wb_pc = 0x00000000
         [10972000 ns] Test is running, debug_wb_pc = 0x00000000
         [10982000 ns] Test is running, debug_wb_pc = 0x00000000
-        [10992000 ns] Test is running, debug_wb_pc = 0x00000000
+        [10992000 ns] Test is running, debug_wb_pc = 0x1c03998c
         [11002000 ns] Test is running, debug_wb_pc = 0x00000000
         [11012000 ns] Test is running, debug_wb_pc = 0x00000000
         [11022000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1135,7 +1134,7 @@ Test begin!
         [11132000 ns] Test is running, debug_wb_pc = 0x00000000
         [11142000 ns] Test is running, debug_wb_pc = 0x00000000
         [11152000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11162000 ns] Test is running, debug_wb_pc = 0x00000000
+        [11162000 ns] Test is running, debug_wb_pc = 0x1c03a4a0
         [11172000 ns] Test is running, debug_wb_pc = 0x00000000
         [11182000 ns] Test is running, debug_wb_pc = 0x00000000
         [11192000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1145,7 +1144,7 @@ Test begin!
         [11232000 ns] Test is running, debug_wb_pc = 0x00000000
         [11242000 ns] Test is running, debug_wb_pc = 0x00000000
         [11252000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11262000 ns] Test is running, debug_wb_pc = 0x1c03ac08
+        [11262000 ns] Test is running, debug_wb_pc = 0x00000000
         [11272000 ns] Test is running, debug_wb_pc = 0x00000000
         [11282000 ns] Test is running, debug_wb_pc = 0x00000000
         [11292000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1157,13 +1156,13 @@ Test begin!
         [11352000 ns] Test is running, debug_wb_pc = 0x00000000
         [11362000 ns] Test is running, debug_wb_pc = 0x00000000
         [11372000 ns] Test is running, debug_wb_pc = 0x00000000
-----[11380815 ns] Number 8'd21 Functional Test Point PASS!!!
         [11382000 ns] Test is running, debug_wb_pc = 0x00000000
         [11392000 ns] Test is running, debug_wb_pc = 0x00000000
+----[11393245 ns] Number 8'd21 Functional Test Point PASS!!!
         [11402000 ns] Test is running, debug_wb_pc = 0x00000000
         [11412000 ns] Test is running, debug_wb_pc = 0x00000000
         [11422000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11432000 ns] Test is running, debug_wb_pc = 0x1c03b7f8
+        [11432000 ns] Test is running, debug_wb_pc = 0x00000000
         [11442000 ns] Test is running, debug_wb_pc = 0x00000000
         [11452000 ns] Test is running, debug_wb_pc = 0x00000000
         [11462000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1171,8 +1170,8 @@ Test begin!
         [11482000 ns] Test is running, debug_wb_pc = 0x00000000
         [11492000 ns] Test is running, debug_wb_pc = 0x00000000
         [11502000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11512000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11522000 ns] Test is running, debug_wb_pc = 0x00000000
+        [11512000 ns] Test is running, debug_wb_pc = 0x1c03bde0
+        [11522000 ns] Test is running, debug_wb_pc = 0x1c03bec0
         [11532000 ns] Test is running, debug_wb_pc = 0x00000000
         [11542000 ns] Test is running, debug_wb_pc = 0x00000000
         [11552000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1180,7 +1179,7 @@ Test begin!
         [11572000 ns] Test is running, debug_wb_pc = 0x00000000
         [11582000 ns] Test is running, debug_wb_pc = 0x00000000
         [11592000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11602000 ns] Test is running, debug_wb_pc = 0x1c03c6d4
+        [11602000 ns] Test is running, debug_wb_pc = 0x00000000
         [11612000 ns] Test is running, debug_wb_pc = 0x00000000
         [11622000 ns] Test is running, debug_wb_pc = 0x00000000
         [11632000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1189,16 +1188,16 @@ Test begin!
         [11662000 ns] Test is running, debug_wb_pc = 0x00000000
         [11672000 ns] Test is running, debug_wb_pc = 0x00000000
         [11682000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11692000 ns] Test is running, debug_wb_pc = 0x00000000
+        [11692000 ns] Test is running, debug_wb_pc = 0x1c03cd9c
         [11702000 ns] Test is running, debug_wb_pc = 0x00000000
-----[11709195 ns] Number 8'd22 Functional Test Point PASS!!!
         [11712000 ns] Test is running, debug_wb_pc = 0x00000000
+----[11721625 ns] Number 8'd22 Functional Test Point PASS!!!
         [11722000 ns] Test is running, debug_wb_pc = 0x00000000
         [11732000 ns] Test is running, debug_wb_pc = 0x00000000
         [11742000 ns] Test is running, debug_wb_pc = 0x00000000
         [11752000 ns] Test is running, debug_wb_pc = 0x00000000
         [11762000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11772000 ns] Test is running, debug_wb_pc = 0x1c03d554
+        [11772000 ns] Test is running, debug_wb_pc = 0x00000000
         [11782000 ns] Test is running, debug_wb_pc = 0x00000000
         [11792000 ns] Test is running, debug_wb_pc = 0x00000000
         [11802000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1207,7 +1206,7 @@ Test begin!
         [11832000 ns] Test is running, debug_wb_pc = 0x00000000
         [11842000 ns] Test is running, debug_wb_pc = 0x00000000
         [11852000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11862000 ns] Test is running, debug_wb_pc = 0x00000000
+        [11862000 ns] Test is running, debug_wb_pc = 0x1c03dc1c
         [11872000 ns] Test is running, debug_wb_pc = 0x00000000
         [11882000 ns] Test is running, debug_wb_pc = 0x00000000
         [11892000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1216,24 +1215,24 @@ Test begin!
         [11922000 ns] Test is running, debug_wb_pc = 0x00000000
         [11932000 ns] Test is running, debug_wb_pc = 0x00000000
         [11942000 ns] Test is running, debug_wb_pc = 0x00000000
-        [11952000 ns] Test is running, debug_wb_pc = 0x1c03e510
-        [11962000 ns] Test is running, debug_wb_pc = 0x1c03e5f0
+        [11952000 ns] Test is running, debug_wb_pc = 0x00000000
+        [11962000 ns] Test is running, debug_wb_pc = 0x00000000
         [11972000 ns] Test is running, debug_wb_pc = 0x00000000
         [11982000 ns] Test is running, debug_wb_pc = 0x00000000
         [11992000 ns] Test is running, debug_wb_pc = 0x00000000
         [12002000 ns] Test is running, debug_wb_pc = 0x00000000
         [12012000 ns] Test is running, debug_wb_pc = 0x00000000
         [12022000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12032000 ns] Test is running, debug_wb_pc = 0x00000000
-----[12037565 ns] Number 8'd23 Functional Test Point PASS!!!
+        [12032000 ns] Test is running, debug_wb_pc = 0x1c03eaf8
         [12042000 ns] Test is running, debug_wb_pc = 0x00000000
+----[12049995 ns] Number 8'd23 Functional Test Point PASS!!!
         [12052000 ns] Test is running, debug_wb_pc = 0x00000000
         [12062000 ns] Test is running, debug_wb_pc = 0x00000000
         [12072000 ns] Test is running, debug_wb_pc = 0x00000000
         [12082000 ns] Test is running, debug_wb_pc = 0x00000000
         [12092000 ns] Test is running, debug_wb_pc = 0x00000000
         [12102000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12112000 ns] Test is running, debug_wb_pc = 0x1c03f2b0
+        [12112000 ns] Test is running, debug_wb_pc = 0x00000000
         [12122000 ns] Test is running, debug_wb_pc = 0x00000000
         [12132000 ns] Test is running, debug_wb_pc = 0x00000000
         [12142000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1242,7 +1241,7 @@ Test begin!
         [12172000 ns] Test is running, debug_wb_pc = 0x00000000
         [12182000 ns] Test is running, debug_wb_pc = 0x00000000
         [12192000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12202000 ns] Test is running, debug_wb_pc = 0x00000000
+        [12202000 ns] Test is running, debug_wb_pc = 0x1c03f978
         [12212000 ns] Test is running, debug_wb_pc = 0x00000000
         [12222000 ns] Test is running, debug_wb_pc = 0x00000000
         [12232000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1252,22 +1251,22 @@ Test begin!
         [12272000 ns] Test is running, debug_wb_pc = 0x00000000
         [12282000 ns] Test is running, debug_wb_pc = 0x00000000
         [12292000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12302000 ns] Test is running, debug_wb_pc = 0x1c04034c
+        [12302000 ns] Test is running, debug_wb_pc = 0x00000000
         [12312000 ns] Test is running, debug_wb_pc = 0x00000000
         [12322000 ns] Test is running, debug_wb_pc = 0x00000000
         [12332000 ns] Test is running, debug_wb_pc = 0x00000000
         [12342000 ns] Test is running, debug_wb_pc = 0x00000000
         [12352000 ns] Test is running, debug_wb_pc = 0x00000000
         [12362000 ns] Test is running, debug_wb_pc = 0x00000000
-----[12365935 ns] Number 8'd24 Functional Test Point PASS!!!
-        [12372000 ns] Test is running, debug_wb_pc = 0x00000000
+        [12372000 ns] Test is running, debug_wb_pc = 0x1c040854
+----[12378365 ns] Number 8'd24 Functional Test Point PASS!!!
         [12382000 ns] Test is running, debug_wb_pc = 0x00000000
         [12392000 ns] Test is running, debug_wb_pc = 0x00000000
         [12402000 ns] Test is running, debug_wb_pc = 0x00000000
         [12412000 ns] Test is running, debug_wb_pc = 0x00000000
         [12422000 ns] Test is running, debug_wb_pc = 0x00000000
         [12432000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12442000 ns] Test is running, debug_wb_pc = 0x1c040f2c
+        [12442000 ns] Test is running, debug_wb_pc = 0x00000000
         [12452000 ns] Test is running, debug_wb_pc = 0x00000000
         [12462000 ns] Test is running, debug_wb_pc = 0x00000000
         [12472000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1276,7 +1275,7 @@ Test begin!
         [12502000 ns] Test is running, debug_wb_pc = 0x00000000
         [12512000 ns] Test is running, debug_wb_pc = 0x00000000
         [12522000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12532000 ns] Test is running, debug_wb_pc = 0x00000000
+        [12532000 ns] Test is running, debug_wb_pc = 0x1c0415f4
         [12542000 ns] Test is running, debug_wb_pc = 0x00000000
         [12552000 ns] Test is running, debug_wb_pc = 0x00000000
         [12562000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1286,22 +1285,22 @@ Test begin!
         [12602000 ns] Test is running, debug_wb_pc = 0x00000000
         [12612000 ns] Test is running, debug_wb_pc = 0x00000000
         [12622000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12632000 ns] Test is running, debug_wb_pc = 0x1c041fc8
+        [12632000 ns] Test is running, debug_wb_pc = 0x00000000
         [12642000 ns] Test is running, debug_wb_pc = 0x00000000
         [12652000 ns] Test is running, debug_wb_pc = 0x00000000
         [12662000 ns] Test is running, debug_wb_pc = 0x00000000
         [12672000 ns] Test is running, debug_wb_pc = 0x00000000
         [12682000 ns] Test is running, debug_wb_pc = 0x00000000
         [12692000 ns] Test is running, debug_wb_pc = 0x00000000
-----[12694335 ns] Number 8'd25 Functional Test Point PASS!!!
-        [12702000 ns] Test is running, debug_wb_pc = 0x00000000
+        [12702000 ns] Test is running, debug_wb_pc = 0x1c0424d0
+----[12706765 ns] Number 8'd25 Functional Test Point PASS!!!
         [12712000 ns] Test is running, debug_wb_pc = 0x00000000
         [12722000 ns] Test is running, debug_wb_pc = 0x00000000
         [12732000 ns] Test is running, debug_wb_pc = 0x00000000
         [12742000 ns] Test is running, debug_wb_pc = 0x00000000
         [12752000 ns] Test is running, debug_wb_pc = 0x00000000
         [12762000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12772000 ns] Test is running, debug_wb_pc = 0x1c042ba8
+        [12772000 ns] Test is running, debug_wb_pc = 0x00000000
         [12782000 ns] Test is running, debug_wb_pc = 0x00000000
         [12792000 ns] Test is running, debug_wb_pc = 0x00000000
         [12802000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1310,7 +1309,7 @@ Test begin!
         [12832000 ns] Test is running, debug_wb_pc = 0x00000000
         [12842000 ns] Test is running, debug_wb_pc = 0x00000000
         [12852000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12862000 ns] Test is running, debug_wb_pc = 0x00000000
+        [12862000 ns] Test is running, debug_wb_pc = 0x1c043270
         [12872000 ns] Test is running, debug_wb_pc = 0x00000000
         [12882000 ns] Test is running, debug_wb_pc = 0x00000000
         [12892000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1320,15 +1319,15 @@ Test begin!
         [12932000 ns] Test is running, debug_wb_pc = 0x00000000
         [12942000 ns] Test is running, debug_wb_pc = 0x00000000
         [12952000 ns] Test is running, debug_wb_pc = 0x00000000
-        [12962000 ns] Test is running, debug_wb_pc = 0x1c043c44
+        [12962000 ns] Test is running, debug_wb_pc = 0x00000000
         [12972000 ns] Test is running, debug_wb_pc = 0x00000000
         [12982000 ns] Test is running, debug_wb_pc = 0x00000000
         [12992000 ns] Test is running, debug_wb_pc = 0x00000000
         [13002000 ns] Test is running, debug_wb_pc = 0x00000000
         [13012000 ns] Test is running, debug_wb_pc = 0x00000000
         [13022000 ns] Test is running, debug_wb_pc = 0x00000000
-----[13022725 ns] Number 8'd26 Functional Test Point PASS!!!
-        [13032000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13032000 ns] Test is running, debug_wb_pc = 0x1c04414c
+----[13035155 ns] Number 8'd26 Functional Test Point PASS!!!
         [13042000 ns] Test is running, debug_wb_pc = 0x00000000
         [13052000 ns] Test is running, debug_wb_pc = 0x00000000
         [13062000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1337,7 +1336,7 @@ Test begin!
         [13092000 ns] Test is running, debug_wb_pc = 0x00000000
         [13102000 ns] Test is running, debug_wb_pc = 0x00000000
         [13112000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13122000 ns] Test is running, debug_wb_pc = 0x1c0449e4
+        [13122000 ns] Test is running, debug_wb_pc = 0x00000000
         [13132000 ns] Test is running, debug_wb_pc = 0x00000000
         [13142000 ns] Test is running, debug_wb_pc = 0x00000000
         [13152000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1345,7 +1344,7 @@ Test begin!
         [13172000 ns] Test is running, debug_wb_pc = 0x00000000
         [13182000 ns] Test is running, debug_wb_pc = 0x00000000
         [13192000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13202000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13202000 ns] Test is running, debug_wb_pc = 0x1c044fcc
         [13212000 ns] Test is running, debug_wb_pc = 0x00000000
         [13222000 ns] Test is running, debug_wb_pc = 0x00000000
         [13232000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1355,7 +1354,7 @@ Test begin!
         [13272000 ns] Test is running, debug_wb_pc = 0x00000000
         [13282000 ns] Test is running, debug_wb_pc = 0x00000000
         [13292000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13302000 ns] Test is running, debug_wb_pc = 0x1c0459a0
+        [13302000 ns] Test is running, debug_wb_pc = 0x00000000
         [13312000 ns] Test is running, debug_wb_pc = 0x00000000
         [13322000 ns] Test is running, debug_wb_pc = 0x00000000
         [13332000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1363,16 +1362,16 @@ Test begin!
         [13352000 ns] Test is running, debug_wb_pc = 0x00000000
         [13362000 ns] Test is running, debug_wb_pc = 0x00000000
         [13372000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13382000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13392000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13382000 ns] Test is running, debug_wb_pc = 0x1c045f88
+        [13392000 ns] Test is running, debug_wb_pc = 0x1c046068
         [13402000 ns] Test is running, debug_wb_pc = 0x00000000
         [13412000 ns] Test is running, debug_wb_pc = 0x00000000
         [13422000 ns] Test is running, debug_wb_pc = 0x00000000
         [13432000 ns] Test is running, debug_wb_pc = 0x00000000
         [13442000 ns] Test is running, debug_wb_pc = 0x00000000
         [13452000 ns] Test is running, debug_wb_pc = 0x00000000
-----[13458715 ns] Number 8'd27 Functional Test Point PASS!!!
-        [13462000 ns] Test is running, debug_wb_pc = 0x1c0102c8
+        [13462000 ns] Test is running, debug_wb_pc = 0x00000000
+----[13471145 ns] Number 8'd27 Functional Test Point PASS!!!
         [13472000 ns] Test is running, debug_wb_pc = 0x00000000
         [13482000 ns] Test is running, debug_wb_pc = 0x00000000
         [13492000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1380,7 +1379,7 @@ Test begin!
         [13512000 ns] Test is running, debug_wb_pc = 0x00000000
         [13522000 ns] Test is running, debug_wb_pc = 0x00000000
         [13532000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13542000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13542000 ns] Test is running, debug_wb_pc = 0x1c046d28
         [13552000 ns] Test is running, debug_wb_pc = 0x00000000
         [13562000 ns] Test is running, debug_wb_pc = 0x00000000
         [13572000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1390,7 +1389,7 @@ Test begin!
         [13612000 ns] Test is running, debug_wb_pc = 0x00000000
         [13622000 ns] Test is running, debug_wb_pc = 0x00000000
         [13632000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13642000 ns] Test is running, debug_wb_pc = 0x1c0476fc
+        [13642000 ns] Test is running, debug_wb_pc = 0x00000000
         [13652000 ns] Test is running, debug_wb_pc = 0x00000000
         [13662000 ns] Test is running, debug_wb_pc = 0x00000000
         [13672000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1399,7 +1398,7 @@ Test begin!
         [13702000 ns] Test is running, debug_wb_pc = 0x00000000
         [13712000 ns] Test is running, debug_wb_pc = 0x00000000
         [13722000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13732000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13732000 ns] Test is running, debug_wb_pc = 0x1c047dc4
         [13742000 ns] Test is running, debug_wb_pc = 0x00000000
         [13752000 ns] Test is running, debug_wb_pc = 0x00000000
         [13762000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1408,16 +1407,16 @@ Test begin!
         [13792000 ns] Test is running, debug_wb_pc = 0x00000000
         [13802000 ns] Test is running, debug_wb_pc = 0x00000000
         [13812000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13822000 ns] Test is running, debug_wb_pc = 0x1c0486b8
-        [13832000 ns] Test is running, debug_wb_pc = 0x1c048798
+        [13822000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13832000 ns] Test is running, debug_wb_pc = 0x00000000
         [13842000 ns] Test is running, debug_wb_pc = 0x00000000
         [13852000 ns] Test is running, debug_wb_pc = 0x00000000
         [13862000 ns] Test is running, debug_wb_pc = 0x00000000
         [13872000 ns] Test is running, debug_wb_pc = 0x00000000
         [13882000 ns] Test is running, debug_wb_pc = 0x00000000
         [13892000 ns] Test is running, debug_wb_pc = 0x00000000
-----[13894695 ns] Number 8'd28 Functional Test Point PASS!!!
-        [13902000 ns] Test is running, debug_wb_pc = 0x00000000
+        [13902000 ns] Test is running, debug_wb_pc = 0x1c048ca0
+----[13907125 ns] Number 8'd28 Functional Test Point PASS!!!
         [13912000 ns] Test is running, debug_wb_pc = 0x00000000
         [13922000 ns] Test is running, debug_wb_pc = 0x00000000
         [13932000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1425,7 +1424,7 @@ Test begin!
         [13952000 ns] Test is running, debug_wb_pc = 0x00000000
         [13962000 ns] Test is running, debug_wb_pc = 0x00000000
         [13972000 ns] Test is running, debug_wb_pc = 0x00000000
-        [13982000 ns] Test is running, debug_wb_pc = 0x1c049458
+        [13982000 ns] Test is running, debug_wb_pc = 0x00000000
         [13992000 ns] Test is running, debug_wb_pc = 0x00000000
         [14002000 ns] Test is running, debug_wb_pc = 0x00000000
         [14012000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1434,7 +1433,7 @@ Test begin!
         [14042000 ns] Test is running, debug_wb_pc = 0x00000000
         [14052000 ns] Test is running, debug_wb_pc = 0x00000000
         [14062000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14072000 ns] Test is running, debug_wb_pc = 0x00000000
+        [14072000 ns] Test is running, debug_wb_pc = 0x1c049b20
         [14082000 ns] Test is running, debug_wb_pc = 0x00000000
         [14092000 ns] Test is running, debug_wb_pc = 0x00000000
         [14102000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1444,14 +1443,14 @@ Test begin!
         [14142000 ns] Test is running, debug_wb_pc = 0x00000000
         [14152000 ns] Test is running, debug_wb_pc = 0x00000000
         [14162000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14172000 ns] Test is running, debug_wb_pc = 0x1c04a4f4
+        [14172000 ns] Test is running, debug_wb_pc = 0x00000000
         [14182000 ns] Test is running, debug_wb_pc = 0x00000000
         [14192000 ns] Test is running, debug_wb_pc = 0x00000000
         [14202000 ns] Test is running, debug_wb_pc = 0x00000000
         [14212000 ns] Test is running, debug_wb_pc = 0x00000000
         [14222000 ns] Test is running, debug_wb_pc = 0x00000000
         [14232000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14242000 ns] Test is running, debug_wb_pc = 0x00000000
+        [14242000 ns] Test is running, debug_wb_pc = 0x1c04a9fc
         [14252000 ns] Test is running, debug_wb_pc = 0x00000000
         [14262000 ns] Test is running, debug_wb_pc = 0x00000000
         [14272000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1460,16 +1459,16 @@ Test begin!
         [14302000 ns] Test is running, debug_wb_pc = 0x00000000
         [14312000 ns] Test is running, debug_wb_pc = 0x00000000
         [14322000 ns] Test is running, debug_wb_pc = 0x00000000
-----[14330685 ns] Number 8'd29 Functional Test Point PASS!!!
         [14332000 ns] Test is running, debug_wb_pc = 0x00000000
         [14342000 ns] Test is running, debug_wb_pc = 0x00000000
+----[14343115 ns] Number 8'd29 Functional Test Point PASS!!!
         [14352000 ns] Test is running, debug_wb_pc = 0x00000000
         [14362000 ns] Test is running, debug_wb_pc = 0x00000000
         [14372000 ns] Test is running, debug_wb_pc = 0x00000000
         [14382000 ns] Test is running, debug_wb_pc = 0x00000000
         [14392000 ns] Test is running, debug_wb_pc = 0x00000000
         [14402000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14412000 ns] Test is running, debug_wb_pc = 0x00000000
+        [14412000 ns] Test is running, debug_wb_pc = 0x1c04de3c
         [14422000 ns] Test is running, debug_wb_pc = 0x00000000
         [14432000 ns] Test is running, debug_wb_pc = 0x00000000
         [14442000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1477,15 +1476,15 @@ Test begin!
         [14462000 ns] Test is running, debug_wb_pc = 0x00000000
         [14472000 ns] Test is running, debug_wb_pc = 0x00000000
         [14482000 ns] Test is running, debug_wb_pc = 0x00000000
-----[14488165 ns] Number 8'd30 Functional Test Point PASS!!!
         [14492000 ns] Test is running, debug_wb_pc = 0x00000000
+----[14500595 ns] Number 8'd30 Functional Test Point PASS!!!
         [14502000 ns] Test is running, debug_wb_pc = 0x00000000
         [14512000 ns] Test is running, debug_wb_pc = 0x00000000
         [14522000 ns] Test is running, debug_wb_pc = 0x00000000
         [14532000 ns] Test is running, debug_wb_pc = 0x00000000
         [14542000 ns] Test is running, debug_wb_pc = 0x00000000
         [14552000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14562000 ns] Test is running, debug_wb_pc = 0x00000000
+        [14562000 ns] Test is running, debug_wb_pc = 0x1c04eafc
         [14572000 ns] Test is running, debug_wb_pc = 0x00000000
         [14582000 ns] Test is running, debug_wb_pc = 0x00000000
         [14592000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1495,15 +1494,15 @@ Test begin!
         [14632000 ns] Test is running, debug_wb_pc = 0x00000000
         [14642000 ns] Test is running, debug_wb_pc = 0x00000000
         [14652000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14662000 ns] Test is running, debug_wb_pc = 0x1c04f4d0
+        [14662000 ns] Test is running, debug_wb_pc = 0x00000000
         [14672000 ns] Test is running, debug_wb_pc = 0x00000000
         [14682000 ns] Test is running, debug_wb_pc = 0x00000000
         [14692000 ns] Test is running, debug_wb_pc = 0x00000000
         [14702000 ns] Test is running, debug_wb_pc = 0x00000000
         [14712000 ns] Test is running, debug_wb_pc = 0x00000000
-----[14714855 ns] Number 8'd31 Functional Test Point PASS!!!
         [14722000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14732000 ns] Test is running, debug_wb_pc = 0x00000000
+----[14727285 ns] Number 8'd31 Functional Test Point PASS!!!
+        [14732000 ns] Test is running, debug_wb_pc = 0x1c04f980
         [14742000 ns] Test is running, debug_wb_pc = 0x00000000
         [14752000 ns] Test is running, debug_wb_pc = 0x00000000
         [14762000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1513,24 +1512,24 @@ Test begin!
         [14802000 ns] Test is running, debug_wb_pc = 0x00000000
         [14812000 ns] Test is running, debug_wb_pc = 0x00000000
         [14822000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14832000 ns] Test is running, debug_wb_pc = 0x1c050354
+        [14832000 ns] Test is running, debug_wb_pc = 0x00000000
         [14842000 ns] Test is running, debug_wb_pc = 0x00000000
         [14852000 ns] Test is running, debug_wb_pc = 0x00000000
         [14862000 ns] Test is running, debug_wb_pc = 0x00000000
         [14872000 ns] Test is running, debug_wb_pc = 0x00000000
         [14882000 ns] Test is running, debug_wb_pc = 0x00000000
         [14892000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14902000 ns] Test is running, debug_wb_pc = 0x00000000
+        [14902000 ns] Test is running, debug_wb_pc = 0x1c05085c
         [14912000 ns] Test is running, debug_wb_pc = 0x00000000
         [14922000 ns] Test is running, debug_wb_pc = 0x00000000
         [14932000 ns] Test is running, debug_wb_pc = 0x00000000
-----[14937055 ns] Number 8'd32 Functional Test Point PASS!!!
         [14942000 ns] Test is running, debug_wb_pc = 0x00000000
+----[14949485 ns] Number 8'd32 Functional Test Point PASS!!!
         [14952000 ns] Test is running, debug_wb_pc = 0x00000000
         [14962000 ns] Test is running, debug_wb_pc = 0x00000000
         [14972000 ns] Test is running, debug_wb_pc = 0x00000000
         [14982000 ns] Test is running, debug_wb_pc = 0x00000000
-        [14992000 ns] Test is running, debug_wb_pc = 0x1c0510f4
+        [14992000 ns] Test is running, debug_wb_pc = 0x00000000
         [15002000 ns] Test is running, debug_wb_pc = 0x00000000
         [15012000 ns] Test is running, debug_wb_pc = 0x00000000
         [15022000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1538,7 +1537,7 @@ Test begin!
         [15042000 ns] Test is running, debug_wb_pc = 0x00000000
         [15052000 ns] Test is running, debug_wb_pc = 0x00000000
         [15062000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15072000 ns] Test is running, debug_wb_pc = 0x00000000
+        [15072000 ns] Test is running, debug_wb_pc = 0x1c0516dc
         [15082000 ns] Test is running, debug_wb_pc = 0x00000000
         [15092000 ns] Test is running, debug_wb_pc = 0x00000000
         [15102000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1547,15 +1546,15 @@ Test begin!
         [15132000 ns] Test is running, debug_wb_pc = 0x00000000
         [15142000 ns] Test is running, debug_wb_pc = 0x00000000
         [15152000 ns] Test is running, debug_wb_pc = 0x00000000
-----[15161765 ns] Number 8'd33 Functional Test Point PASS!!!
         [15162000 ns] Test is running, debug_wb_pc = 0x00000000
         [15172000 ns] Test is running, debug_wb_pc = 0x00000000
+----[15174195 ns] Number 8'd33 Functional Test Point PASS!!!
         [15182000 ns] Test is running, debug_wb_pc = 0x00000000
         [15192000 ns] Test is running, debug_wb_pc = 0x00000000
         [15202000 ns] Test is running, debug_wb_pc = 0x00000000
         [15212000 ns] Test is running, debug_wb_pc = 0x00000000
         [15222000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15232000 ns] Test is running, debug_wb_pc = 0x00000000
+        [15232000 ns] Test is running, debug_wb_pc = 0x1c05247c
         [15242000 ns] Test is running, debug_wb_pc = 0x00000000
         [15252000 ns] Test is running, debug_wb_pc = 0x00000000
         [15262000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1565,15 +1564,15 @@ Test begin!
         [15302000 ns] Test is running, debug_wb_pc = 0x00000000
         [15312000 ns] Test is running, debug_wb_pc = 0x00000000
         [15322000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15332000 ns] Test is running, debug_wb_pc = 0x1c052e50
+        [15332000 ns] Test is running, debug_wb_pc = 0x00000000
         [15342000 ns] Test is running, debug_wb_pc = 0x00000000
         [15352000 ns] Test is running, debug_wb_pc = 0x00000000
         [15362000 ns] Test is running, debug_wb_pc = 0x00000000
-----[15365725 ns] Number 8'd34 Functional Test Point PASS!!!
         [15372000 ns] Test is running, debug_wb_pc = 0x00000000
+----[15378155 ns] Number 8'd34 Functional Test Point PASS!!!
         [15382000 ns] Test is running, debug_wb_pc = 0x00000000
         [15392000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15402000 ns] Test is running, debug_wb_pc = 0x00000000
+        [15402000 ns] Test is running, debug_wb_pc = 0x1c0532fc
         [15412000 ns] Test is running, debug_wb_pc = 0x00000000
         [15422000 ns] Test is running, debug_wb_pc = 0x00000000
         [15432000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1583,14 +1582,14 @@ Test begin!
         [15472000 ns] Test is running, debug_wb_pc = 0x00000000
         [15482000 ns] Test is running, debug_wb_pc = 0x00000000
         [15492000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15502000 ns] Test is running, debug_wb_pc = 0x1c053cd0
+        [15502000 ns] Test is running, debug_wb_pc = 0x00000000
         [15512000 ns] Test is running, debug_wb_pc = 0x00000000
         [15522000 ns] Test is running, debug_wb_pc = 0x00000000
         [15532000 ns] Test is running, debug_wb_pc = 0x00000000
         [15542000 ns] Test is running, debug_wb_pc = 0x00000000
-----[15544485 ns] Number 8'd35 Functional Test Point PASS!!!
         [15552000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15562000 ns] Test is running, debug_wb_pc = 0x00000000
+----[15556915 ns] Number 8'd35 Functional Test Point PASS!!!
+        [15562000 ns] Test is running, debug_wb_pc = 0x1c0540a0
         [15572000 ns] Test is running, debug_wb_pc = 0x00000000
         [15582000 ns] Test is running, debug_wb_pc = 0x00000000
         [15592000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1600,7 +1599,7 @@ Test begin!
         [15632000 ns] Test is running, debug_wb_pc = 0x00000000
         [15642000 ns] Test is running, debug_wb_pc = 0x00000000
         [15652000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15662000 ns] Test is running, debug_wb_pc = 0x1c054a74
+        [15662000 ns] Test is running, debug_wb_pc = 0x00000000
         [15672000 ns] Test is running, debug_wb_pc = 0x00000000
         [15682000 ns] Test is running, debug_wb_pc = 0x00000000
         [15692000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1614,11 +1613,11 @@ Test begin!
         [15772000 ns] Test is running, debug_wb_pc = 0x00000000
         [15782000 ns] Test is running, debug_wb_pc = 0x00000000
         [15792000 ns] Test is running, debug_wb_pc = 0x00000000
-----[15801545 ns] Number 8'd36 Functional Test Point PASS!!!
         [15802000 ns] Test is running, debug_wb_pc = 0x00000000
         [15812000 ns] Test is running, debug_wb_pc = 0x00000000
+----[15813975 ns] Number 8'd36 Functional Test Point PASS!!!
         [15822000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15832000 ns] Test is running, debug_wb_pc = 0x1c0558fc
+        [15832000 ns] Test is running, debug_wb_pc = 0x00000000
         [15842000 ns] Test is running, debug_wb_pc = 0x00000000
         [15852000 ns] Test is running, debug_wb_pc = 0x00000000
         [15862000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1626,8 +1625,8 @@ Test begin!
         [15882000 ns] Test is running, debug_wb_pc = 0x00000000
         [15892000 ns] Test is running, debug_wb_pc = 0x00000000
         [15902000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15912000 ns] Test is running, debug_wb_pc = 0x00000000
-        [15922000 ns] Test is running, debug_wb_pc = 0x00000000
+        [15912000 ns] Test is running, debug_wb_pc = 0x1c055fb8
+        [15922000 ns] Test is running, debug_wb_pc = 0x1c0560e0
         [15932000 ns] Test is running, debug_wb_pc = 0x00000000
         [15942000 ns] Test is running, debug_wb_pc = 0x00000000
         [15952000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1635,7 +1634,7 @@ Test begin!
         [15972000 ns] Test is running, debug_wb_pc = 0x00000000
         [15982000 ns] Test is running, debug_wb_pc = 0x00000000
         [15992000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16002000 ns] Test is running, debug_wb_pc = 0x1c05694c
+        [16002000 ns] Test is running, debug_wb_pc = 0x00000000
         [16012000 ns] Test is running, debug_wb_pc = 0x00000000
         [16022000 ns] Test is running, debug_wb_pc = 0x00000000
         [16032000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1644,7 +1643,7 @@ Test begin!
         [16062000 ns] Test is running, debug_wb_pc = 0x00000000
         [16072000 ns] Test is running, debug_wb_pc = 0x00000000
         [16082000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16092000 ns] Test is running, debug_wb_pc = 0x00000000
+        [16092000 ns] Test is running, debug_wb_pc = 0x1c057098
         [16102000 ns] Test is running, debug_wb_pc = 0x00000000
         [16112000 ns] Test is running, debug_wb_pc = 0x00000000
         [16122000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1653,7 +1652,7 @@ Test begin!
         [16152000 ns] Test is running, debug_wb_pc = 0x00000000
         [16162000 ns] Test is running, debug_wb_pc = 0x00000000
         [16172000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16182000 ns] Test is running, debug_wb_pc = 0x1c057a38
+        [16182000 ns] Test is running, debug_wb_pc = 0x00000000
         [16192000 ns] Test is running, debug_wb_pc = 0x00000000
         [16202000 ns] Test is running, debug_wb_pc = 0x00000000
         [16212000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1662,7 +1661,7 @@ Test begin!
         [16242000 ns] Test is running, debug_wb_pc = 0x00000000
         [16252000 ns] Test is running, debug_wb_pc = 0x00000000
         [16262000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16272000 ns] Test is running, debug_wb_pc = 0x00000000
+        [16272000 ns] Test is running, debug_wb_pc = 0x1c0581dc
         [16282000 ns] Test is running, debug_wb_pc = 0x00000000
         [16292000 ns] Test is running, debug_wb_pc = 0x00000000
         [16302000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1672,22 +1671,22 @@ Test begin!
         [16342000 ns] Test is running, debug_wb_pc = 0x00000000
         [16352000 ns] Test is running, debug_wb_pc = 0x00000000
         [16362000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16372000 ns] Test is running, debug_wb_pc = 0x1c058ca0
+        [16372000 ns] Test is running, debug_wb_pc = 0x00000000
         [16382000 ns] Test is running, debug_wb_pc = 0x00000000
         [16392000 ns] Test is running, debug_wb_pc = 0x00000000
         [16402000 ns] Test is running, debug_wb_pc = 0x00000000
         [16412000 ns] Test is running, debug_wb_pc = 0x00000000
         [16422000 ns] Test is running, debug_wb_pc = 0x00000000
         [16432000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16442000 ns] Test is running, debug_wb_pc = 0x00000000
+        [16442000 ns] Test is running, debug_wb_pc = 0x1c0591f8
         [16452000 ns] Test is running, debug_wb_pc = 0x00000000
         [16462000 ns] Test is running, debug_wb_pc = 0x00000000
-----[16465965 ns] Number 8'd37 Functional Test Point PASS!!!
         [16472000 ns] Test is running, debug_wb_pc = 0x00000000
+----[16478395 ns] Number 8'd37 Functional Test Point PASS!!!
         [16482000 ns] Test is running, debug_wb_pc = 0x00000000
         [16492000 ns] Test is running, debug_wb_pc = 0x00000000
         [16502000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16512000 ns] Test is running, debug_wb_pc = 0x1c0599c0
+        [16512000 ns] Test is running, debug_wb_pc = 0x00000000
         [16522000 ns] Test is running, debug_wb_pc = 0x00000000
         [16532000 ns] Test is running, debug_wb_pc = 0x00000000
         [16542000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1696,7 +1695,7 @@ Test begin!
         [16572000 ns] Test is running, debug_wb_pc = 0x00000000
         [16582000 ns] Test is running, debug_wb_pc = 0x00000000
         [16592000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16602000 ns] Test is running, debug_wb_pc = 0x00000000
+        [16602000 ns] Test is running, debug_wb_pc = 0x1c05a114
         [16612000 ns] Test is running, debug_wb_pc = 0x00000000
         [16622000 ns] Test is running, debug_wb_pc = 0x00000000
         [16632000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1706,14 +1705,14 @@ Test begin!
         [16672000 ns] Test is running, debug_wb_pc = 0x00000000
         [16682000 ns] Test is running, debug_wb_pc = 0x00000000
         [16692000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16702000 ns] Test is running, debug_wb_pc = 0x1c05abec
+        [16702000 ns] Test is running, debug_wb_pc = 0x00000000
         [16712000 ns] Test is running, debug_wb_pc = 0x00000000
         [16722000 ns] Test is running, debug_wb_pc = 0x00000000
         [16732000 ns] Test is running, debug_wb_pc = 0x00000000
         [16742000 ns] Test is running, debug_wb_pc = 0x00000000
         [16752000 ns] Test is running, debug_wb_pc = 0x00000000
         [16762000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16772000 ns] Test is running, debug_wb_pc = 0x00000000
+        [16772000 ns] Test is running, debug_wb_pc = 0x1c05b150
         [16782000 ns] Test is running, debug_wb_pc = 0x00000000
         [16792000 ns] Test is running, debug_wb_pc = 0x00000000
         [16802000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1723,7 +1722,7 @@ Test begin!
         [16842000 ns] Test is running, debug_wb_pc = 0x00000000
         [16852000 ns] Test is running, debug_wb_pc = 0x00000000
         [16862000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16872000 ns] Test is running, debug_wb_pc = 0x1c05bc08
+        [16872000 ns] Test is running, debug_wb_pc = 0x00000000
         [16882000 ns] Test is running, debug_wb_pc = 0x00000000
         [16892000 ns] Test is running, debug_wb_pc = 0x00000000
         [16902000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1731,7 +1730,7 @@ Test begin!
         [16922000 ns] Test is running, debug_wb_pc = 0x00000000
         [16932000 ns] Test is running, debug_wb_pc = 0x00000000
         [16942000 ns] Test is running, debug_wb_pc = 0x00000000
-        [16952000 ns] Test is running, debug_wb_pc = 0x00000000
+        [16952000 ns] Test is running, debug_wb_pc = 0x1c05c2ac
         [16962000 ns] Test is running, debug_wb_pc = 0x00000000
         [16972000 ns] Test is running, debug_wb_pc = 0x00000000
         [16982000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1741,7 +1740,7 @@ Test begin!
         [17022000 ns] Test is running, debug_wb_pc = 0x00000000
         [17032000 ns] Test is running, debug_wb_pc = 0x00000000
         [17042000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17052000 ns] Test is running, debug_wb_pc = 0x1c05cd18
+        [17052000 ns] Test is running, debug_wb_pc = 0x00000000
         [17062000 ns] Test is running, debug_wb_pc = 0x00000000
         [17072000 ns] Test is running, debug_wb_pc = 0x00000000
         [17082000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1750,15 +1749,15 @@ Test begin!
         [17112000 ns] Test is running, debug_wb_pc = 0x00000000
         [17122000 ns] Test is running, debug_wb_pc = 0x00000000
         [17132000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17142000 ns] Test is running, debug_wb_pc = 0x00000000
-----[17142565 ns] Number 8'd38 Functional Test Point PASS!!!
+        [17142000 ns] Test is running, debug_wb_pc = 0x1c05d460
         [17152000 ns] Test is running, debug_wb_pc = 0x00000000
+----[17154995 ns] Number 8'd38 Functional Test Point PASS!!!
         [17162000 ns] Test is running, debug_wb_pc = 0x00000000
         [17172000 ns] Test is running, debug_wb_pc = 0x00000000
         [17182000 ns] Test is running, debug_wb_pc = 0x00000000
         [17192000 ns] Test is running, debug_wb_pc = 0x00000000
         [17202000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17212000 ns] Test is running, debug_wb_pc = 0x1c05db70
+        [17212000 ns] Test is running, debug_wb_pc = 0x00000000
         [17222000 ns] Test is running, debug_wb_pc = 0x00000000
         [17232000 ns] Test is running, debug_wb_pc = 0x00000000
         [17242000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1767,7 +1766,7 @@ Test begin!
         [17272000 ns] Test is running, debug_wb_pc = 0x00000000
         [17282000 ns] Test is running, debug_wb_pc = 0x00000000
         [17292000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17302000 ns] Test is running, debug_wb_pc = 0x00000000
+        [17302000 ns] Test is running, debug_wb_pc = 0x1c05e2f0
         [17312000 ns] Test is running, debug_wb_pc = 0x00000000
         [17322000 ns] Test is running, debug_wb_pc = 0x00000000
         [17332000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1776,7 +1775,7 @@ Test begin!
         [17362000 ns] Test is running, debug_wb_pc = 0x00000000
         [17372000 ns] Test is running, debug_wb_pc = 0x00000000
         [17382000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17392000 ns] Test is running, debug_wb_pc = 0x1c05ece0
+        [17392000 ns] Test is running, debug_wb_pc = 0x00000000
         [17402000 ns] Test is running, debug_wb_pc = 0x00000000
         [17412000 ns] Test is running, debug_wb_pc = 0x00000000
         [17422000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1785,7 +1784,7 @@ Test begin!
         [17452000 ns] Test is running, debug_wb_pc = 0x00000000
         [17462000 ns] Test is running, debug_wb_pc = 0x00000000
         [17472000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17482000 ns] Test is running, debug_wb_pc = 0x00000000
+        [17482000 ns] Test is running, debug_wb_pc = 0x1c05f434
         [17492000 ns] Test is running, debug_wb_pc = 0x00000000
         [17502000 ns] Test is running, debug_wb_pc = 0x00000000
         [17512000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1802,7 +1801,7 @@ Test begin!
         [17622000 ns] Test is running, debug_wb_pc = 0x00000000
         [17632000 ns] Test is running, debug_wb_pc = 0x00000000
         [17642000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17652000 ns] Test is running, debug_wb_pc = 0x00000000
+        [17652000 ns] Test is running, debug_wb_pc = 0x1c0603e0
         [17662000 ns] Test is running, debug_wb_pc = 0x00000000
         [17672000 ns] Test is running, debug_wb_pc = 0x00000000
         [17682000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1812,16 +1811,16 @@ Test begin!
         [17722000 ns] Test is running, debug_wb_pc = 0x00000000
         [17732000 ns] Test is running, debug_wb_pc = 0x00000000
         [17742000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17752000 ns] Test is running, debug_wb_pc = 0x1c060e08
+        [17752000 ns] Test is running, debug_wb_pc = 0x00000000
         [17762000 ns] Test is running, debug_wb_pc = 0x00000000
         [17772000 ns] Test is running, debug_wb_pc = 0x00000000
         [17782000 ns] Test is running, debug_wb_pc = 0x00000000
         [17792000 ns] Test is running, debug_wb_pc = 0x00000000
         [17802000 ns] Test is running, debug_wb_pc = 0x00000000
         [17812000 ns] Test is running, debug_wb_pc = 0x00000000
-----[17818445 ns] Number 8'd39 Functional Test Point PASS!!!
         [17822000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17832000 ns] Test is running, debug_wb_pc = 0x00000000
+----[17830875 ns] Number 8'd39 Functional Test Point PASS!!!
+        [17832000 ns] Test is running, debug_wb_pc = 0x1c010298
         [17842000 ns] Test is running, debug_wb_pc = 0x00000000
         [17852000 ns] Test is running, debug_wb_pc = 0x00000000
         [17862000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1830,7 +1829,7 @@ Test begin!
         [17892000 ns] Test is running, debug_wb_pc = 0x00000000
         [17902000 ns] Test is running, debug_wb_pc = 0x00000000
         [17912000 ns] Test is running, debug_wb_pc = 0x00000000
-        [17922000 ns] Test is running, debug_wb_pc = 0x1c063a50
+        [17922000 ns] Test is running, debug_wb_pc = 0x00000000
         [17932000 ns] Test is running, debug_wb_pc = 0x00000000
         [17942000 ns] Test is running, debug_wb_pc = 0x00000000
         [17952000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1838,7 +1837,7 @@ Test begin!
         [17972000 ns] Test is running, debug_wb_pc = 0x00000000
         [17982000 ns] Test is running, debug_wb_pc = 0x00000000
         [17992000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18002000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18002000 ns] Test is running, debug_wb_pc = 0x1c06409c
         [18012000 ns] Test is running, debug_wb_pc = 0x00000000
         [18022000 ns] Test is running, debug_wb_pc = 0x00000000
         [18032000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1847,7 +1846,7 @@ Test begin!
         [18062000 ns] Test is running, debug_wb_pc = 0x00000000
         [18072000 ns] Test is running, debug_wb_pc = 0x00000000
         [18082000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18092000 ns] Test is running, debug_wb_pc = 0x1c064a54
+        [18092000 ns] Test is running, debug_wb_pc = 0x00000000
         [18102000 ns] Test is running, debug_wb_pc = 0x00000000
         [18112000 ns] Test is running, debug_wb_pc = 0x00000000
         [18122000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1856,7 +1855,7 @@ Test begin!
         [18152000 ns] Test is running, debug_wb_pc = 0x00000000
         [18162000 ns] Test is running, debug_wb_pc = 0x00000000
         [18172000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18182000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18182000 ns] Test is running, debug_wb_pc = 0x1c0651c0
         [18192000 ns] Test is running, debug_wb_pc = 0x00000000
         [18202000 ns] Test is running, debug_wb_pc = 0x00000000
         [18212000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1865,7 +1864,7 @@ Test begin!
         [18242000 ns] Test is running, debug_wb_pc = 0x00000000
         [18252000 ns] Test is running, debug_wb_pc = 0x00000000
         [18262000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18272000 ns] Test is running, debug_wb_pc = 0x1c065b78
+        [18272000 ns] Test is running, debug_wb_pc = 0x00000000
         [18282000 ns] Test is running, debug_wb_pc = 0x00000000
         [18292000 ns] Test is running, debug_wb_pc = 0x00000000
         [18302000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1874,7 +1873,7 @@ Test begin!
         [18332000 ns] Test is running, debug_wb_pc = 0x00000000
         [18342000 ns] Test is running, debug_wb_pc = 0x00000000
         [18352000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18362000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18362000 ns] Test is running, debug_wb_pc = 0x1c0662cc
         [18372000 ns] Test is running, debug_wb_pc = 0x00000000
         [18382000 ns] Test is running, debug_wb_pc = 0x00000000
         [18392000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1884,12 +1883,12 @@ Test begin!
         [18432000 ns] Test is running, debug_wb_pc = 0x00000000
         [18442000 ns] Test is running, debug_wb_pc = 0x00000000
         [18452000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18462000 ns] Test is running, debug_wb_pc = 0x1c066dbc
+        [18462000 ns] Test is running, debug_wb_pc = 0x00000000
         [18472000 ns] Test is running, debug_wb_pc = 0x00000000
         [18482000 ns] Test is running, debug_wb_pc = 0x00000000
         [18492000 ns] Test is running, debug_wb_pc = 0x00000000
-----[18496275 ns] Number 8'd40 Functional Test Point PASS!!!
         [18502000 ns] Test is running, debug_wb_pc = 0x00000000
+----[18508705 ns] Number 8'd40 Functional Test Point PASS!!!
         [18512000 ns] Test is running, debug_wb_pc = 0x00000000
         [18522000 ns] Test is running, debug_wb_pc = 0x00000000
         [18532000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1898,7 +1897,7 @@ Test begin!
         [18562000 ns] Test is running, debug_wb_pc = 0x00000000
         [18572000 ns] Test is running, debug_wb_pc = 0x00000000
         [18582000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18592000 ns] Test is running, debug_wb_pc = 0x1c0678a8
+        [18592000 ns] Test is running, debug_wb_pc = 0x00000000
         [18602000 ns] Test is running, debug_wb_pc = 0x00000000
         [18612000 ns] Test is running, debug_wb_pc = 0x00000000
         [18622000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1908,7 +1907,7 @@ Test begin!
         [18662000 ns] Test is running, debug_wb_pc = 0x00000000
         [18672000 ns] Test is running, debug_wb_pc = 0x00000000
         [18682000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18692000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18692000 ns] Test is running, debug_wb_pc = 0x1c068000
         [18702000 ns] Test is running, debug_wb_pc = 0x00000000
         [18712000 ns] Test is running, debug_wb_pc = 0x00000000
         [18722000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1916,7 +1915,7 @@ Test begin!
         [18742000 ns] Test is running, debug_wb_pc = 0x00000000
         [18752000 ns] Test is running, debug_wb_pc = 0x00000000
         [18762000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18772000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18772000 ns] Test is running, debug_wb_pc = 0x1c0686bc
         [18782000 ns] Test is running, debug_wb_pc = 0x00000000
         [18792000 ns] Test is running, debug_wb_pc = 0x00000000
         [18802000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1924,59 +1923,59 @@ Test begin!
         [18822000 ns] Test is running, debug_wb_pc = 0x00000000
         [18832000 ns] Test is running, debug_wb_pc = 0x00000000
         [18842000 ns] Test is running, debug_wb_pc = 0x00000000
-----[18849805 ns] Number 8'd41 Functional Test Point PASS!!!
-        [18852000 ns] Test is running, debug_wb_pc = 0x1c0102b0
+        [18852000 ns] Test is running, debug_wb_pc = 0x00000000
         [18862000 ns] Test is running, debug_wb_pc = 0x00000000
+----[18862235 ns] Number 8'd41 Functional Test Point PASS!!!
         [18872000 ns] Test is running, debug_wb_pc = 0x00000000
         [18882000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18892000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18892000 ns] Test is running, debug_wb_pc = 0x1c06907c
         [18902000 ns] Test is running, debug_wb_pc = 0x00000000
         [18912000 ns] Test is running, debug_wb_pc = 0x00000000
         [18922000 ns] Test is running, debug_wb_pc = 0x00000000
         [18932000 ns] Test is running, debug_wb_pc = 0x00000000
         [18942000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18952000 ns] Test is running, debug_wb_pc = 0x00000000
+        [18952000 ns] Test is running, debug_wb_pc = 0x1c069564
         [18962000 ns] Test is running, debug_wb_pc = 0x00000000
         [18972000 ns] Test is running, debug_wb_pc = 0x00000000
         [18982000 ns] Test is running, debug_wb_pc = 0x00000000
-        [18992000 ns] Test is running, debug_wb_pc = 0x1c0699b4
+        [18992000 ns] Test is running, debug_wb_pc = 0x00000000
         [19002000 ns] Test is running, debug_wb_pc = 0x00000000
         [19012000 ns] Test is running, debug_wb_pc = 0x00000000
         [19022000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19032000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19032000 ns] Test is running, debug_wb_pc = 0x1c069bf8
         [19042000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19052000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19062000 ns] Test is running, debug_wb_pc = 0x1c069f78
+        [19052000 ns] Test is running, debug_wb_pc = 0x1c069d98
+        [19062000 ns] Test is running, debug_wb_pc = 0x00000000
         [19072000 ns] Test is running, debug_wb_pc = 0x00000000
         [19082000 ns] Test is running, debug_wb_pc = 0x00000000
         [19092000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19102000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19102000 ns] Test is running, debug_wb_pc = 0x1c06a1bc
         [19112000 ns] Test is running, debug_wb_pc = 0x00000000
-----[19116905 ns] Number 8'd42 Functional Test Point PASS!!!
         [19122000 ns] Test is running, debug_wb_pc = 0x00000000
+----[19129335 ns] Number 8'd42 Functional Test Point PASS!!!
         [19132000 ns] Test is running, debug_wb_pc = 0x00000000
         [19142000 ns] Test is running, debug_wb_pc = 0x00000000
         [19152000 ns] Test is running, debug_wb_pc = 0x00000000
         [19162000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19172000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19182000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19192000 ns] Test is running, debug_wb_pc = 0x1c06a9ec
-        [19202000 ns] Test is running, debug_wb_pc = 0x1c06aac4
+        [19172000 ns] Test is running, debug_wb_pc = 0x1c06a730
+        [19182000 ns] Test is running, debug_wb_pc = 0x1c06a80c
+        [19192000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19202000 ns] Test is running, debug_wb_pc = 0x00000000
         [19212000 ns] Test is running, debug_wb_pc = 0x00000000
         [19222000 ns] Test is running, debug_wb_pc = 0x00000000
         [19232000 ns] Test is running, debug_wb_pc = 0x00000000
         [19242000 ns] Test is running, debug_wb_pc = 0x00000000
         [19252000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19262000 ns] Test is running, debug_wb_pc = 0x1c06afd4
+        [19262000 ns] Test is running, debug_wb_pc = 0x00000000
         [19272000 ns] Test is running, debug_wb_pc = 0x00000000
         [19282000 ns] Test is running, debug_wb_pc = 0x00000000
         [19292000 ns] Test is running, debug_wb_pc = 0x00000000
         [19302000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19312000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19312000 ns] Test is running, debug_wb_pc = 0x1c06b2f8
         [19322000 ns] Test is running, debug_wb_pc = 0x00000000
         [19332000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19342000 ns] Test is running, debug_wb_pc = 0x1c06b690
-        [19352000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19342000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19352000 ns] Test is running, debug_wb_pc = 0x1c06b65c
         [19362000 ns] Test is running, debug_wb_pc = 0x00000000
         [19372000 ns] Test is running, debug_wb_pc = 0x00000000
         [19382000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -1991,23 +1990,23 @@ Test begin!
         [19472000 ns] Test is running, debug_wb_pc = 0x00000000
         [19482000 ns] Test is running, debug_wb_pc = 0x00000000
         [19492000 ns] Test is running, debug_wb_pc = 0x00000000
-----[19496935 ns] Number 8'd43 Functional Test Point PASS!!!
-        [19502000 ns] Test is running, debug_wb_pc = 0x1c06c3b0
+        [19502000 ns] Test is running, debug_wb_pc = 0x00000000
+----[19509365 ns] Number 8'd43 Functional Test Point PASS!!!
         [19512000 ns] Test is running, debug_wb_pc = 0x00000000
         [19522000 ns] Test is running, debug_wb_pc = 0x00000000
         [19532000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19542000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19542000 ns] Test is running, debug_wb_pc = 0x1c06c5f4
         [19552000 ns] Test is running, debug_wb_pc = 0x00000000
         [19562000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19572000 ns] Test is running, debug_wb_pc = 0x1c06c974
+        [19572000 ns] Test is running, debug_wb_pc = 0x00000000
         [19582000 ns] Test is running, debug_wb_pc = 0x00000000
         [19592000 ns] Test is running, debug_wb_pc = 0x00000000
         [19602000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19612000 ns] Test is running, debug_wb_pc = 0x00000000
+        [19612000 ns] Test is running, debug_wb_pc = 0x1c06cbb8
         [19622000 ns] Test is running, debug_wb_pc = 0x00000000
         [19632000 ns] Test is running, debug_wb_pc = 0x00000000
         [19642000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19652000 ns] Test is running, debug_wb_pc = 0x1c06d004
+        [19652000 ns] Test is running, debug_wb_pc = 0x00000000
         [19662000 ns] Test is running, debug_wb_pc = 0x00000000
         [19672000 ns] Test is running, debug_wb_pc = 0x00000000
         [19682000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2022,12 +2021,12 @@ Test begin!
         [19772000 ns] Test is running, debug_wb_pc = 0x00000000
         [19782000 ns] Test is running, debug_wb_pc = 0x00000000
         [19792000 ns] Test is running, debug_wb_pc = 0x00000000
-        [19802000 ns] Test is running, debug_wb_pc = 0x1c06dc54
+        [19802000 ns] Test is running, debug_wb_pc = 0x00000000
         [19812000 ns] Test is running, debug_wb_pc = 0x00000000
         [19822000 ns] Test is running, debug_wb_pc = 0x00000000
         [19832000 ns] Test is running, debug_wb_pc = 0x00000000
-----[19837075 ns] Number 8'd44 Functional Test Point PASS!!!
         [19842000 ns] Test is running, debug_wb_pc = 0x00000000
+----[19849505 ns] Number 8'd44 Functional Test Point PASS!!!
         [19852000 ns] Test is running, debug_wb_pc = 0x00000000
         [19862000 ns] Test is running, debug_wb_pc = 0x00000000
         [19872000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2044,7 +2043,7 @@ Test begin!
         [19982000 ns] Test is running, debug_wb_pc = 0x00000000
         [19992000 ns] Test is running, debug_wb_pc = 0x00000000
         [20002000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20012000 ns] Test is running, debug_wb_pc = 0x1c06ede8
+        [20012000 ns] Test is running, debug_wb_pc = 0x00000000
         [20022000 ns] Test is running, debug_wb_pc = 0x00000000
         [20032000 ns] Test is running, debug_wb_pc = 0x00000000
         [20042000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2056,7 +2055,7 @@ Test begin!
         [20102000 ns] Test is running, debug_wb_pc = 0x00000000
         [20112000 ns] Test is running, debug_wb_pc = 0x00000000
         [20122000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20132000 ns] Test is running, debug_wb_pc = 0x1c06f838
+        [20132000 ns] Test is running, debug_wb_pc = 0x00000000
         [20142000 ns] Test is running, debug_wb_pc = 0x00000000
         [20152000 ns] Test is running, debug_wb_pc = 0x00000000
         [20162000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2067,16 +2066,16 @@ Test begin!
         [20212000 ns] Test is running, debug_wb_pc = 0x00000000
         [20222000 ns] Test is running, debug_wb_pc = 0x00000000
         [20232000 ns] Test is running, debug_wb_pc = 0x00000000
-----[20232965 ns] Number 8'd45 Functional Test Point PASS!!!
         [20242000 ns] Test is running, debug_wb_pc = 0x00000000
+----[20245395 ns] Number 8'd45 Functional Test Point PASS!!!
         [20252000 ns] Test is running, debug_wb_pc = 0x00000000
         [20262000 ns] Test is running, debug_wb_pc = 0x00000000
         [20272000 ns] Test is running, debug_wb_pc = 0x00000000
         [20282000 ns] Test is running, debug_wb_pc = 0x00000000
         [20292000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20302000 ns] Test is running, debug_wb_pc = 0x00000000
+        [20302000 ns] Test is running, debug_wb_pc = 0x1c07056c
         [20312000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20322000 ns] Test is running, debug_wb_pc = 0x00000000
+        [20322000 ns] Test is running, debug_wb_pc = 0x1c070720
         [20332000 ns] Test is running, debug_wb_pc = 0x00000000
         [20342000 ns] Test is running, debug_wb_pc = 0x00000000
         [20352000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2097,39 +2096,39 @@ Test begin!
         [20502000 ns] Test is running, debug_wb_pc = 0x00000000
         [20512000 ns] Test is running, debug_wb_pc = 0x00000000
         [20522000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20532000 ns] Test is running, debug_wb_pc = 0x1c071a44
+        [20532000 ns] Test is running, debug_wb_pc = 0x00000000
         [20542000 ns] Test is running, debug_wb_pc = 0x00000000
         [20552000 ns] Test is running, debug_wb_pc = 0x00000000
         [20562000 ns] Test is running, debug_wb_pc = 0x00000000
         [20572000 ns] Test is running, debug_wb_pc = 0x00000000
         [20582000 ns] Test is running, debug_wb_pc = 0x00000000
         [20592000 ns] Test is running, debug_wb_pc = 0x00000000
-----[20594315 ns] Number 8'd46 Functional Test Point PASS!!!
         [20602000 ns] Test is running, debug_wb_pc = 0x00000000
+----[20606745 ns] Number 8'd46 Functional Test Point PASS!!!
         [20612000 ns] Test is running, debug_wb_pc = 0x00000000
         [20622000 ns] Test is running, debug_wb_pc = 0x00000000
         [20632000 ns] Test is running, debug_wb_pc = 0x00000000
         [20642000 ns] Test is running, debug_wb_pc = 0x00000000
         [20652000 ns] Test is running, debug_wb_pc = 0x00000000
         [20662000 ns] Test is running, debug_wb_pc = 0x00000000
-----[20671205 ns] Number 8'd47 Functional Test Point PASS!!!
         [20672000 ns] Test is running, debug_wb_pc = 0x00000000
         [20682000 ns] Test is running, debug_wb_pc = 0x00000000
+----[20683635 ns] Number 8'd47 Functional Test Point PASS!!!
         [20692000 ns] Test is running, debug_wb_pc = 0x00000000
         [20702000 ns] Test is running, debug_wb_pc = 0x00000000
         [20712000 ns] Test is running, debug_wb_pc = 0x00000000
         [20722000 ns] Test is running, debug_wb_pc = 0x00000000
         [20732000 ns] Test is running, debug_wb_pc = 0x00000000
         [20742000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20752000 ns] Test is running, debug_wb_pc = 0x00000000
-----[20752555 ns] Number 8'd48 Functional Test Point PASS!!!
+        [20752000 ns] Test is running, debug_wb_pc = 0x1c008114
         [20762000 ns] Test is running, debug_wb_pc = 0x00000000
+----[20764985 ns] Number 8'd48 Functional Test Point PASS!!!
         [20772000 ns] Test is running, debug_wb_pc = 0x00000000
         [20782000 ns] Test is running, debug_wb_pc = 0x00000000
         [20792000 ns] Test is running, debug_wb_pc = 0x00000000
         [20802000 ns] Test is running, debug_wb_pc = 0x00000000
         [20812000 ns] Test is running, debug_wb_pc = 0x00000000
-        [20822000 ns] Test is running, debug_wb_pc = 0x1c00818c
+        [20822000 ns] Test is running, debug_wb_pc = 0x00000000
         [20832000 ns] Test is running, debug_wb_pc = 0x00000000
         [20842000 ns] Test is running, debug_wb_pc = 0x00000000
         [20852000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2155,7 +2154,7 @@ Test begin!
         [21052000 ns] Test is running, debug_wb_pc = 0x00000000
         [21062000 ns] Test is running, debug_wb_pc = 0x00000000
         [21072000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21082000 ns] Test is running, debug_wb_pc = 0x00000000
+        [21082000 ns] Test is running, debug_wb_pc = 0x1c072480
         [21092000 ns] Test is running, debug_wb_pc = 0x00000000
         [21102000 ns] Test is running, debug_wb_pc = 0x00000000
         [21112000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2164,7 +2163,7 @@ Test begin!
         [21142000 ns] Test is running, debug_wb_pc = 0x00000000
         [21152000 ns] Test is running, debug_wb_pc = 0x00000000
         [21162000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21172000 ns] Test is running, debug_wb_pc = 0x1c07250c
+        [21172000 ns] Test is running, debug_wb_pc = 0x00000000
         [21182000 ns] Test is running, debug_wb_pc = 0x00000000
         [21192000 ns] Test is running, debug_wb_pc = 0x00000000
         [21202000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2173,7 +2172,7 @@ Test begin!
         [21232000 ns] Test is running, debug_wb_pc = 0x00000000
         [21242000 ns] Test is running, debug_wb_pc = 0x00000000
         [21252000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21262000 ns] Test is running, debug_wb_pc = 0x00000000
+        [21262000 ns] Test is running, debug_wb_pc = 0x1c0725a4
         [21272000 ns] Test is running, debug_wb_pc = 0x00000000
         [21282000 ns] Test is running, debug_wb_pc = 0x00000000
         [21292000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2182,7 +2181,7 @@ Test begin!
         [21322000 ns] Test is running, debug_wb_pc = 0x00000000
         [21332000 ns] Test is running, debug_wb_pc = 0x00000000
         [21342000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21352000 ns] Test is running, debug_wb_pc = 0x1c072630
+        [21352000 ns] Test is running, debug_wb_pc = 0x00000000
         [21362000 ns] Test is running, debug_wb_pc = 0x00000000
         [21372000 ns] Test is running, debug_wb_pc = 0x00000000
         [21382000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2207,17 +2206,17 @@ Test begin!
         [21572000 ns] Test is running, debug_wb_pc = 0x00000000
         [21582000 ns] Test is running, debug_wb_pc = 0x00000000
         [21592000 ns] Test is running, debug_wb_pc = 0x00000000
-----[21599695 ns] Number 8'd49 Functional Test Point PASS!!!
         [21602000 ns] Test is running, debug_wb_pc = 0x00000000
         [21612000 ns] Test is running, debug_wb_pc = 0x00000000
+----[21612125 ns] Number 8'd49 Functional Test Point PASS!!!
         [21622000 ns] Test is running, debug_wb_pc = 0x00000000
         [21632000 ns] Test is running, debug_wb_pc = 0x00000000
         [21642000 ns] Test is running, debug_wb_pc = 0x00000000
         [21652000 ns] Test is running, debug_wb_pc = 0x00000000
         [21662000 ns] Test is running, debug_wb_pc = 0x00000000
         [21672000 ns] Test is running, debug_wb_pc = 0x00000000
-----[21679415 ns] Number 8'd50 Functional Test Point PASS!!!
         [21682000 ns] Test is running, debug_wb_pc = 0x00000000
+----[21691845 ns] Number 8'd50 Functional Test Point PASS!!!
         [21692000 ns] Test is running, debug_wb_pc = 0x00000000
         [21702000 ns] Test is running, debug_wb_pc = 0x00000000
         [21712000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2225,7 +2224,7 @@ Test begin!
         [21732000 ns] Test is running, debug_wb_pc = 0x00000000
         [21742000 ns] Test is running, debug_wb_pc = 0x00000000
         [21752000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21762000 ns] Test is running, debug_wb_pc = 0x00000000
+        [21762000 ns] Test is running, debug_wb_pc = 0x1c008190
         [21772000 ns] Test is running, debug_wb_pc = 0x00000000
         [21782000 ns] Test is running, debug_wb_pc = 0x00000000
         [21792000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2234,21 +2233,21 @@ Test begin!
         [21822000 ns] Test is running, debug_wb_pc = 0x00000000
         [21832000 ns] Test is running, debug_wb_pc = 0x00000000
         [21842000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21852000 ns] Test is running, debug_wb_pc = 0x1c0750dc
-----[21857315 ns] Number 8'd51 Functional Test Point PASS!!!
+        [21852000 ns] Test is running, debug_wb_pc = 0x00000000
         [21862000 ns] Test is running, debug_wb_pc = 0x00000000
+----[21869745 ns] Number 8'd51 Functional Test Point PASS!!!
         [21872000 ns] Test is running, debug_wb_pc = 0x00000000
         [21882000 ns] Test is running, debug_wb_pc = 0x00000000
         [21892000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21902000 ns] Test is running, debug_wb_pc = 0x1c008000
+        [21902000 ns] Test is running, debug_wb_pc = 0x1c008018
         [21912000 ns] Test is running, debug_wb_pc = 0x00000000
         [21922000 ns] Test is running, debug_wb_pc = 0x00000000
         [21932000 ns] Test is running, debug_wb_pc = 0x00000000
         [21942000 ns] Test is running, debug_wb_pc = 0x00000000
         [21952000 ns] Test is running, debug_wb_pc = 0x00000000
-----[21961495 ns] Number 8'd52 Functional Test Point PASS!!!
         [21962000 ns] Test is running, debug_wb_pc = 0x00000000
-        [21972000 ns] Test is running, debug_wb_pc = 0x00000000
+        [21972000 ns] Test is running, debug_wb_pc = 0x1c075318
+----[21973925 ns] Number 8'd52 Functional Test Point PASS!!!
         [21982000 ns] Test is running, debug_wb_pc = 0x00000000
         [21992000 ns] Test is running, debug_wb_pc = 0x00000000
         [22002000 ns] Test is running, debug_wb_pc = 0x00000000
@@ -2258,60 +2257,61 @@ Test begin!
         [22042000 ns] Test is running, debug_wb_pc = 0x00000000
         [22052000 ns] Test is running, debug_wb_pc = 0x00000000
         [22062000 ns] Test is running, debug_wb_pc = 0x00000000
-----[22065545 ns] Number 8'd53 Functional Test Point PASS!!!
         [22072000 ns] Test is running, debug_wb_pc = 0x00000000
+----[22077975 ns] Number 8'd53 Functional Test Point PASS!!!
         [22082000 ns] Test is running, debug_wb_pc = 0x00000000
         [22092000 ns] Test is running, debug_wb_pc = 0x00000000
         [22102000 ns] Test is running, debug_wb_pc = 0x00000000
-        [22112000 ns] Test is running, debug_wb_pc = 0x00000000
+        [22112000 ns] Test is running, debug_wb_pc = 0x1c008258
         [22122000 ns] Test is running, debug_wb_pc = 0x00000000
         [22132000 ns] Test is running, debug_wb_pc = 0x00000000
         [22142000 ns] Test is running, debug_wb_pc = 0x00000000
         [22152000 ns] Test is running, debug_wb_pc = 0x00000000
         [22162000 ns] Test is running, debug_wb_pc = 0x00000000
-----[22169575 ns] Number 8'd54 Functional Test Point PASS!!!
         [22172000 ns] Test is running, debug_wb_pc = 0x00000000
-        [22182000 ns] Test is running, debug_wb_pc = 0x1c008260
-        [22192000 ns] Test is running, debug_wb_pc = 0x1c008050
+        [22182000 ns] Test is running, debug_wb_pc = 0x00000000
+----[22182005 ns] Number 8'd54 Functional Test Point PASS!!!
+        [22192000 ns] Test is running, debug_wb_pc = 0x00000000
         [22202000 ns] Test is running, debug_wb_pc = 0x00000000
         [22212000 ns] Test is running, debug_wb_pc = 0x00000000
         [22222000 ns] Test is running, debug_wb_pc = 0x00000000
         [22232000 ns] Test is running, debug_wb_pc = 0x00000000
         [22242000 ns] Test is running, debug_wb_pc = 0x00000000
         [22252000 ns] Test is running, debug_wb_pc = 0x00000000
-        [22262000 ns] Test is running, debug_wb_pc = 0x00000000
+        [22262000 ns] Test is running, debug_wb_pc = 0x1c075b30
         [22272000 ns] Test is running, debug_wb_pc = 0x00000000
-----[22274005 ns] Number 8'd55 Functional Test Point PASS!!!
         [22282000 ns] Test is running, debug_wb_pc = 0x00000000
+----[22286435 ns] Number 8'd55 Functional Test Point PASS!!!
         [22292000 ns] Test is running, debug_wb_pc = 0x00000000
         [22302000 ns] Test is running, debug_wb_pc = 0x00000000
         [22312000 ns] Test is running, debug_wb_pc = 0x00000000
         [22322000 ns] Test is running, debug_wb_pc = 0x00000000
         [22332000 ns] Test is running, debug_wb_pc = 0x00000000
-        [22342000 ns] Test is running, debug_wb_pc = 0x1c075dc0
+        [22342000 ns] Test is running, debug_wb_pc = 0x00000000
         [22352000 ns] Test is running, debug_wb_pc = 0x00000000
         [22362000 ns] Test is running, debug_wb_pc = 0x00000000
         [22372000 ns] Test is running, debug_wb_pc = 0x00000000
-----[22379655 ns] Number 8'd56 Functional Test Point PASS!!!
         [22382000 ns] Test is running, debug_wb_pc = 0x00000000
         [22392000 ns] Test is running, debug_wb_pc = 0x00000000
+----[22392085 ns] Number 8'd56 Functional Test Point PASS!!!
         [22402000 ns] Test is running, debug_wb_pc = 0x00000000
         [22412000 ns] Test is running, debug_wb_pc = 0x00000000
-        [22422000 ns] Test is running, debug_wb_pc = 0x00000000
+        [22422000 ns] Test is running, debug_wb_pc = 0x1c075f9c
         [22432000 ns] Test is running, debug_wb_pc = 0x00000000
         [22442000 ns] Test is running, debug_wb_pc = 0x00000000
         [22452000 ns] Test is running, debug_wb_pc = 0x00000000
         [22462000 ns] Test is running, debug_wb_pc = 0x00000000
         [22472000 ns] Test is running, debug_wb_pc = 0x00000000
         [22482000 ns] Test is running, debug_wb_pc = 0x00000000
-----[22485315 ns] Number 8'd57 Functional Test Point PASS!!!
-        [22492000 ns] Test is running, debug_wb_pc = 0x1c0761f8
+        [22492000 ns] Test is running, debug_wb_pc = 0x00000000
+----[22497745 ns] Number 8'd57 Functional Test Point PASS!!!
         [22502000 ns] Test is running, debug_wb_pc = 0x00000000
         [22512000 ns] Test is running, debug_wb_pc = 0x00000000
         [22522000 ns] Test is running, debug_wb_pc = 0x00000000
-----[22528225 ns] Number 8'd58 Functional Test Point PASS!!!
         [22532000 ns] Test is running, debug_wb_pc = 0x00000000
+----[22540655 ns] Number 8'd58 Functional Test Point PASS!!!
+        [22542000 ns] Test is running, debug_wb_pc = 0x00000000
 ==============================================================
 Test end!
 ----PASS!!!
-$finish called at time : 22534964500 ps : File "/home/hyh/dev/loongson/pure_ai/build/r26/build/vivado-func-133.333-WDDg1q/fpga/nscscc-team/testbench/mycpu_tb.sv" Line 241
+$finish called at time : 22547394500 ps : File "/home/hyh/dev/loongson/pure_ai/build/r62/build/vivado-func-142.857-Ciymru/fpga/nscscc-team/testbench/mycpu_tb.sv" Line 241
