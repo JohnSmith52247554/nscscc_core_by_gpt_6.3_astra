@@ -625,8 +625,38 @@ module core_top (
     wire x_use1 = xv1 && !x0.branch;
     logic m_use1;
     always_ff @(posedge clk) if (advance) m_use1 <= x_use1;
-    assign taken = m_use1 ? m1.branch && condition(m1.inst[31:26],la1,lb1) :
-                          m0.branch && condition(m0.inst[31:26],la0,lb0);
+    // Prepare truth tables in X. Each lane selects its outcome in one
+    // LUT after the equality and order tests, and checks its own target.
+    function automatic logic [3:0] branch_mask(input decoded_t op);
+        case (op.inst[31:26])
+            6'h13,6'h14,6'h15: branch_mask=4'b1111;
+            6'h16: branch_mask=4'b1100;
+            6'h17: branch_mask=4'b0011;
+            6'h18,6'h1a: branch_mask=4'b1010;
+            6'h19,6'h1b: branch_mask=4'b0101;
+            default: branch_mask=0;
+        endcase
+    endfunction
+    logic [3:0] test0,test1;
+    always_ff @(posedge clk) if (advance) begin
+        test0 <= branch_mask(x0);
+        test1 <= branch_mask(x1);
+    end
+    function automatic logic evaluate(input logic [3:0] truth,
+                                      input logic unsign, input logic [31:0] a,b);
+        logic lt;
+        lt = {a[31]^!unsign,a[30:0]} < {b[31]^!unsign,b[30:0]};
+        evaluate = truth[{a==b,lt}];
+    endfunction
+    wire yes0 = evaluate(test0,m0.inst[27],la0,lb0);
+    wire yes1 = evaluate(test1,m1.inst[27],la1,lb1);
+    assign taken = m_use1 ? yes1 : yes0;
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn && mv0) begin
+        assert(yes0 == (m0.branch && condition(m0.inst[31:26],la0,lb0)));
+        if (mv1) assert(yes1 == (m1.branch && condition(m1.inst[31:26],la1,lb1)));
+    end
+`endif
     always_ff @(posedge clk) begin
         if (!resetn || redirect) begin
             xv0 <= 0;
@@ -817,7 +847,9 @@ module core_top (
                      (inst[31:24]==8'h06 && !cacop);
     assign boundary = exc || (sys_commit && serialize) || fence_i;
     wire bad_target = m_use1 ? wrong_target1 : wrong_target0;
-    wire mispredict = taken ? bad_target : (m_use1 ? wrong_fall1 : wrong_fall0);
+    wire wrong0 = yes0 ? wrong_target0 : wrong_fall0;
+    wire wrong1 = yes1 ? wrong_target1 : wrong_fall1;
+    wire mispredict = m_use1 ? wrong1 : wrong0;
     wire stale_slot = m0.branch && mv1 && wrong_fall1;
     wire fused = mv1 && m0.mem && m1.branch && (ml1.pair_a || ml1.pair_b);
     wire delayed = fused || |mnear;
@@ -885,7 +917,7 @@ module core_top (
         cmp_linear_q <= cmp_w.pc+4;
         trap_sel <= exc || is_ertn;
         fault_q <= trap_pc;
-        skip_q <= replay || (!mispredict && stale_slot);
+        skip_q <= replay || (!wrong0 && stale_slot);
         skip_pc <= replay ? m1.pc : fall1;
         jump_sel <= taken;
         jump_q <= branch_target;
@@ -1028,7 +1060,7 @@ module core_top (
             w1.valid<=0;
         end else if (!d_busy) begin
             p0 <= {m0.pc,m0.inst,value0,m0.dest,(commit && !late_wrong) || (exc && secondary_mem && !irq)};
-            p1 <= {m1.pc,m1.inst,final_alu1,m1.dest,commit && mv1 && !replay && !late_wrong && !(m0.branch && !delayed && mispredict)};
+            p1 <= {m1.pc,m1.inst,final_alu1,m1.dest,commit && mv1 && !replay && !late_wrong && !(m0.branch && !delayed && wrong0)};
             // If P retires during an M interlock, keep these bypass
             // values available until the next M-to-P transfer.
             if (!advance) begin
