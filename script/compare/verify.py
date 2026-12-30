@@ -5,7 +5,9 @@ import zipfile
 
 from model import CPUS, MEM, PIN, ROOT, sim
 from report import REPORT, aggregate, compare, digest, images, require
-from run import check_pair, combinations, parse
+from run import combinations, parse
+from report import pair_row, reference
+from probe import PARAMS, permutation
 
 
 def table(name):
@@ -16,6 +18,33 @@ def table(name):
 def check_fields(row, expected):
     for key, value in expected.items():
         require(row[key] == str(value), f"{key} differs for {row.get('bench',row.get('suite'))}")
+
+
+def check_probe(pairs):
+    rows = table('probe.csv')
+    base = {r['mode']:r for r in pairs if r['bench']=='chase_256k' and r['opt']=='O2'}
+    observed = set()
+    with zipfile.ZipFile(REPORT/'probe.zip') as archive:
+        root = zipfile.Path(archive)
+        require(len(archive.infolist())==2*len(rows),'Missing pointer latency logs')
+        for row in rows:
+            j, sweep, mode = int(row['orbit']), int(row['read_sweep']), row['mode']
+            a, b = PARAMS[j]
+            final, (small,large) = permutation(a,b)
+            observed.add((j,sweep,mode))
+            check_fields(row,dict(multiplier=a,increment=b,final_index=final,lines16=small,lines64=large))
+            name = f'walk{j}_read{sweep}'
+            case = ('probe',name,'O2',mode) if (j,sweep)!=(0,0) else ('micro','chase_256k','O2',mode)
+            logs = [dict(image=row['image_sha256'], **parse(case,cpu,root/case[1]/mode/(cpu+'.log')))
+                    for cpu in CPUS]
+            r = pair_row(case,*logs)
+            check_fields(row,r)
+            check_fields(row,{k:logs[1][k] for k in ('dbusy','d_miss','wb')})
+            if (j,sweep)==(0,0):
+                require(all(base[mode][k]==v for k,v in r.items()),'Pointer control differs')
+    require(len(observed)==len(rows) and observed=={(j,s,m) for j in range(len(PARAMS))
+            for s in (0,1) for m in ('default','fast')},'Wrong pointer sweep coverage')
+    print(f'Verified {len(rows)} pointer permutations and cache-state pairs including controls.')
 
 
 def main():
@@ -34,9 +63,9 @@ def main():
     checked = []
     with zipfile.ZipFile(REPORT/'logs.zip') as z:
         root = zipfile.Path(z)
-        require(len(z.namelist())==len(counters)+1, 'Log count mismatch')
+        require(len(z.infolist())==len(counters)+1, 'Log count mismatch')
         sim.parse_log('func',root/'func.log')
-        for i, (case,p) in enumerate(zip(cases,pairs)):
+        for i, case in enumerate(cases):
             suite, name, opt, mode = case
             key = dict(suite=suite,bench=name,opt=opt,mode=mode)
             raw = []
@@ -45,23 +74,9 @@ def main():
                 result = parse(case,cpu,root/'runs'/'/'.join(case)/(cpu+'.log'))
                 check_fields(record,dict(**key,cpu=cpu,model=models[cpu,mode],**result))
                 raw.append(dict(image=record['image'],**result))
-            reference, ours = raw
-            ratio = check_pair(case,*raw)
             if suite == 'official' and mode == 'default':
-                require(reference['ipc']==ref[name], f'Scored IPC differs for {name}')
-            row = dict(**key,segments=ours['segments'],instructions=ours['instructions'],
-                       ours_cycles=ours['cycles'],open_cycles=reference['cycles'],
-                       ours_ipc=ours['ipc'],open_ipc=reference['ipc'],speedup=ratio,
-                       path_hex=f"{ours['path']:016x}",image_sha256=ours['image'])
-            for tag, r in [('ours',ours),('open',reference)]:
-                row[tag+'_read_bytes'] = r['rd_bytes']
-                row[tag+'_write_bytes'] = r['wr_bytes']
-                for k in ('rd_req','wr_req','soc_ticks'):
-                    row[tag+'_'+k] = r[k]
-                for ch in ('r','b'):
-                    n = r[ch+'_count']
-                    row[tag+'_'+ch+'_latency'] = r[ch+'_wait']/n if n else ''
-            checked.append(row)
+                require(raw[0]['ipc']==ref[name], f'Scored IPC differs for {name}')
+            checked.append(pair_row(case,*raw))
     compare(checked)
     for row, actual in zip(pairs,checked):
         check_fields(row,actual)
@@ -70,6 +85,13 @@ def main():
     require(len(groups)==len(summary),'Group count mismatch')
     for row, actual in zip(summary,groups):
         check_fields(row,actual)
+    if 'official' in meta['suites']:
+        old = table('reference.csv')
+        require(len(old)==20,'Wrong historical benchmark count')
+        for row,actual in zip(old,reference(checked)):
+            check_fields(row,actual)
+    if (REPORT/'probe.csv').exists() and 'micro' in meta['suites']:
+        check_probe(checked)
     print(f"Verified {len(counters)} raw CPU logs, {len(pairs)} pairs and {len(groups)} groups.")
 
 

@@ -124,6 +124,10 @@ speedup   = IPC_ratio * implemented_cpu_MHz / 33.333
 
 运行 `script/compare/experiment.sh` 可复现双核对比。已缓存官方源码时可加 `--open-from /path/to/open-la500`。需要从默认延迟的实测结果刷新计分表时，在已验证的发布工作区运行 `python3 script/compare/reference.py`。
 
+## 跨程序与访存环境对照
+
+[实验分析](reports/comparison/README.md)和[交互式对照表](reports/comparison/index.html)覆盖 20 个竞赛程序、8 个自编应用和 14 个微测。主实验 258 组配对都通过校验，自研核在 252 组中更快。其余 6 组来自 256 KiB 随机指针追逐。默认延迟下，原 20 项同频加速比为 5.8324 倍，新增应用在 `-O2` 下为 2.5014 倍。运行 `python3 script/compare/verify.py` 可离线复核配对数据。
+
 ## 复现
 
 ### 准备环境

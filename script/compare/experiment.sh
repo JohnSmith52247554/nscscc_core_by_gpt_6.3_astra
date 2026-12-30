@@ -21,5 +21,6 @@ if [[ -d "$out/deps/embench/src" ]]; then
     suites+=(embench)
 fi
 python3 "$dir/run.py" --suite "${suites[@]}" -j4
+python3 "$dir/probe.py"
 python3 "$dir/report.py" --suite "${suites[@]}"
 python3 "$dir/verify.py"

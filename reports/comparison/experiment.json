@@ -1,0 +1,119 @@
+{
+  "rtl_baseline": "a21cecf7119d46b995b6d4e21efa63aefe5120f5",
+  "openla500": "aa3bde1f3e720e71c2c78d6b81930d797b810149",
+  "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+  "suites": [
+    "official",
+    "micro",
+    "apps"
+  ],
+  "pairs": 258,
+  "gcc": "loongarch32r-linux-gnusf-gcc (LoongArch GNU toolchain LA32 v2.0 (20230903)) 8.3.0",
+  "modes": {
+    "default": [
+      85,
+      30
+    ],
+    "slow": [
+      170,
+      60
+    ],
+    "fast": "RUN_PERF_NO_DELAY"
+  },
+  "cpu_period_ns": 11,
+  "system_period_ns": 10,
+  "models": [
+    {
+      "source": "ac573c30ceaa7382439e6307f7a66e24b7d68a4af136773608cc580eb311559f",
+      "defines": [
+        "RUN_FUNC_TEST"
+      ],
+      "binary": "82719d39e28e69ee7ebdca317d3646b308e16ddf357e4aa1cd3365acc6b56192",
+      "cpu": "openla500",
+      "mode": "func",
+      "inputs": "76e7678f4e0703f483b04f78357880d4b26f5b704c4f53b9ec70bfb6838c7b64",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)"
+    },
+    {
+      "source": "3f0f3bbfeb238d333b43ff416fb0ec751bc5797311be4c289445f6f0ccbdb5ac",
+      "defines": [
+        "RUN_PERF_TEST"
+      ],
+      "binary": "f756449a7613d71b77e48797d5f78e0145eecb4cf6059249f771b12477107856",
+      "cpu": "openla500",
+      "mode": "default",
+      "inputs": "76e7678f4e0703f483b04f78357880d4b26f5b704c4f53b9ec70bfb6838c7b64",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)",
+      "host": "-O3 -march=native"
+    },
+    {
+      "source": "3f0f3bbfeb238d333b43ff416fb0ec751bc5797311be4c289445f6f0ccbdb5ac",
+      "defines": [
+        "RUN_PERF_TEST",
+        "RUN_PERF_NO_DELAY"
+      ],
+      "binary": "3401ff462b84df89ced8b9f71fb7848209182cc30d6f02264e208b564f68768c",
+      "cpu": "openla500",
+      "mode": "fast",
+      "inputs": "76e7678f4e0703f483b04f78357880d4b26f5b704c4f53b9ec70bfb6838c7b64",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)",
+      "host": "-O3 -march=native"
+    },
+    {
+      "source": "3f0f3bbfeb238d333b43ff416fb0ec751bc5797311be4c289445f6f0ccbdb5ac",
+      "defines": [
+        "RUN_PERF_TEST"
+      ],
+      "binary": "c00311b39781b3828d1e8bb4bca4535338abc0ca09763119637dab87d4a8e5dc",
+      "cpu": "openla500",
+      "mode": "slow",
+      "inputs": "76e7678f4e0703f483b04f78357880d4b26f5b704c4f53b9ec70bfb6838c7b64",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)",
+      "host": "-O3 -march=native"
+    },
+    {
+      "source": "843e36dd73ff0255f28538f9e9ac83d4eb15823db377716f609e70168b7d6f62",
+      "defines": [
+        "RUN_PERF_TEST"
+      ],
+      "binary": "a19213076a2d28c6d58ba84c92c917af1eeac15b5b2b740c4ffaba90a3b8cf2a",
+      "cpu": "ours",
+      "mode": "default",
+      "inputs": "9acc5a8ddbecb99a415c5c038236c2b760bf56d1636106d10aad1370e41a9b35",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)",
+      "host": "-O3 -march=native"
+    },
+    {
+      "source": "843e36dd73ff0255f28538f9e9ac83d4eb15823db377716f609e70168b7d6f62",
+      "defines": [
+        "RUN_PERF_TEST",
+        "RUN_PERF_NO_DELAY"
+      ],
+      "binary": "17b95f04fe2858b948c1539c4a2057805750f4a6219edef3a4b971fe2a8a97f1",
+      "cpu": "ours",
+      "mode": "fast",
+      "inputs": "9acc5a8ddbecb99a415c5c038236c2b760bf56d1636106d10aad1370e41a9b35",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)",
+      "host": "-O3 -march=native"
+    },
+    {
+      "source": "843e36dd73ff0255f28538f9e9ac83d4eb15823db377716f609e70168b7d6f62",
+      "defines": [
+        "RUN_PERF_TEST"
+      ],
+      "binary": "459c57d720b366d1430eb4164676f453006798b80994a8640debdb9ede58a0c0",
+      "cpu": "ours",
+      "mode": "slow",
+      "inputs": "9acc5a8ddbecb99a415c5c038236c2b760bf56d1636106d10aad1370e41a9b35",
+      "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31",
+      "verilator": "Verilator 5.020 2024-01-01 rev (Debian 5.020-1)",
+      "host": "-O3 -march=native"
+    }
+  ]
+}

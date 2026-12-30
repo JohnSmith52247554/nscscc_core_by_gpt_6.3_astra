@@ -9,7 +9,7 @@ import statistics
 import subprocess
 import zipfile
 
-from model import CPUS, LA, MEM, OUT, PIN, ROOT, SOC, TB, check_open, git, model_dir, sim
+from model import CPUS, LA, MEM, OUT, PIN, ROOT, TB, check_open, git, model_dir, sim
 from run import SUITES, check_pair, combinations, dest, image_path, images, model, parse
 
 REPORT = ROOT / 'reports/comparison'
@@ -44,7 +44,11 @@ def load_pair(case):
                       model=model(cpu,mode), image=image, **parse(case,cpu,log))
         require(row == expect, f'Changed input, log or record for {item}')
         data.append(row)
-    ref, ours = data
+    return pair_row(case,*data), data
+
+
+def pair_row(case, ref, ours):
+    suite, name, opt, mode = case
     ratio = check_pair(case, ref, ours)
     require(math.isclose(ours['ipc']/ref['ipc'],ratio), 'IPC mismatch')
     r = dict(suite=suite,bench=name,opt=opt,mode=mode,segments=ours['segments'],
@@ -59,8 +63,8 @@ def load_pair(case):
             n = counters[ch+'_count']
             r[tag+'_'+ch+'_latency'] = counters[ch+'_wait']/n if n else ''
     r['path_hex'] = f"{ours['path']:016x}"
-    r['image_sha256'] = image
-    return r, data
+    r['image_sha256'] = ours['image']
+    return r
 
 
 def compare(rows):
