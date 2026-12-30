@@ -274,7 +274,7 @@ module core_top (
         // For these the destination is rd, r1 on BL, or absent on
         // stores and branches without a link. System instructions
         // issue alone and use their full destination from the payload.
-        logic [4:0] group_dest;
+        logic [4:0] group_dest, read_j;
         logic [5:0] opcode;
         logic is_add;
         opcode = d.inst[31:26];
@@ -282,7 +282,16 @@ module core_top (
                      (opcode>=6'h14 || (opcode==6'h0a && d.inst[24])) ? 5'd0 : d.inst[4:0];
         is_add = d.inst[31:15]==17'h020 || d.inst[31:22]==10'h00a ||
                  d.inst[31:25]==7'h0a || d.inst[31:25]==7'h0e;
-        ticket = {d.ra,d.rb,group_dest,d.mem,d.store,d.sys,d.md,d.branch,
+        // Read tags need only distinguish the formats with no source.
+        // An illegal instruction traps before it can write anything.
+        read_j = d.inst[9:5];
+        if (opcode==6'h05 || opcode==6'h07 || opcode==6'h14 || opcode==6'h15 ||
+            (opcode==0 && (d.inst[31:10]==22'h018 ||
+                           d.inst[31:15]==17'h054 || d.inst[31:15]==17'h056)) ||
+            (opcode==1 && !(d.inst[31:24]==8'h04 && d.inst[9:5]>1) &&
+             d.inst[31:22]!=10'h018 && d.inst[31:15]!=17'hc93))
+            read_j = 0;
+        ticket = {read_j,d.rb,group_dest,d.mem,d.store,d.sys,d.md,d.branch,
                   d.branch && d.inst[31:26]>=6'h16,d.inst[31:26]==6'h13,
                   d.inst[21:10]==0,is_add,d.inst[31:22]==10'h00a,
                   d.inst[31:15]==17'h020 || d.inst[31:22]==10'h00a,
@@ -338,6 +347,8 @@ module core_top (
     end
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn) begin
+        for (int i=0;i<3;i++)
+            if (ndec>i[1:0] && !f[i].illegal) assert(incoming[i].ra==f[i].ra || |reserved);
         if (qcount>0 && !q0.sys) assert(win[0].dest==q0.dest);
         if (qcount>1 && !q1.sys) assert(win[1].dest==q1.dest);
         assert(qcount+{2'b0,reserved}<=8);
@@ -1306,10 +1317,13 @@ module core_top (
     wire commit = !reject_stream && advance && mv0 && !exception && !redirect;
     wire write_exit = commit && repeating && !stream.load && test_store!=stream.sense;
     wire leave_stream = read_exit || write_exit;
-    logic loop_go;
+    // Register restart sources independently. A late loop comparison
+    // need not traverse the normal branch and exception priority tree.
+    logic loop_go, control_restart;
+    assign redirect = control_restart || loop_go;
     logic [31:0] loop_pc;
     always_ff @(posedge clk) begin
-        loop_go <= leave_stream || replay_stream;
+        loop_go <= resetn && (leave_stream || replay_stream);
         loop_pc <= leave_stream ? stream.exit_pc : stream.a.pc;
         if (!resetn) begin
             p_stream <= 0;
@@ -1430,7 +1444,7 @@ module core_top (
     (* keep="true" *) wire check0 = resetn && commit && !delayed && !m_use1;
     (* keep="true" *) wire check1 = resetn && commit && !delayed && m_use1 && !m_use2;
     (* keep="true" *) wire check2 = resetn && commit && !delayed && m_use2;
-    (* keep="true" *) wire must_redirect = resetn && (late_wrong || replay_stream || leave_stream ||
+    (* keep="true" *) wire must_redirect = resetn && (late_wrong ||
                    (!redirect && (exc || (commit && (serialize || replay || (!delayed && stale_slot))))));
     // No store or serial instruction can enter the first packet
     // behind a fused branch. On a miss cancel the second packet
@@ -1457,7 +1471,7 @@ module core_top (
         train_target <= immediate_branch ? branch_target : late_valid ? cmp_w.target : saved_target;
         train_inst <= immediate_branch ? branch_inst : late_valid ? cmp_w.inst : saved_inst;
         train_pkt <= immediate_branch ? packet_pc : late_valid ? cmp_w.pkt : saved_pkt;
-        redirect <= must_redirect || (check0 && wrong0) || (check1 && wrong1) ||
+        control_restart <= must_redirect || (check0 && wrong0) || (check1 && wrong1) ||
                     (check2 && (yes2 ? wrong_target2 : wrong_fall2));
         cmp_sel <= late_wrong;
         cmp_taken_q <= late_taken;
