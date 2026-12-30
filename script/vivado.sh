@@ -9,12 +9,18 @@ mhz=${2:-150}
 bench=${3:-all}
 case "$action" in
     project|crossbar|elab|impl|func|perf) ;;
-    *) echo "usage: $0 {project|crossbar|elab|impl|func|perf} [MHz] [perf-bench]" >&2; exit 2 ;;
+    *) echo "usage: $0 {project|crossbar|elab|impl|func|perf} [MHz] [perf-bench ...]" >&2; exit 2 ;;
 esac
 [[ "$mhz" =~ ^[0-9]+([.][0-9]+)?$ ]] || exit 2
 if [[ "$bench" != all ]]; then
-    [[ "$action" == perf && "$bench" =~ ^[0-9a-zA-Z_]+$ ]] || exit 2
-    grep -q "^$bench," ref.csv || { echo "unknown benchmark $bench" >&2; exit 2; }
+    [[ "$action" == perf ]] || exit 2
+    tests=("${@:3}")
+    for name in "${tests[@]}"; do
+        [[ "$name" =~ ^[0-9a-zA-Z_]+$ ]] || exit 2
+        grep -q "^$name," ref.csv || { echo "unknown benchmark $name" >&2; exit 2; }
+    done
+elif (( $# > 3 )); then
+    exit 2
 fi
 command -v vivado >/dev/null
 mkdir -p build
@@ -75,12 +81,15 @@ if [[ "$action" == elab || "$action" == func || "$action" == perf ]]; then
             timeout "${XSIM_TIMEOUT:-2h}" "$xsim" 2>&1 |
             sed -u '/^WARNING: Insufficient data from the input file for \$fread$/d' |
             tee "$work/$name.log" | tee -a "$work/run.log"
+        if grep -Eiq 'assertion violation|error:|fatal:|ERRO[RE]!!!|Fail!!!Total' "$work/$name.log"; then
+            echo "Simulation error in $work/$name.log" >&2
+            exit 1
+        fi
         grep -q -- '----PASS!!!' "$work/$name.log"
     }
     if [[ "$action" == func ]]; then
         run_image func "$work/software/examples/nscscc_func/obj/main.bin"
     elif [[ "$action" == perf ]]; then
-        tests=("$bench")
         if [[ "$bench" == all ]]; then
             mapfile -t tests < <(awk -F/ '/^file copy -force/ {print $(NF-2)}' "$run_dir/run_allbench.tcl")
             [[ ${#tests[@]} == 20 ]]

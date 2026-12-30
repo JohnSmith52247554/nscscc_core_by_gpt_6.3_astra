@@ -23,6 +23,8 @@
 
 条件分支可以使用同一发射包或前一包的加载结果。等数据到达写回级再比较，等待期间禁止紧随其后的指令包修改存储器和特权状态。若实际方向与预测不符，取消年轻指令的写回和新访存请求，使用分别寄存的跳转目标与顺序地址恢复取指。紧随加载的存储还可以在数据缓存查标签时接收写回值。
 
+队列头等待期间，即使源寄存器号不变，生产者也会前移。加载相关检测与后置旁路都使用 `always_comb`，让函数内部读取的生产者信号也能触发重算。分支配对断言只检查未被更老指令取消的有效操作。
+
 除法器每拍并行尝试减去 1、2、3 倍除数，生成两位商。若部分余数拼接接下来的 16 位仍小于除数，直接跳过 8 轮试减。单元测试检查除数为零、负数、溢出以及随机操作数时的值和完成周期。
 
 ### 预取和一致性
@@ -84,8 +86,11 @@ speedup = IPC_ratio * implemented_cpu_MHz / 33.333
 ```bash
 mhz=$(awk -F, 'NR==2 {print $1}' reports/timing.csv)
 script/vivado.sh func "$mhz"
+script/vivado.sh perf "$mhz" all
 script/vivado.sh impl "$mhz"
 ```
+
+也可以将 `all` 换成一个或多个程序名，如 `crc32 bubble_sort`。每次调用使用一个独立工程，并顺序运行指定的镜像。完整流程默认运行 Verilator 和 XSim 两套性能仿真。设置 `XSIM_PERF=0` 可跳过较慢的 XSim 性能复核。XSim 报告断言失败时，即使官方测试台在末尾打印了通过标记，脚本也会拒绝该结果。
 
 命令首行给出各自的工作目录。实现目录内保留 `timing.csv` 和 `fpga/nscscc-team/run_vivado/project/loongson.xpr`。完整流程将 bit 流复制到 `build/release/soc_top.bit`，并在 `build/release/project.txt` 写出实际工程位置。可用 `sha256sum --check reports/manifest.sha256` 核对当前源文件、参考值与 bit 流。
 

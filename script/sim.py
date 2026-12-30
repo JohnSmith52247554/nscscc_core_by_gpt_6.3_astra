@@ -142,6 +142,20 @@ def build(args, out):
                                     "binary": digest([out / BIN])}, indent=2) + "\n")
 
 
+def program_counts(name, text):
+    """Read the two values printed by the benchmark, independent of the simulator."""
+    result = {}
+    label = {"my_memcmp": "memcmp", "stringsearch": "string search"}.get(name, name.replace("_", " "))
+    if f"{label} PASS!" not in text:
+        raise ValueError(f"Missing {label} PASS!")
+    for clock in ("SoC", "CPU"):
+        match = re.search(rf"{label}: Total Count\({clock} count\) = 0x([0-9a-fA-F]+)", text)
+        if not match or not int(match[1], 16):
+            raise ValueError(f"Missing or zero {clock} count")
+        result[clock.lower() + "_count"] = int(match[1], 16)
+    return result
+
+
 def parse_log(name, log):
     text = log.read_text(errors="replace")
     rows = re.findall(r"^RESULT (.*)$", text, re.M)
@@ -152,14 +166,7 @@ def parse_log(name, log):
         if list(map(int, re.findall(r"Number 8'd(\d+) Functional Test Point PASS", text))) != list(range(1, 59)):
             raise ValueError("Expected 58 consecutive functional test passes")
         return result
-    label = {"my_memcmp": "memcmp", "stringsearch": "string search"}.get(name, name.replace("_", " "))
-    if f"{label} PASS!" not in text:
-        raise ValueError(f"Missing {label} PASS!")
-    for clock in ("SoC", "CPU"):
-        match = re.search(rf"{label}: Total Count\({clock} count\) = 0x([0-9a-fA-F]+)", text)
-        if not match or not int(match[1], 16):
-            raise ValueError(f"Missing or zero {clock} count")
-        result[clock.lower() + "_count"] = int(match[1], 16)
+    result.update(program_counts(name, text))
     if result["segments"] != (57 if name == "stringsearch" else 1):
         raise ValueError("Unexpected number of get_count() intervals")
     if not 0 < result["instructions"] <= 2 * result["cycles"]:

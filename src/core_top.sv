@@ -306,7 +306,10 @@ module core_top (
     endfunction
     wire xfused = xv1 && x0.mem && x1.branch && (xl1.pair_a || xl1.pair_b);
     wire fuse_pair = q0.mem && !q0.store && q1.branch && q1.inst[31:26]>=6'h16;
-    wire [1:0] near_args = {load_x(q0.ra),load_x(q0.rb)};
+    logic [1:0] near_args;
+    // A consumer can remain at the queue head as the producer advances.
+    // Re-evaluate on a changing producer even when source numbers stay fixed.
+    always_comb near_args = {load_x(q0.ra),load_x(q0.rb)};
     wire near_branch = !xfused && q0.branch && q0.inst[31:26]>=6'h16 && |near_args;
     // Paired branch and memory operations use the early comparator.
     // Registered outcome and target checks suppress a wrong-path access
@@ -402,10 +405,13 @@ module core_top (
                    ({32{prev[1]}} & p1.value) | ({32{prev[0]}} & p0.value) |
                    ({32{!(|{paired,load,prev})}} & fallback);
     endfunction
-    wire [31:0] la0 = late_mux(ml0.prev_a,ml0.load_a,ml0.pair_a,ml0.second_a,ma);
-    wire [31:0] lb0 = late_mux(ml0.prev_b,ml0.load_b,ml0.pair_b,ml0.second_b,mb);
-    wire [31:0] la1 = late_mux(ml1.prev_a,ml1.load_a,ml1.pair_a,ml1.second_a,ma1);
-    wire [31:0] lb1 = late_mux(ml1.prev_b,ml1.load_b,ml1.pair_b,ml1.second_b,mb1);
+    logic [31:0] la0, lb0, la1, lb1;
+    always_comb begin
+        la0 = late_mux(ml0.prev_a,ml0.load_a,ml0.pair_a,ml0.second_a,ma);
+        lb0 = late_mux(ml0.prev_b,ml0.load_b,ml0.pair_b,ml0.second_b,mb);
+        la1 = late_mux(ml1.prev_a,ml1.load_a,ml1.pair_a,ml1.second_a,ma1);
+        lb1 = late_mux(ml1.prev_b,ml1.load_b,ml1.pair_b,ml1.second_b,mb1);
+    end
     wire [31:0] store_value = mv1 && m1.mem ? lb1 : lb0;
     wire [31:0] final_alu0 = |ml0 ? alu(m0,la0,lb0) : mr0;
     wire [31:0] final_alu1 = |ml1 ? alu(m1,la1,lb1) : mr1;
@@ -691,7 +697,7 @@ module core_top (
         end
     end
 `ifndef SYNTHESIS
-    always @(posedge clk) if (resetn && mv0 && mv1 && m0.branch && m1.mem)
+    always @(posedge clk) if (resetn && commit && !late_wrong && mv1 && m0.branch && m1.mem)
         assert(annul_memory == mispredict && !delayed && !m0.mem);
     always @(posedge clk) if (resetn && late_valid) begin
         assert(!d_busy && !sys_commit && !exc);

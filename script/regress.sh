@@ -35,6 +35,11 @@ trap - EXIT
 script/profile_perf.py build
 script/profile_perf.py run -j 4 >"$logs/profile.md"
 get_project_dir() { sed -n '1s/^Vivado build: //p' "$1"; }
-script/evidence.py --unit "$logs/unit.log" --pipeline "$logs/pipeline.log" \
+crosscheck=()
+if [[ ${XSIM_PERF:-1} == 1 ]]; then
+    script/vivado.sh perf "$mhz" all >"$logs/xsim-perf.log" 2>&1
+    crosscheck=(--xsim-perf "$(get_project_dir "$logs/xsim-perf.log")")
+fi
+script/evidence.py "${crosscheck[@]}" --unit "$logs/unit.log" --pipeline "$logs/pipeline.log" \
     --profile build/sim-profile/profile.csv --impl "$(get_project_dir "$logs/implementation.log")" \
     --xsim "$(get_project_dir "$logs/xsim.log")" --linux "$logs/linux"

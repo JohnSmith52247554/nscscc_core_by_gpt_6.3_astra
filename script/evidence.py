@@ -39,6 +39,35 @@ def same_rtl(impl):
     check(chip == read(impl / "chiplab.commit"), "ChipLab revision mismatch")
 
 
+def check_xsim(text, name):
+    check(text.count("----PASS!!!") == 1 and not re.search(
+        r"Assertion violation|error:|fatal:|ERRO[RE]!!!|Fail!!!Total", text, re.I),
+        f"XSim reported an error or an assertion failure in {name}")
+
+
+def crosscheck(directories, benches, perf):
+    results = {}
+    for directory in directories:
+        same_rtl(directory)
+        subprocess.run(["sha256sum", "--quiet", "--check", "inputs.sha256"],
+                       cwd=directory, check=True)
+        for name in benches:
+            log = directory / (name + ".log")
+            if not log.exists():
+                continue
+            check(name not in results, f"Duplicate XSim result for {name}")
+            text = read(log)
+            check_xsim(text, name)
+            binary = directory / "software/examples/nscscc_perf/obj" / name / "inst_data.bin"
+            check(sha(binary) == sha(sim.image_path(name)), f"XSim image mismatch for {name}")
+            xs = sim.program_counts(name, text)
+            vl = sim.parse_log(name, perf / f"{name}.log")
+            results[name] = [name, vl["soc_count"], xs["soc_count"],
+                             vl["cpu_count"], xs["cpu_count"], sha(log)]
+    check(set(results) == set(benches), f"Missing XSim results for {set(benches)-set(results)}")
+    return [results[name] for name in benches]
+
+
 def check_logs(mode, names):
     out = sim.BUILD / ("sim-" + mode)
     binary = sim.binary_id(out)
@@ -81,6 +110,11 @@ def write_summary(out, summary, rows):
               "合并镜像只检查功能，未计入几何平均。",
               "", "完整精度见 [ipc.csv](ipc.csv) 和 [score.json](score.json)。",
               "时序见 [timing_summary.rpt](timing_summary.rpt)，串口输出见 [uart.txt](uart.txt)。"]
+    if "xsim_perf" in summary:
+        lines += ["", "## XSim 性能交叉验证", "",
+                  f"官方测试台通过 {summary['xsim_perf']} 项。"
+                  f"两种仿真器打印的 SoC 和 CPU 计数有 {summary['xsim_counts_equal']} 项完全相同。"
+                  "见[逐项计数](xsim-perf.csv)。IPC 使用 Verilator 的退休指令和 CPU 周期计数。"]
     if "coverage" in summary:
         fields = summary["coverage"]
         lines += ["", "## 随机背压与定向相关测试", "",
@@ -99,6 +133,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--impl", type=Path, required=True, help="Directory containing timing.csv")
     parser.add_argument("--xsim", type=Path, required=True, help="Directory containing func.log")
+    parser.add_argument("--xsim-perf", type=Path, action="append", default=[],
+                        help="Official XSim performance run directory. Repeat for separate groups.")
     parser.add_argument("--linux", type=Path, required=True, help="Directory containing uart.log")
     parser.add_argument("--unit", type=Path, help="Output of script/unit.sh")
     parser.add_argument("--pipeline", type=Path, help="Output of script/pipeline.sh")
@@ -129,6 +165,7 @@ def main():
     _, func = check_logs("func", ["func"])
     model, results = check_logs("perf", benches)
     xlog = read(args.xsim / "func.log")
+    check_xsim(xlog, "func")
     points = re.findall(r"Number 8'd(\d+) Functional Test Point PASS", xlog)
     check(list(map(int, points)) == list(range(1, 59)) and "----PASS!!!" in xlog, "XSim failed")
     config = json.loads(read(cases / "cases.json"))
@@ -168,6 +205,17 @@ def main():
                    chip=read(args.impl / "chiplab.commit").strip())
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
+    if args.xsim_perf:
+        checked = crosscheck(args.xsim_perf, benches, perf)
+        summary.update(xsim_perf=len(checked), xsim_counts_equal=sum(
+            soc_v == soc_x and cpu_v == cpu_x for _, soc_v, soc_x, cpu_v, cpu_x, _ in checked))
+        with (out / "xsim-perf.csv").open("w", newline="") as f:
+            writer = csv.writer(f, lineterminator="\n")
+            writer.writerow(["bench", "verilator_soc", "xsim_soc", "verilator_cpu",
+                             "xsim_cpu", "xsim_log_sha256"])
+            writer.writerows(checked)
+    else:
+        (out / "xsim-perf.csv").unlink(missing_ok=True)
     if args.unit:
         check("Unit tests passed (11)." in read(args.unit), "Incomplete unit tests")
         shutil.copyfile(args.unit, out / "unit.txt")
