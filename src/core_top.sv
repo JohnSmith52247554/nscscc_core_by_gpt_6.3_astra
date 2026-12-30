@@ -292,13 +292,16 @@ module core_top (
     // hit signal only drives register enables in the issue logic.
     logic [1:0] reserved;
     ticket_t saved_ticket [0:2], incoming [0:2];
+    // On an interlock preserve the complete issue window. Changing
+    // a single enable is sufficient even when there are eight tags.
+    wire move_window = advance && (eligible || qcount==0);
     wire [1:0] enqueue = |reserved ? reserved : push;
     for (genvar k=0;k<3;k++) begin : park
         always_ff @(posedge clk) if (!(|reserved)) saved_ticket[k] <= ticket(f[k]);
         assign incoming[k] = |reserved ? saved_ticket[k] : ticket(f[k]);
     end
     always_ff @(posedge clk)
-        if (!resetn || redirect || advance) reserved <= 0;
+        if (!resetn || redirect || move_window) reserved <= 0;
         else if (!(|reserved)) reserved <= push;
     // Keep register tags in issue order. Empty entries can be
     // overwritten before the corresponding instruction is accepted.
@@ -311,9 +314,9 @@ module core_top (
         end
         for (int i=8;i<11;i++) appended[i] = '0;
     end
-    always_ff @(posedge clk) if (advance) begin
+    always_ff @(posedge clk) if (move_window) begin
         for (int i=0;i<8;i++)
-            win[i] <= !eligible ? appended[i] : !together ? appended[i+1] :
+            win[i] <= qcount==0 ? appended[i] : !together ? appended[i+1] :
                       third_ok ? appended[i+3] : appended[i+2];
     end
 `ifndef SYNTHESIS
@@ -359,10 +362,10 @@ module core_top (
             qhead<=0;
             qtail<=0;
             qcount<=0;
-        end else if (advance) begin
-            if (eligible) qhead <= !together ? h1 : third_ok ? qhead+3'd3 : h2;
+        end else if (move_window) begin
+            if (qcount!=0) qhead <= !together ? h1 : third_ok ? qhead+3'd3 : h2;
             qtail <= qtail+{1'b0,enqueue};
-            qcount <= !eligible ? qtotal : !together ? qtotal-1 : third_ok ? qtotal-3 : qtotal-2;
+            qcount <= qcount==0 ? qtotal : !together ? qtotal-1 : third_ok ? qtotal-3 : qtotal-2;
         end
     end
 
@@ -466,6 +469,7 @@ module core_top (
         pattern <= {u,v,jump_op,h[0],has_jump,first_jump,!vstore,target_pc==u.pc,
                     target_pc==u.pc ? fall_pc : target_pc,urd,vrd};
         shape <= resetn && span && is_test(h[0]) && !(umem || ubr || umd || usys) &&
+                 !(u.inst[31:15]==17'h02e || u.inst[31:15]==17'h02f || u.inst[31:15]==17'h030) &&
                  vmem && !vsys && (target_pc==u.pc || fall_pc==u.pc) &&
                  (vrd==0 || (vrd!=urj && vrd!=urk && vrd!=vrj && vrd!=urd)) &&
                  (urd==0 || urd!=vrj || u.inst[31:22]==10'h00a) &&
@@ -605,10 +609,15 @@ module core_top (
     wire two_late_x = xv1 && ((x0.mem || x0.md) && xslow1 || x1.md);
     wire two_late_m = mv1 && ((m0.mem || m0.md) && mslow1 || m1.md);
     wire dual_m = mv1 && m0.mem && m1.mem;
+    // A variable shift resolves in M. Immediate shift amounts come
+    // straight from X metadata, keeping the register bypass mux off
+    // the five high-fanout select signals of both early shifters.
+    wire var0 = win[0].vshift;
+    wire var1 = win[1].vshift;
     logic xl0_used,xl1_used, x0_interlock, x0_late, m0_late;
     always_ff @(posedge clk) if (advance) begin
-        xl0_used <= |l0;
-        xl1_used <= |l1 && !addmul;
+        xl0_used <= |l0 || var0;
+        xl1_used <= (|l1 && !addmul) || var1;
         xaddmul <= addmul;
         maddmul <= xv1 && xaddmul;
         x0_interlock <= q0.mem || q0.sys || q0.md;
@@ -766,8 +775,8 @@ module core_top (
                       (q1.branch || win[1].sequential) && (q2.branch || win[2].sequential) &&
                       !(q2.branch && (q1.branch || q0.branch || win[2].indirect)) &&
                       !(q0.mem && q1.branch && (l1.pair_a || l1.pair_b)) &&
-                      !((use0a || use0b) && (late0 || q0.mem || q0.md)) &&
-                      !((use1a || use1b) && (late1 || q1.mem || q1.md)) &&
+                      !((use0a || use0b) && (var0 || late0 || q0.mem || q0.md)) &&
+                      !((use1a || use1b) && (var1 || late1 || q1.mem || q1.md)) &&
                       !(!pair2a && da2.wait_x) && !(!pair2b && db2.wait_x);
     logic x_address_pair;
     wire irq;
@@ -790,7 +799,7 @@ module core_top (
                && (dual_pair || !((q0.mem || (q0.md && win[0].divide)) && q1.mem))
                && (q0.branch || win[0].sequential) && (fuse_pair || addmul || !((q0.mem || q0.md) && (l1.pair_a || l1.pair_b)))
                && !(xfused && q1.mem) && (!near_branch || (win[1].sequential && !q1.branch)) &&
-                  !(needs_early && late0);
+                  !(needs_early && (late0 || var0));
         // Arbitration of slot 1 runs independently of first-slot stalls.
         together = pair_ok && (near1 || can_add_address || !block1 || forward_store1);
         eligible = (!sleeping || irq) && qcount!=0 &&
@@ -800,28 +809,49 @@ module core_top (
         issue = !dispatch ? 0 : !together ? 1 : third_ok ? 3 : 2;
     end
 
-    function automatic logic [31:0] alu(input decoded_t op, input logic [31:0] a,b);
-        logic [31:0] u,v;
+    // Decode result enables in parallel with issue. In both stages
+    // the adder, subtractor, shifters and logic only drive an OR mux.
+    typedef struct packed {
+        logic add, sub, less, unsign, shl, shr, arith, link;
+        logic [3:0] truth;
+    } op_mask_t;
+    function automatic op_mask_t prepare(input decoded_t d);
+        prepare = '0;
+        if (d.branch) prepare.link = 1;
+        else case (d.alu)
+            1: prepare.sub = 1;
+            2: prepare.less = 1;
+            3: begin prepare.less = 1; prepare.unsign = 1; end
+            4: prepare.truth = 4'b0001;
+            5: prepare.truth = 4'b1000;
+            6: prepare.truth = 4'b1110;
+            7: prepare.truth = 4'b0110;
+            8: prepare.shl = 1;
+            9: prepare.shr = 1;
+            10: begin prepare.shr = 1; prepare.arith = 1; end
+            default: prepare.add = 1;
+        endcase
+    endfunction
+    op_mask_t ox0,ox1,ox2,om0,om1,om2;
+    always_ff @(posedge clk) if (advance) begin
+        ox0 <= prepare(q0);
+        ox1 <= prepare(q1);
+        ox2 <= prepare(q2);
+        om2 <= ox2;
+        om0 <= ox0;
+        om1 <= ox1;
+    end
+    function automatic logic [31:0] alu(input op_mask_t sel, input logic [31:0] u,v,
+                                         input logic [4:0] amount, input logic [31:0] link);
         logic [32:0] right;
-        begin
-            u=a;
-            v=b;
-            // A single signed shifter implements both right shifts.
-            right = $signed({op.alu==10 && u[31],u}) >>> v[4:0];
-            case(op.alu)
-                1: alu=u-v;
-                2: alu={31'b0,$signed(u)<$signed(v)};
-                3: alu={31'b0,u<v};
-                4: alu=~(u|v);
-                5: alu=u&v;
-                6: alu=u|v;
-                7: alu=u^v;
-                8: alu=u<<v[4:0];
-                9,10: alu=right[31:0];
-                default: alu=u+v;
-            endcase
-            if (op.branch) alu=op.pc+4;
-        end
+        logic [31:0] bools;
+        logic less;
+        right = $signed({sel.arith && u[31],u}) >>> amount;
+        less = {u[31]^!sel.unsign,u[30:0]} < {v[31]^!sel.unsign,v[30:0]};
+        for (int k=0;k<32;k++) bools[k] = sel.truth[{u[k],v[k]}];
+        alu = bools | ({32{sel.link}} & link) | {31'b0,sel.less && less} |
+              ({32{sel.shl}} & (u << amount)) | ({32{sel.shr}} & right[31:0]) |
+              ({32{sel.add}} & (u + v)) | ({32{sel.sub}} & (u - v));
     endfunction
     function automatic logic condition(input logic [5:0] op, input logic [31:0] a,b);
         logic lt, eq;
@@ -831,7 +861,7 @@ module core_top (
             condition = op<6'h16 || ((op[3] ? lt : eq) ^ op[0]);
         end
     endfunction
-    wire [31:0] xr0=alu(x0,a0,b0), xr1=alu(x1,a1,b1);
+    wire [31:0] xr0=alu(ox0,a0,b0,x0.imm[4:0],x0.pc+4), xr1=alu(ox1,a1,b1,x1.imm[4:0],x1.pc+4);
     wire [31:0] btarget0=(x0.inst[31:26]==6'h13 ? a0:x0.pc)+x0.imm;
     wire [31:0] btarget1=(x1.inst[31:26]==6'h13 ? a1:x1.pc)+x1.imm;
     logic [31:0] ma1,mb1,last_load,last_second;
@@ -892,10 +922,10 @@ module core_top (
     end
     wire [31:0] la2 = m_use1a ? mr1 : late_mux(ma2_sel,ma2);
     wire [31:0] lb2 = m_use1b ? mr1 : late_mux(mb2_sel,mb2);
-    wire [31:0] final_alu2 = alu(m2,la2,lb2);
+    wire [31:0] final_alu2 = alu(om2,la2,lb2,lb2[4:0],m2.pc+4);
     wire [31:0] store_value = mv1 && m1.mem && !m0.mem ? lb1 : lb0;
-    wire [31:0] final_alu0 = alu(m0,la0,lb0);
-    wire [31:0] final_alu1 = alu(m1,la1,lb1);
+    wire [31:0] final_alu0 = alu(om0,la0,lb0,lb0[4:0],m0.pc+4);
+    wire [31:0] final_alu1 = alu(om1,la1,lb1,lb1[4:0],m1.pc+4);
     // A correctly predicted branch can issue with the following ALU op.
     // Only slot zero may change architectural state on a misprediction.
     logic [31:0] fall0,fall1;
@@ -1095,8 +1125,15 @@ module core_top (
     // Speculative reads are confined to aligned direct cached RAM.
     // Replay a rejected iteration from its first PC in normal mode.
     // This also handles interrupts, page crossings and device regions.
-    wire reject_stream = repeating && mv0 && (irq || misaligned || !dcached ||
+    logic retry_iteration;
+    wire bad_iteration = repeating && mv0 && (irq || misaligned || !dcached ||
                                            !ddirect || dwait || dfault[6] || !probe_ram);
+    // Stop only the side effects on a rejected iteration. The queue
+    // and both ALU stages may keep moving while the older P result
+    // drains and its branch finally resolves.
+    wire reject_stream = retry_iteration || bad_iteration;
+    always_ff @(posedge clk)
+        retry_iteration <= resetn && !redirect && reject_stream;
     wire replay_stream = !redirect && reject_stream && !d_busy && !p0.valid;
     wire [31:0] epc = secondary_mem && !irq ? m1.pc : m0.pc;
     wire [31:0] badv = m0.fault[6] ? m0.pc : dva;
@@ -1124,7 +1161,7 @@ module core_top (
         if (!resetn || redirect || advance) authorized <= 0;
         else if (mv0 && special && !d_busy && !pending_cmp) authorized <= 1;
     end
-    wire ready = !reject_stream && !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
+    wire ready = !(dvalid && dwait) && !(drain_ic && !ic_ready) &&
                  !(mv0 && serial_md && !(md_started && md_done));
     wire exc = !repeating && authorized && ready && mv0 && exception && !redirect;
     // System instructions occupy slot zero alone. The authorization
@@ -1166,7 +1203,7 @@ module core_top (
         load_l ? w1.value : alu_l ? w0.value : inv_a,
         load_r ? w1.value : alu_r ? w0.value : inv_b);
     wire read_exit = group_end && stream.load && test_load!=stream.sense;
-    wire commit = advance && mv0 && !exception && !redirect;
+    wire commit = !reject_stream && advance && mv0 && !exception && !redirect;
     wire write_exit = commit && repeating && !stream.load && test_store!=stream.sense;
     wire leave_stream = read_exit || write_exit;
     logic loop_go;
@@ -1289,6 +1326,11 @@ module core_top (
             saved_taken <= late_taken;
         end
     end
+    (* keep="true" *) wire check0 = resetn && commit && !delayed && !m_use1;
+    (* keep="true" *) wire check1 = resetn && commit && !delayed && m_use1 && !m_use2;
+    (* keep="true" *) wire check2 = resetn && commit && !delayed && m_use2;
+    (* keep="true" *) wire must_redirect = resetn && (late_wrong || replay_stream || leave_stream ||
+                   (!redirect && (exc || (commit && (serialize || replay || (!delayed && stale_slot))))));
     // No memory or serial instruction is admitted in the first shadow
     // packet behind a fused branch. On a miss cancel the second packet
     // at the D-cache request register and the first at the register file.
@@ -1308,10 +1350,8 @@ module core_top (
         train_target <= immediate_branch ? branch_target : late_valid ? cmp_w.target : saved_target;
         train_inst <= immediate_branch ? branch_inst : late_valid ? cmp_w.inst : saved_inst;
         train_pkt <= immediate_branch ? packet_pc : late_valid ? cmp_w.pkt : saved_pkt;
-        if (!resetn) redirect <= 0;
-        else if (late_wrong || replay_stream || leave_stream) redirect <= 1;
-        else if (redirect) redirect <= 0;
-        else redirect <= exc || (commit && (serialize || replay || (!delayed && (mispredict || stale_slot))));
+        redirect <= must_redirect || (check0 && wrong0) || (check1 && wrong1) ||
+                    (check2 && (yes2 ? wrong_target2 : wrong_fall2));
         cmp_sel <= late_wrong;
         cmp_taken_q <= late_taken;
         cmp_jump_q <= cmp_w.target;
@@ -1349,7 +1389,7 @@ module core_top (
     wire [31:0] load_second = {wide2 ? raw_second[31:16] : {16{sign2}},
                                mid2 ? (offset2[1] ? raw_second[31:24] : raw_second[15:8]) : {8{sign2}},
                                raw_second[8*offset2+:8]};
-    wire launch = ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
+    wire launch = !reject_stream && ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     logic dval_q, dlast_q;
     logic [31:0] drdata_q;
     always_ff @(posedge clk) begin
