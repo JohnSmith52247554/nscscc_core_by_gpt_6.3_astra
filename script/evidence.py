@@ -171,6 +171,12 @@ def write_summary(out, summary, rows):
                            ("recovered", "命中分支恢复缓冲"), ("paired_off", "非零偏移的指针与访存配对"),
                            ("mulh", "有符号或无符号高位乘法")]:
             lines.append(f"| {label} | {fields[key]:,} |")
+    lines += ["", "## 离线复核", "",
+              "在仓库根目录运行 `python3 script/verify_release.py`，"
+              "可用 [Verilator 日志](perf.txt)、参考 IPC 和布线报告复算得分。"
+              "在解压后的交付包里加上 `--require-bit` 可强制检查 bit 流。"
+              "详见[布线状态](route_status.rpt)、[设计规则检查](soc_top_drc_routed.rpt)"
+              "和[关键路径](critical_paths.rpt)。"]
     (out / "README.md").write_text("\n".join(lines) + "\n")
 
 
