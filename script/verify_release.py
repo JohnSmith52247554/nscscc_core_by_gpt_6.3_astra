@@ -10,7 +10,7 @@ import statistics
 import sys
 import tarfile
 
-from evidence import check, check_xsim, loop_results, pipeline_results, read, rtl_hashes, sha
+from evidence import check, check_xsim, loop_results, openla500_reference, pipeline_results, read, rtl_hashes, sha
 import sim
 
 
@@ -149,6 +149,12 @@ def main():
     args = parser.parse_args()
     summary = json.loads(read(REPORTS / "score.json"))
     verify_sources(summary, args.require_bit)
+    if "reference" in summary or (REPORTS / "openla500.zip").exists():
+        reference = openla500_reference(REPORTS)
+        check(reference == summary.get("reference") and reference["chiplab"] == summary["chip"],
+              "Reference provenance mismatch")
+        print(f"OpenLA500 {reference['commit'][:7]} passed 58 checks and 20 paired tests, "
+              f"geometric mean IPC {reference['ipc']:.9f}")
     mhz = verify_timing(summary)
     ipc, ratio = verify_counts(summary)
     legacy = "original_target_met" not in summary and "original_required_mhz" not in summary

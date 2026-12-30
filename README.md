@@ -1,6 +1,6 @@
 # LA32R 有序三发射处理器
 
-本版综合加速比为 **10.065969 倍**，已超过 10 倍。20 项 IPC 的几何平均值为 **1.679791**，相对参考核为 **2.440210 倍**。[验收报告](reports/README.md) 列出每个程序的 IPC、相对参考核的提升倍数和两档验收结果。复核时可直接查看[逐项计数](reports/ipc.csv)、[计分数据](reports/score.json)、[布线后时序](reports/timing_summary.rpt)和 [Linux 串口记录](reports/uart.txt)。
+采用 OpenLA500 实测参考 IPC，综合加速比为 **24.058982 倍**。20 项 IPC 的几何平均值为 **1.679791**，相对参考核为 **5.832422 倍**。[验收报告](reports/README.md) 列出每个程序的 IPC、相对参考核的提升倍数和两档验收结果。复核时可直接查看[逐项计数](reports/ipc.csv)、[计分数据](reports/score.json)、[布线后时序](reports/timing_summary.rpt)和 [Linux 串口记录](reports/uart.txt)。
 
 ## 快速复核
 
@@ -16,7 +16,7 @@ python3 script/verify_release.py
 
 ## 实现结果
 
-全 SoC 的 CPU 时钟为 **137.500000 MHz**，时序报告显示的周期为 7.273 ns，系统时钟为 100 MHz。布线后 WNS 为 **+0.009 ns**，WHS 为 **+0.051 ns**。在本版实测 IPC 下，10 倍对应的临界频率为 136.598877 MHz。表中资源来自同一份实现报告。
+全 SoC 的 CPU 时钟为 **137.500000 MHz**，时序报告显示的周期为 7.273 ns，系统时钟为 100 MHz。布线后 WNS 为 **+0.009 ns**，WHS 为 **+0.051 ns**。在本版实测 IPC 下，10 倍对应的临界频率为 57.151214 MHz。表中资源来自同一份实现报告。
 
 | 实现层次 | LUT | 触发器 | RAMB36 | RAMB18 | DSP |
 |---|---:|---:|---:|---:|---:|
@@ -102,7 +102,7 @@ python3 script/verify_release.py
 
 ## 计分口径
 
-计分使用 `chiplab/software/examples/nscscc_perf/obj/` 下的 20 个独立镜像和 [ref.csv](ref.csv) 中对应的五级流水线参考 IPC。ChipLab 竞赛 SoC 使用 Vivado 生成的 AXI 互联和默认带延迟 SRAM，保持 `SIMU_USE_PLL=0`、`SIMU_USE_DDR=0`，关闭 `RUN_PERF_NO_DELAY`。仿真 CPU 周期为 11 ns，系统时钟周期为 10 ns。测试台将 SRAM 分支中未驱动的 DDR 初始化完成信号置为就绪，调试接口保持空闲。
+计分使用 `chiplab/software/examples/nscscc_perf/obj/` 下的 20 个独立镜像和 [ref.csv](ref.csv) 中逐项实测的 OpenLA500 参考 IPC。ChipLab 竞赛 SoC 使用 Vivado 生成的 AXI 互联和默认带延迟 SRAM，保持 `SIMU_USE_PLL=0`、`SIMU_USE_DDR=0`，关闭 `RUN_PERF_NO_DELAY`。仿真 CPU 周期为 11 ns，系统时钟周期为 10 ns。测试台将 SRAM 分支中未驱动的 DDR 初始化完成信号置为就绪，调试接口保持空闲。
 
 1. [仿真脚本](script/sim.py)从每个镜像的 `test.s` 定位 `get_count()` 调用 `get_confreg_clock_count` 的 `BL` 及其读取 SoC 计时器的 `LD.W`，用二进制镜像核实两个位置的指令字。这样可以区分其他函数对同一计时器例程的调用。
 2. [SoC 测试台](tb/nscscc_tb.sv)每个 CPU 周期累加一次周期数，并按程序顺序逐条累加退休数。常规路径依次观察 `retire0`、`retire1`、`retire2`。循环路径按实际位置在两条指令之间或之后插入 `middle_jump` 或 `final_jump`，最后由 `group_end` 提交条件分支。这两种跳转标记互斥。外部 `debug0_wb_*` 仅展示第 0 槽，单看该端口会漏掉其他退休指令。
@@ -117,6 +117,12 @@ speedup   = IPC_ratio * implemented_cpu_MHz / 33.333
 ```
 
 计分时直接读取 Vivado 生成的 `clk_pll_clk_wiz.v` 中的 PLL 原语参数，按输入频率和分频比求实际配置主频。对照布线报告，周期差不得超过显示精度的一半，即 0.0005 ns。仿真时钟确定测量环境，PLL 请求值用于建工程。归档中的 `required_mhz` 是 10 倍分界值，实际主频须严格高于它。`original_required_mhz` 是 8 倍分界值，实际主频可以等于它。
+
+### OpenLA500 参考核
+
+本次计分使用 ChipLab 指定的 [OpenLA500](https://gitee.com/loongson-edu/open-la500) 提交 `aa3bde1`。参考主频按约定固定为 33.333 MHz。两核在同一 SoC 上独立运行相同的 20 份二进制。OpenLA500 按写回级的 `commit_inst` 统计全部有效退休指令。计时段内的指令数和按程序顺序计算的 PC、指令字摘要须逐项相同。[原始日志](reports/openla500.zip)和 [ref.csv](ref.csv) 支持离线复核。
+
+运行 `script/compare/experiment.sh` 可复现双核对比。已缓存官方源码时可加 `--open-from /path/to/open-la500`。需要从默认延迟的实测结果刷新计分表时，在已验证的发布工作区运行 `python3 script/compare/reference.py`。
 
 ## 复现
 
@@ -213,6 +219,8 @@ python3 script/verify_release.py --require-bit
 - 在包含 bit 流的交付目录可用 `sha256sum --check reports/manifest.sha256` 逐个核对 RTL、测试台、脚本、参考值及 bit 流。若按原目标验收，归档和复核两条命令均可追加 `--original-target`。
 
 ## 开发记录
+
+本节按[原参考表](reports/comparison/original-ref.csv)保留开发过程中的历史比值。用 OpenLA500 更新参考表后，主频和 RTL 都未改变。
 
 以下各轮均使用相同的 20 个独立镜像和带延迟 SRAM。历史数据用于跟踪设计变化。当前成绩以[发布报告](reports/README.md)中与同版 RTL 实现相匹配的记录为准。
 

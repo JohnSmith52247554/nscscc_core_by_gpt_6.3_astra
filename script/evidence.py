@@ -10,6 +10,7 @@ import statistics
 import subprocess
 import sys
 import tarfile
+import zipfile
 from pathlib import Path
 
 import sim
@@ -30,6 +31,47 @@ def read(path):
 
 def rtl_hashes():
     return {p.name: sha(p) for p in sim.rtl_sources()}
+
+
+def openla500_reference(out):
+    """Verify the default-SRAM reference from paired raw simulations, even offline."""
+    ref = sim.reference()
+    path = out / 'openla500.zip'
+    with zipfile.ZipFile(path) as archive:
+        root = zipfile.Path(archive)
+        meta = json.loads((root / 'config.json').read_text())
+        check(meta['cpu'] == 'openla500' and meta['mode'] == 'default'
+              and meta['defines'] == ['RUN_PERF_TEST']
+              and meta['commit'] == 'aa3bde1f3e720e71c2c78d6b81930d797b810149',
+              'Wrong reference model or SRAM configuration')
+        sim.parse_log('func',root/'func.log')
+        for name, ipc in ref.items():
+            counts = []
+            for cpu in ('openla500','ours'):
+                log = root / cpu / (name+'.log')
+                result = sim.parse_log(name,log)
+                bus, = re.findall(r'^BUS path=(\d+) soc_ticks=(\d+) ',read(log),re.M)
+                check(int(bus[1]) == result['soc_count'], f'Wrong SoC count for {cpu} {name}')
+                counts.append((result['instructions'],result['segments'],bus[0]))
+                if cpu == 'openla500':
+                    check(ipc == result['ipc'] <= 1, f'Wrong reference IPC for {name}')
+            check(counts[0] == counts[1], f'Paired retirement mismatch for {name}')
+    return dict(name='OpenLA500', commit=meta['commit'], ipc=statistics.geometric_mean(ref.values()),
+                sha256=sha(path), chiplab=meta['chiplab'])
+
+
+def package(out, release):
+    files = [*sim.rtl_sources(), sim.ROOT / "ref.csv", *sorted(sim.TB.glob("*.*")),
+             *sorted((sim.ROOT / "script").glob("*.*")), release / "soc_top.bit"]
+    for base in [sim.TB / "compare", sim.ROOT / "script/compare"]:
+        files.extend(p for p in sorted(base.rglob("*")) if p.suffix in (".c",".h",".svh",".py",".sh"))
+    (out / "manifest.sha256").write_text("".join(
+        f"{sha(path)}  {path.relative_to(sim.ROOT)}\n" for path in files if path.is_file()))
+    with tarfile.open(release / "la32r.tar.gz", "w:gz") as archive:
+        for path in [*files, sim.ROOT / "README.md", sim.ROOT / ".gitignore"]:
+            if path.is_file():
+                archive.add(path, arcname=path.relative_to(sim.ROOT))
+        archive.add(out, arcname="reports")
 
 
 def same_rtl(impl):
@@ -210,6 +252,10 @@ def write_summary(out, summary, rows):
         "", "## 独立镜像的计时区间", "",
         "| 程序 | 退休指令 | CPU 周期 | IPC | 参考 IPC | IPC 比 |",
         "|---|---:|---:|---:|---:|---:|"]
+    if 'reference' in summary:
+        r = summary['reference']
+        lines[4:4] = ["", f"参考核为 OpenLA500 `{r['commit'][:7]}`，20 项 IPC 几何平均为 {r['ipc']:.9f}。"
+                      "见[两核原始计时日志](openla500.zip)。"]
     for r in rows:
         lines.append(f"| {r['bench']} | {r['instructions']} | {r['cycles']} | "
                      f"{float(r['ipc']):.6f} | {float(r['ref_ipc']):.6f} | {float(r['ratio']):.4f} |")
@@ -346,6 +392,11 @@ def main():
                    chip=read(args.impl / "chiplab.commit").strip())
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
+    reference_logs = sim.ROOT/'reports/openla500.zip'
+    if reference_logs.exists():
+        summary['reference'] = openla500_reference(reference_logs.parent)
+        if out.resolve() != reference_logs.parent:
+            shutil.copyfile(reference_logs, out/reference_logs.name)
     if args.timing_trial:
         paths = {p.resolve() for p in [timing, *args.timing_trial]}
         trials = timing_trials(paths)
@@ -409,15 +460,7 @@ def main():
     release.mkdir(exist_ok=True)
     shutil.copyfile(bit, release / "soc_top.bit")
     (release / "project.txt").write_text(str((project / "project/loongson.xpr").resolve()) + "\n")
-    files = [*sim.rtl_sources(), sim.ROOT / "ref.csv", *sorted(sim.TB.glob("*.*")),
-             *sorted((sim.ROOT / "script").glob("*.*")), release / "soc_top.bit"]
-    (out / "manifest.sha256").write_text("".join(
-        f"{sha(path)}  {path.relative_to(sim.ROOT)}\n" for path in files if path.is_file()))
-    with tarfile.open(release / "la32r.tar.gz", "w:gz") as archive:
-        for path in [*files, sim.ROOT / "README.md", sim.ROOT / ".gitignore"]:
-            if path.is_file():
-                archive.add(path, arcname=path.relative_to(sim.ROOT))
-        archive.add(out, arcname="reports")
+    package(out, release)
     print(f"Verified logs, reports and bitstream for {mhz:.6f} MHz. Evidence saved in {out}")
     sim.report_targets(summary, args.original_target)
 

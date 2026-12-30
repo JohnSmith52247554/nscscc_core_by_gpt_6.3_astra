@@ -9,12 +9,12 @@
   },
   "reference_mhz": 33.333,
   "ipc": 1.6797906429336822,
-  "ipc_ratio": 2.4402104016526613,
-  "speedup": 10.065968566502894,
+  "ipc_ratio": 5.832422075704605,
+  "speedup": 24.058981652098016,
   "target_met": true,
-  "required_mhz": 136.5988767912178,
+  "required_mhz": 57.15121362504119,
   "original_target_met": true,
-  "original_required_mhz": 109.27910143297424,
+  "original_required_mhz": 45.720970900032945,
   "pll": {
     "CLKIN1_PERIOD": 10.0,
     "DIVCLK_DIVIDE": 1,
@@ -258,5 +258,12 @@
     "reject": 60,
     "collision": 6,
     "traps": 24
+  },
+  "reference": {
+    "name": "OpenLA500",
+    "commit": "aa3bde1f3e720e71c2c78d6b81930d797b810149",
+    "ipc": 0.2880091017299618,
+    "sha256": "cd36aa8d16f213af7baf3ba144c164e4df738b33adc9df3bec467909678e311c",
+    "chiplab": "a2e11b38bc5c85abb4408a8e0c0f5ce903c7ba31"
   }
 }

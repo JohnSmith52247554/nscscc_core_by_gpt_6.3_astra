@@ -138,6 +138,8 @@ def main():
     for mode in args.mode:
         for cpu in CPUS:
             model(cpu,mode)
+    # Start long outliers first, so the other workers do not wait at the end.
+    cases.sort(key=lambda c: (c[1] != 'fireye_D1', c[1] != 'fireye_A0'))
     failed = set()
     done = {}
     t0 = time.monotonic()
