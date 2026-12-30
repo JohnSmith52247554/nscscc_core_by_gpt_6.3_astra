@@ -64,6 +64,7 @@ def write_summary(out, summary, rows):
         "",
         "| 指标 | 实测结果 |", "|---|---:|",
         "| NSCSCC 功能测试 | Verilator 58/58，XSim 58/58 |",
+        "| 扩展指令测试 | 81/81 |",
         "| 单独编译的性能测试 | 20/20 |", "| 合并镜像拨码测试 | 20/20 |",
         "| Linux | 已执行用户态 shell 命令 |",
         f"| CPU 时钟 | {float(c['cpu_mhz']):.6f} MHz |",
@@ -80,6 +81,17 @@ def write_summary(out, summary, rows):
               "合并镜像只检查功能，未计入几何平均。",
               "", "完整精度见 [ipc.csv](ipc.csv) 和 [score.json](score.json)。",
               "时序见 [timing_summary.rpt](timing_summary.rpt)，串口输出见 [uart.txt](uart.txt)。"]
+    if "coverage" in summary:
+        fields = summary["coverage"]
+        lines += ["", "## 随机背压与定向相关测试", "",
+                  f"共 {len(summary['pipeline_seeds'])} 组随机种子，"
+                  f"顺序模型核对 {summary['pipeline_retired']:,} 条退休指令。"
+                  "每组均要求触发下列六种情况。见[流水线日志](pipeline.txt)。",
+                  "", "| 事件 | 总次数 |", "|---|---:|"]
+        for key, label in [("dual_load", "同一行双读"), ("line_replay", "页内跨行重取"),
+                           ("page_replay", "跨页重取"), ("annul_ale", "取消错误路径的未对齐整字加载"),
+                           ("late_cmp", "延迟分支比较"), ("late_store", "加载到存储转发")]:
+            lines.append(f"| {label} | {fields[key]:,} |")
     (out / "README.md").write_text("\n".join(lines) + "\n")
 
 
@@ -164,6 +176,12 @@ def main():
         seeds = re.findall(r"^seed (\d+)$", trials, re.M)
         counts = re.findall(r"^pipeline PASS cycles=\d+ retired=(\d+) ", trials, re.M)
         check(0 < len(seeds) == len(counts), "Incomplete pipeline tests")
+        keys = ("dual_load", "line_replay", "page_replay", "annul_ale", "late_cmp", "late_store")
+        events = [dict(re.findall(r"(\w+)=(\d+)", line))
+                  for line in trials.splitlines() if line.startswith("coverage ")]
+        check(len(events) == len(seeds) and all(int(event.get(k, 0)) > 0
+              for event in events for k in keys), "Incomplete dependency or replay coverage")
+        summary["coverage"] = {k: sum(int(event[k]) for event in events) for k in keys}
         summary.update(pipeline_seeds=list(map(int, seeds)), pipeline_retired=sum(map(int, counts)))
         shutil.copyfile(args.pipeline, out / "pipeline.txt")
     if args.profile:

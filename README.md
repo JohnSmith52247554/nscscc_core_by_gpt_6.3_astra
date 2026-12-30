@@ -47,7 +47,7 @@ script/regress.sh "$mhz"
 ```bash
 verilator --lint-only --top-module core_top src/*.sv
 script/unit.sh
-script/pipeline.sh $(seq 1 32)
+script/pipeline.sh $(seq 1 128)
 script/extfunc.sh
 script/sim.py build func
 script/sim.py run func
@@ -58,7 +58,7 @@ script/sim.py score
 script/linux.sh
 ```
 
-- `unit.sh` 覆盖译码、预测、前端、指令缓存、乘除法、AXI、数据缓存、预取、串联访存和两种特权控制配置。`pipeline.sh` 按给定种子生成指令，在随机 AXI 背压下逐条比对两路退休结果，IBAR 后再检查全部数据内存。
+- `unit.sh` 覆盖译码、预测、前端、指令缓存、乘除法、AXI、数据缓存、预取、串联访存和两种特权控制配置。`pipeline.sh` 按给定种子生成指令，在随机 AXI 背压下逐条比对两路退休结果，IBAR 后再检查全部数据内存。128 个种子各自必须覆盖同一行双读、两类重取、错误路径取消未对齐加载、延后比较和加载到存储转发。
 - `extfunc.sh` 另测 ChipLab 教学版 EXP=19 的 81 项。在临时副本开启 TEST9，按硬件配置将 WAY 和 OFFSET 设为 4 和 6。竞赛功能测试直接运行发布包的 `nscscc_func/obj/main.bin`。
 - `allbench.py` 在合并镜像完成公共启动、首次读取拨码开关之前保存进程状态，以独立子进程执行 20 种拨码值。需要从复位逐个运行合并镜像时用 `script/sim.py run allbench -j 4 --max-cycles 150000000`。两种合并测试都只验功能。
 - `linux.sh` 用随包的启动汇编和内核构建 ROM。Verilator 运行相同的 CPU RTL，主机模拟 128 MiB AXI 内存、启动存储和 16550 串口及其中断。测试等待用户态控制台，发送 `uname -a` 和回显命令，要求收到架构字符串和独立的成功行，同时检查中断、TLB 重填、系统调用和用户态退休。日志中的 NAND 和 rcS 提示没有阻止 shell 执行。此验证不包含实物板或 DDR3 电气验证。
@@ -105,9 +105,9 @@ script/vivado.sh impl "$mhz"
 | 调整预取距离，拆分重定向地址选择与加载写回 | 1.618914 | 0.91902 | 1.29854 | 1.36847 |
 | 双读、加载转乘法旁路、零偏移地址复用 | 1.653969 | 0.92182 | 1.29856 | 1.38475 |
 
-从第三轮到单访存优化版，`stream_copy` 等待数据侧的周期占比从 47.7% 降至 17.8%，`dhrystone` 在队列空时等待指令侧的周期占比从 48.7% 降至 15.3%。`fireye_C0` 与 `sha` 因相关而无法发射的周期仍各占 32.4% 和 20.2%。各项的停顿计数可以通过 `script/profile_perf.py` 生成。分支与访存统计包含推测执行，IPC 只计退休指令。
+从第三轮到双读版，`stream_copy` 等待数据侧的周期占比从 47.7% 降至 17.8%，`dhrystone` 在队列空时等待指令侧的周期占比从 48.7% 降至 15.7%。`fireye_C0` 与 `sha` 因相关而无法发射的周期仍各占 26.6% 和 20.5%。[各项停顿计数](reports/profile.csv) 由 `script/profile_perf.py` 生成，计时区间的退休数和周期数与计分仿真逐项核对。分支与访存统计包含推测执行，IPC 只计退休指令。
 
-本轮在一条缓存行内并行读取两个字。按序重取第二条加载可处理跨行和不可缓存地址。该实验增加了第二份数据 RAM、返回数据通路和相关检查。`bubble_sort` 的 IPC 从 0.856 提高到 0.920，但 `inner_product` 的 IPC 几乎不变。实际计分以完整回归且布线满足时序的同一版本为准。
+本轮在一条缓存行内并行读取两个字。按序重取第二条加载可处理跨行和不可缓存地址。该实验增加了第二份数据 RAM、返回数据通路和相关检查。相对单访存优化版，`fireye_A0` 的 IPC 提高 17.31%，`bubble_sort` 从 0.856 提高到 0.920。`inner_product` 的 IPC 几乎不变。实际计分以完整回归且布线满足时序的同一版本为准。
 
 `build/release/la32r.tar.gz` 包含 RTL、测试台、脚本、报告和 bit 流。复现环境中的 ChipLab 源码、工具链、内核和工具生成的完整工程需单独保留。
 

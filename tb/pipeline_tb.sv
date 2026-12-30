@@ -22,6 +22,8 @@ module pipeline_tb;
     bit [31:0] rom[0:N+15],ram[0:N-1],shadow[0:N-1],regs[0:31];
     integer cycles=0, retired=0, dual=0, reads=0, writes=0;
     bit [31:0] next_pc=BASE;
+    integer same_line=0, cross_line=0, cross_page=0, annul_ale=0;
+    integer result_compare=0, late_store=0;
     task automatic make_program;
         bit [31:0] dest, a, b, base, delta, kind;
         for (int i=0; i<N; i++) begin
@@ -83,6 +85,29 @@ module pipeline_tb;
             rom[i+11]= 32'h2980_0005 | base | ((delta+4)<<10);
             rom[i+12]= 32'h0010_10c7;
         end
+        // Exercise line and page crossings with a pair whose displacements
+        // alone would permit a dual read. Both pairs must replay the younger
+        // instruction. The skipped load is deliberately misaligned.
+        for (int i=2060; i<4070; i+=17) begin
+            base=$urandom_range(16,9)<<5;
+            rom[i+0] = 32'h0280_1011 | base;  // r17 = base + 4
+            rom[i+1] = 32'h029f_f012 | base;  // r18 = base + 2044
+            rom[i+2] = 32'h029f_f252;         // r18 += 2044
+            rom[i+3] = 32'h0340_0000;
+            rom[i+4] = 32'h2880_e224;         // r4 = [base + 60]
+            rom[i+5] = 32'h2880_f225;         // r5 = [base + 64]
+            rom[i+6] = 32'h0010_1486;
+            rom[i+7] = 32'h0340_0000;
+            rom[i+8] = 32'h2880_1247;         // r7 = [base + 4092]
+            rom[i+9] = 32'h2880_2248;         // r8 = [base + 4096]
+            rom[i+10]= 32'h3872_0000;         // DBAR leaves the branch in slot zero
+            rom[i+11]= 32'h5800_0884;         // beq r4,r4,+8
+            rom[i+12]= 32'h2880_0627;         // must never fault
+            rom[i+13]= 32'h2880_0003 | base;
+            rom[i+14]= 32'h2880_1003 | base;  // WAW, younger value wins
+            rom[i+15]= 32'h0010_0c66;
+            rom[i+16]= 32'h2980_2006 | base;
+        end
         for (int i=N-5; i<N-1; i++) rom[i]=32'h0340_0000;
         rom[N-1]=BARRIER;
         for (int i=N; i<N+16; i++) rom[i]=32'h5000_0000;
@@ -98,6 +123,10 @@ module pipeline_tb;
         if (pc==END_PC) begin
             for (int i=0; i<N; i++) if (ram[i]!=shadow[i])
                 $fatal(1,"RAM mismatch at word %0d, got %h expected %h",i,ram[i],shadow[i]);
+            $display("coverage dual_load=%0d line_replay=%0d page_replay=%0d annul_ale=%0d late_cmp=%0d late_store=%0d",
+                     same_line,cross_line,cross_page,annul_ale,result_compare,late_store);
+            if (same_line==0 || cross_line==0 || cross_page==0 || annul_ale==0 ||
+                result_compare==0 || late_store==0) $fatal(1,"missing coverage");
             $display("pipeline PASS cycles=%0d retired=%0d pairs=%0d AR=%0d AW=%0d",
                      cycles,retired,dual,reads,writes);
             $finish;
@@ -114,7 +143,7 @@ module pipeline_tb;
             result=0;
             mask=0;
             jump=0;
-            if (ins==BARRIER) rd=0;
+            if (ins==BARRIER || ins==32'h3872_0000) rd=0;
             else if (ins==32'h0400_0022) result=8;
             else if (ins[31:25]==7'h0a) result={ins[24:5],12'd0};
             else if (ins[31:26]>=6'h16) begin
@@ -175,6 +204,15 @@ module pipeline_tb;
             bvalid=reply && $urandom_range(3)!=0;
             @(posedge aclk);
             if (dut.priv.exc || (dut.retire1 && !dut.retire0)) $fatal(1,"invalid retirement");
+            if (dut.commit && !dut.late_wrong) begin
+                if (dut.dual_access) same_line++;
+                if (dut.replay && dut.dva[11:0]==12'hffc) cross_page++;
+                else if (dut.replay) cross_line++;
+                if (dut.mv1 && dut.m1.mem && dut.annul_memory &&
+                    dut.m1.inst[31:22]==10'ha2 && (|dut.dva[1:0])) annul_ale++;
+                if (dut.mstore) late_store++;
+            end
+            if (dut.late_valid) result_compare++;
             if (dut.retire0) check_retire(dut.pc0,dut.ins0,dut.w0.dest,dut.w0.value);
             if (dut.retire1) begin
                 dual++;
