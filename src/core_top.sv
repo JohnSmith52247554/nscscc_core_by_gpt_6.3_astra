@@ -344,6 +344,10 @@ module core_top (
         if (|reserved) assert(push==0);
         if (qcount>=3) assert(win[2] == ticket(queue[h2]));
         if (probe_rec) assert(!fv0);
+        if (qcount!=0 && !q0.sys && q0.mem)
+            assert(win[0].zero_off==(q0.imm==0));
+        if (qcount>=2 && !q1.sys && q1.mem)
+            assert(win[1].zero_off==(q1.imm==0));
         if (capture && rec_count==0 && push!=0) assert(fd[0].pc==rec_pc);
         if (qcount!=0) assert(win[0] == ticket(queue[qhead]));
         if (qcount>=2) assert(win[1] == ticket(queue[h1]));
@@ -1240,7 +1244,10 @@ module core_top (
     logic authorized;
     always_ff @(posedge clk) begin
         if (!resetn || redirect || advance) authorized <= 0;
-        else if (mv0 && special && !d_busy && !pending_cmp) authorized <= 1;
+        // An LL/SC or hit-based cache operation cannot acquire
+        // authorization before a data translation is ready. This leaves
+        // the CSR write enable independent of the live memory lanes.
+        else if (mv0 && special && !d_busy && !pending_cmp && !page_wait) authorized <= 1;
     end
     wire ready = !page_wait && !(drain_ic && !ic_ready) &&
                  !(mv0 && serial_md && !(md_started && md_done));
@@ -1257,7 +1264,7 @@ module core_top (
         sys_fetch <= do_ic;
     end
     // IRQ, translation and cache drain status can still change on this edge.
-    wire sys_permit = !page_wait && authorized && sys_eligible && !irq && !redirect;
+    wire sys_permit = authorized && sys_eligible && !irq && !redirect;
     wire sys_commit = sys_permit && !(sys_data && (dwait || dfault[6])) &&
                       !(sys_fetch && !ic_ready);
     // Only LL/SC changes privileged state after a data translation.
@@ -1266,6 +1273,7 @@ module core_top (
     wire priv_permit = sys_permit && !sys_fetch && (!sys_data || m0.mem);
 `ifndef SYNTHESIS
     always @(posedge clk) if (resetn) begin
+        if (authorized) assert(!page_wait);
         assert(sys_commit == (authorized && ready && mv0 && m0.sys && !exception && !redirect));
         if (priv_permit && m0.mem) assert(inst[31:25]==7'h10);
         assert((priv_permit && (!m0.mem || (!dwait && !dfault[6]))) ==
