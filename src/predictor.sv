@@ -172,9 +172,9 @@ module indexed_predictor(
                 trained[write_key[10:0]] <= value;
                 predicted[write_key[10:0]] <= value;
             end
-            before_valid[r] <= matched && (prior[1]==prior[0]);
+            before_valid[r] <= matched;
             before_sign[r] <= prior[1];
-            after_valid[r] <= likely[7:2]=={1'b1,next_tag} && (likely[1]==likely[0]);
+            after_valid[r] <= likely[7:2]=={1'b1,next_tag};
             after_sign[r] <= likely[1];
         end
     end
@@ -209,7 +209,7 @@ module indexed_predictor(
         periodic_sign <= found[0] ? follow[0] : follow[1];
     end
 
-    // Use the longest confident match. The chooser only trains on
+    // Use the longest tagged match, including new weak entries. The chooser only trains on
     // disagreement, so a nearly random branch can keep its stable bias.
     logic old_choice, new_choice;
     always_comb begin
@@ -248,7 +248,7 @@ module indexed_predictor(
         logic [3:0] history [0:SETS-1];
         // Detect strict alternation locally. In a short loop the next
         // fetch can arrive before the pattern trainer finishes.
-        logic [5:0] last_six [0:SETS-1];
+        logic [9:0] last_ten [0:SETS-1];
         logic [33:0] destinations [0:SETS-1];
         logic [1:0] guide [0:SETS-1];
         logic [1:0] direction [0:SETS-1];
@@ -257,7 +257,7 @@ module indexed_predictor(
             direction[n]=1;
             chooser[n]=2;
             history[n]=7;
-            last_six[n]=0;
+            last_ten[n]=0;
         end
         wire [1:0] trust = chooser[decision_index];
         wire [1:0] confidence = change ? count2(trust,correct) : trust;
@@ -272,8 +272,8 @@ module indexed_predictor(
         wire [3:0] next = !same ? {taken, {3{!taken}}} :
                           taken ? (&h ? h : h + 1'b1) :
                                   (|h ? h - 1'b1 : h);
-        wire alternates = (last_six[train]==6'b010101 && !taken) ||
-                          (last_six[train]==6'b101010 && taken);
+        wire alternates = (last_ten[train]==10'b0101010101 && !taken) ||
+                          (last_ten[train]==10'b1010101010 && taken);
         wire use_pattern = conditional_op && !alternates;
         wire default_sign = !conditional_op || (alternates ? !taken : next[3]);
         wire train_bank = update && branch_pc[3:2] == s;
@@ -286,7 +286,7 @@ module indexed_predictor(
             if (train_bank) begin
                 tags[hint_write] <= tag;
                 history[train] <= next;
-                last_six[train] <= {last_six[train][4:0],taken};
+                last_ten[train] <= {last_ten[train][8:0],taken};
                 guide[hint_write] <= {default_sign,use_pattern};
                 destinations[train] <= {call_op,ret_op,branch_target};
             end

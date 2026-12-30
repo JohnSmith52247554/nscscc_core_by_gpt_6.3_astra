@@ -1546,26 +1546,33 @@ module core_top (
     end
     wire [31:0] load_data,raw_second;
     // The two load ports sign-extend independently.
-    logic [1:0] offset2, sign_index2;
-    logic wide2, mid2, signed2;
+    // Decode the second port before the RAM response. When the
+    // request is replayed, every mask is zero regardless of RAM data.
+    logic [3:0] byte_pick2, byte_sign2, sign_pick2;
+    logic [1:0] mid_pick2;
+    logic wide2;
+    wire [3:0] lane2 = 4'b1 << address2[1:0];
+    wire [3:0] sign_lane2 = 4'b1 << {address2[1],address2[0] || m1.inst[22]};
     always_ff @(posedge clk) if (!d_busy) begin
-        offset2 <= address2[1:0];
-        sign_index2 <= {address2[1],address2[0] || m1.inst[22]};
-        signed2 <= !m1.inst[25] && !m1.inst[23];
-        wide2 <= m1.inst[23];
-        mid2 <= m1.inst[23] || m1.inst[22];
+        byte_pick2 <= dual_access ? lane2 : 0;
+        byte_sign2 <= dual_access && !m1.inst[25] && !m1.inst[23] && !m1.inst[22] ? lane2 : 0;
+        sign_pick2 <= dual_access && !m1.inst[25] && !m1.inst[23] ? sign_lane2 : 0;
+        mid_pick2 <= dual_access && (m1.inst[23] || m1.inst[22]) ?
+                     (address2[1] ? 2'b10 : 2'b01) : 0;
+        wide2 <= dual_access && m1.inst[23];
     end
-    // Split sign selection across the two half words to avoid a
-    // high-fanout, two-level variable-index mux after the cache RAM.
-    (* keep="true" *) wire sign2_lo = signed2 && !sign_index2[1] &&
-                                     (sign_index2[0] ? raw_second[15] : raw_second[7]);
-    (* keep="true" *) wire sign2_hi = signed2 && sign_index2[1] &&
-                                     (sign_index2[0] ? raw_second[31] : raw_second[23]);
+    (* keep="true" *) wire byte_lo2 = (byte_sign2[0] && raw_second[7]) || (byte_sign2[1] && raw_second[15]);
+    (* keep="true" *) wire byte_hi2 = (byte_sign2[2] && raw_second[23]) || (byte_sign2[3] && raw_second[31]);
+    (* keep="true" *) wire sign2_lo = (sign_pick2[0] && raw_second[7]) || (sign_pick2[1] && raw_second[15]);
+    (* keep="true" *) wire sign2_hi = (sign_pick2[2] && raw_second[23]) || (sign_pick2[3] && raw_second[31]);
     wire [31:0] load_second;
     assign load_second[31:16] = (raw_second[31:16] & {16{wide2}}) | {16{sign2_lo || sign2_hi}};
-    assign load_second[15:8] = ((offset2[1] ? raw_second[31:24] : raw_second[15:8]) & {8{mid2}}) |
-                              {8{!mid2 && (sign2_lo || sign2_hi)}};
-    assign load_second[7:0] = raw_second[8*offset2+:8];
+    assign load_second[15:8] = (raw_second[15:8] & {8{mid_pick2[0]}}) |
+                               (raw_second[31:24] & {8{mid_pick2[1]}}) | {8{byte_lo2 || byte_hi2}};
+    assign load_second[7:0] = (raw_second[7:0] & {8{byte_pick2[0]}}) |
+                              (raw_second[15:8] & {8{byte_pick2[1]}}) |
+                              (raw_second[23:16] & {8{byte_pick2[2]}}) |
+                              (raw_second[31:24] & {8{byte_pick2[3]}});
     wire launch = !reject_stream && ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     logic dval_q, dlast_q;
     logic [31:0] drdata_q;
@@ -1664,7 +1671,7 @@ module core_top (
     // load port and MAC prepare their contribution independently.
     wire [31:0] mul_out = ({32{pmul1 && high1}} & product1_high) |
                           ({32{pmul1 && !high1}} & product1_low);
-    wire [31:0] mem_out = ({32{pdual}} & load_second) | secondary_alternate;
+    wire [31:0] mem_out = load_second | secondary_alternate;
     wire [31:0] second_result = mem_out | mul_out;
     // P can retire while M is waiting on a TLB walk or the divider. Keep
     // the older load available for M until this transfer actually advances.

@@ -49,10 +49,17 @@ module spec_tb;
         check_ret('h10c);
         recover=0;
         fetch_pc='h290;
-        for (int j=0;j<20;j++) begin
-            teach('h290,'h58000000,'h2d0,j[0]);
-            if (j>6 && (predict!==!j[0] || (predict && target!='h2d0)))
-                $fatal(1,"alternation failed at %d",j);
+        // Ten prior outcomes and the current one select the fast
+        // alternation path. Repeat the last outcome at the boundary
+        // between runs to check that a broken pattern loses priority.
+        for (int series=0;series<2;series++) begin
+            for (int j=0;j<24;j++) begin
+                teach('h290,'h58000000,'h2d0,j[0]^series[0]);
+                if (dut.selected.bank[0].consult !== (j<10))
+                    $fatal(1,"wrong pattern selection at series %d index %d",series,j);
+                if (j>=10 && (predict!==(~(j[0]^series[0])) || (predict && target!='h2d0)))
+                    $fatal(1,"alternation failed at series %d index %d",series,j);
+            end
         end
         $display("spec_tb passed");
         $finish;
