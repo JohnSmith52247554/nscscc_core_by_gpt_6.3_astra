@@ -15,9 +15,9 @@ module frontend(
     input logic [31:0] packet_pc, branch_pc, branch_inst, branch_target,
     input logic taken,
     input logic [1:0] pop,
-    output logic valid0,valid1,
-    output logic [31:0] pc0,pc1,inst0,inst1,pkt0,pkt1,next0,next1,
-    output logic [6:0] fault0,fault1,
+    output logic valid0,valid1,valid2,
+    output logic [31:0] pc0,pc1,inst0,inst1,pkt0,pkt1,next0,next1,pc2,inst2,pkt2,next2,
+    output logic [6:0] fault0,fault1,fault2,
     output logic i_req,i_line,
     output logic [31:0] i_addr,
     input logic i_accept,i_valid,i_last,
@@ -71,7 +71,22 @@ module frontend(
     wire [31:0] first_npc = next_first == fifo[nhead].last ? fifo[nhead].npc :
                             {fifo[nhead].start_pc[31:4],next_first+2'd1,fifo[nhead].start_pc[1:0]};
     assign next1 = last0 ? first_npc : same_npc;
-    wire [1:0] drop = {1'b0,(pop!=0 && last0)} + {1'b0,(pop==2 && last1)};
+    // Read at most two fetch blocks per cycle. Adjacent one-word
+    // blocks leave the third decoder idle.
+    wire ends_here = !last0 && following==fifo[head].last;
+    wire [1:0] third = last0 ? next_first+2'd1 : ends_here ? next_first : first+2'd2;
+    wire other_block = last0 || ends_here;
+    wire [1:0] idx2 = other_block ? nhead : head;
+    wire last2 = third == fifo[idx2].last;
+    assign valid2 = other_block ? count>1 && !(last0 && last1) : count!=0;
+    assign fault2 = fifo[idx2].fault;
+    assign pkt2 = fifo[idx2].start_pc;
+    assign pc2 = {pkt2[31:4],third,pkt2[1:0]};
+    assign inst2 = last0 ? words[nhead][{next_first+2'd1,5'b0}+:32] :
+                   ends_here ? next_packet : words[head][{first+2'd2,5'b0}+:32];
+    assign next2 = last2 ? fifo[idx2].npc : {pkt2[31:4],third+2'd1,pkt2[1:0]};
+    wire [1:0] drop = {1'b0,(pop!=0 && last0)} + {1'b0,(pop>=2 && last1)}
+                     + {1'b0,(pop==3 && last2)};
     wire [1:0] new_head = head + drop;
     // Maintenance waits for the complete burst. An ordinary fetch
     // proceeds as soon as the requested group is available.
@@ -140,6 +155,7 @@ module frontend(
                 first <= meta.start_pc[3:2];
             else if (pop!=0) begin
                 if (pop==1) first <= second;
+                else if (pop==3) first <= last2 ? fifo[new_head].start_pc[3:2] : third+1'b1;
                 else first <= last1 ? fifo[new_head].start_pc[3:2] : second+1'b1;
             end
         end

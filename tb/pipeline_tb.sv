@@ -238,7 +238,7 @@ module pipeline_tb;
             wready=nw>0 && $urandom_range(3)!=0;
             bvalid=reply && $urandom_range(3)!=0;
             @(posedge aclk);
-            if (dut.priv.exc || (dut.retire1 && !dut.retire0)) $fatal(1,"invalid retirement");
+            if (dut.priv.exc || (dut.retire2 && !dut.retire1) || (dut.retire1 && !dut.retire0)) $fatal(1,"invalid retirement");
             if (dut.commit && !dut.late_wrong) begin
                 if (dut.dual_access) begin
                     if (dut.dva[31:12]!=dut.address2[31:12]) cross_page++;
@@ -259,6 +259,7 @@ module pipeline_tb;
                 dual++;
                 check_retire(dut.pc1,dut.ins1,dut.w1.dest,dut.w1.value);
             end
+            if (dut.retire2) check_retire(dut.pc2,dut.ins2,dut.w2.dest,dut.w2.value);
             if (dut.final_jump) check_retire(dut.stream.jump.pc,dut.stream.jump.inst,0,0);
             if (dut.group_end) check_retire(dut.stream.test.pc,dut.stream.test.inst,0,0);
             if (arvalid && arready) begin

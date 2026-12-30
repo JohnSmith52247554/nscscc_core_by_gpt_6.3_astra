@@ -51,7 +51,8 @@ task automatic sample_issue;
             redirected++;
             if (dut.u_cpu.xv0) squashed++;
             if (dut.u_cpu.xv1) squashed++;
-        end else if (dut.u_cpu.issue == 2) two_issue++;
+            if (dut.u_cpu.xv2) squashed++;
+        end else if (dut.u_cpu.issue >= 2) two_issue++;
         else if (dut.u_cpu.issue == 1) begin
             one_issue++;
             if (dut.u_cpu.qcount < 2) single_q++;

@@ -12,8 +12,8 @@ module linux_tb(
     input logic arready, rvalid, rlast, awready, wready, bvalid,
     input logic [3:0] rid, bid,
     input logic [31:0] rdata,
-    output logic retire0, retire1,
-    output logic [31:0] pc0, ins0, pc1, ins1,
+    output logic retire0, retire1, retire2,
+    output logic [31:0] pc0, ins0, pc1, ins1, pc2, ins2,
     output logic [1:0] loop_extra,
     output logic [31:0] loop_last_pc,
     output logic exception, user_mode,
@@ -31,6 +31,9 @@ module linux_tb(
     assign loop_last_pc = cpu.group_end ? cpu.stream.test.pc : cpu.stream.jump.pc;
     assign retire0 = cpu.retire0;
     assign retire1 = cpu.retire1;
+    assign retire2 = cpu.retire2;
+    assign pc2 = cpu.pc2;
+    assign ins2 = cpu.ins2;
     assign pc0 = cpu.pc0;
     assign pc1 = cpu.pc1;
     assign ins0 = cpu.ins0;

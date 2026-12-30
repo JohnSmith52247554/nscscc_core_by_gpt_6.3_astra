@@ -141,6 +141,7 @@ module nscscc_tb;
         if (dut.u_cpu.retire1) commit(dut.u_cpu.pc1, dut.u_cpu.ins1);
         if (dut.u_cpu.final_jump) commit(dut.u_cpu.stream.jump.pc,dut.u_cpu.stream.jump.inst);
         if (dut.u_cpu.group_end) commit(dut.u_cpu.stream.test.pc,dut.u_cpu.stream.test.inst);
+        if (dut.u_cpu.retire2) commit(dut.u_cpu.pc2, dut.u_cpu.ins2);
         if (completed) begin
             flush_traces();
 `ifdef RUN_FUNC_TEST
