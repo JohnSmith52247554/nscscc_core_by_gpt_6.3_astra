@@ -119,7 +119,8 @@ module core_top (
     logic [4:0] stream_age;
     wire match0 = stream_ok && ndec!=0 && stream.a.pc==fd[0].pc;
     wire match1 = stream_ok && ndec>=2 && stream.a.pc==fd[1].pc;
-    wire enter_stream = accept && (match0 || match1) && !starting && !repeating &&
+    wire match2 = stream_ok && ndec==3 && stream.a.pc==fd[2].pc;
+    wire enter_stream = accept && (match0 || match1 || match2) && !starting && !repeating &&
                         !capture && !next_group && !probe_rec;
     wire drained;
     function automatic raw_t replay_op(input op_t o);
@@ -333,7 +334,7 @@ module core_top (
     // A small elastic buffer isolates the fetch word selector from decode.
     wire accept = !(|reserved) && (probe_rec || qcount+{2'b0,ndec} <= 8);
     assign pop = starting || repeating || stream_step!=0 || !accept || !fv0 ? 0 : fv2 && !capture && !probe_rec ? 3 : fv1 ? 2 : 1;
-    assign push = enter_stream ? (match0 ? 0 : 1) : accept && (!probe_rec || rec_hit) ? ndec : 0;
+    assign push = enter_stream ? (match0 ? 0 : match1 ? 1 : 2) : accept && (!probe_rec || rec_hit) ? ndec : 0;
     always_ff @(posedge clk) begin
         if (redirect) begin
             fd[0] <= rec_word(fetched_group[0],0);
