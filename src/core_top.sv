@@ -236,7 +236,10 @@ module core_top (
         // issue so the other lane can use the normal branch machinery.
         assign f[l].fixed_jump = fd[l].inst[31:26]==6'h14 &&
                                  fd[l].pc + {{4{fd[l].inst[9]}},fd[l].inst[9:0],fd[l].inst[25:10],2'b0} == fd[l].npc;
-        assign f[l].sequential = fd[l].npc == fd[l].pc+4;
+        assign f[l].sequential = fd[l].npc[1:0]==fd[l].pc[1:0] &&
+                                  fd[l].npc[6:2]==fd[l].pc[6:2]+5'd1 &&
+                                  ((&fd[l].pc[6:2]) ? fd[l].npc[31:7]==fd[l].pc[31:7]+25'd1 :
+                                                      fd[l].npc[31:7]==fd[l].pc[31:7]);
         assign f[l].inst = fd[l].inst;
         assign f[l].pc = fd[l].pc;
         assign f[l].packet_pc = fd[l].packet_pc;
@@ -1587,7 +1590,10 @@ module core_top (
     // P can retire while M is waiting on a TLB walk or the divider. Keep
     // the older load available for M until this transfer actually advances.
     logic deferred;
-    logic [31:0] deferred_data,deferred_second;
+    logic [31:0] deferred_data;
+    // If a load drains while M is blocked there cannot be a second
+    // valid P packet until M advances. W already stores that value.
+    wire [31:0] deferred_second = w1.value;
     always_ff @(posedge clk) begin
         if (!resetn) deferred <= 0;
         else if (advance) begin
@@ -1599,7 +1605,6 @@ module core_top (
         end else if (!d_busy && (pload || pdual || pmul1) && p0.valid) deferred <= 1;
         if (!d_busy && (pload || pdual || pmul1) && p0.valid) begin
             deferred_data <= extended;
-            deferred_second <= second_result;
         end
     end
 `ifndef SYNTHESIS
@@ -1613,6 +1618,7 @@ module core_top (
         end else begin
             if (!redirect) assert(special == (m0.sys || exception));
         end
+        if (deferred) assert(!p0.valid);
         assert(ic_op == do_ic);
         assert(iterative == (m0.md && !fast_mul(m0)));
     end

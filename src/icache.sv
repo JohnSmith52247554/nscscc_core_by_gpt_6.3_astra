@@ -112,12 +112,18 @@ module icache(
         walk_hit <= resetn && !miss && prefetch_ok && probe && background &&
                     (|present_next || &used_next);
     wire walk_step = walk_hit || (background_q && can_offer && !busy);
-    // Give an initial region enough residence to cover six KiB. Once
+    // Give an initial region enough residence to cover a page. Once
     // warmed, follow demand into other direct-mapped code regions.
     always_ff @(posedge clk) begin
         if (!resetn || invalidating || !prefetch_ok || (active && !line)) established <= 0;
         else if (wide && left==32 && walk_step) established <= 1;
     end
+    // While the walker is acquiring a new direct code region, follow
+    // a forward demand jump of at most one KiB. These early short jumps
+    // often skip data and cold code between neighboring basic blocks.
+    wire [6:0] gap = pa[12:6]-cursor[6:0];
+    wire catch_up = miss && line && direct && wide && left>=96 &&
+                    cursor[25:7]==pa[31:13] && gap<16;
     // Probe the physical next line independently of the active lookup.
     always_ff @(posedge clk) begin
         // Walk a cacheable 4 KiB page after a cold miss. DA and DMW
@@ -129,6 +135,9 @@ module icache(
             wide <= direct;
             cursor <= direct ? {pa[31:13],pa[12:6]+7'd1} : {pa[31:12],pa[11:6]+6'd1};
             left <= direct ? 7'd127 : 7'd63;
+        end else if (catch_up) begin
+            cursor[6:0] <= pa[12:6]+7'd1;
+            left <= left-gap-7'd1;
         end else if (walk_step && left!=0) begin
             cursor[6:0] <= wide ? cursor[6:0]+7'd1 : {cursor[6],cursor[5:0]+6'd1};
             left <= left - 1'b1;
