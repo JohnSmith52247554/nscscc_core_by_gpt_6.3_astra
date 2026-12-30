@@ -94,13 +94,23 @@ module frontend(
     assign i_busy = draining || filling;
     wire push = pending && !stall;
     wire issue = resetn && maintenance==0 && !iwait && !fence_i && !stall && count<4 && !(count==3 && pending);
-    fetch_predictor pred(.fetch_pc(iva),.accept_fetch(issue && icached && !ifault[6]),
+    // A dedicated address register drives only the BTB tag and vote
+    // arrays, leaving targets and translation on the ordinary PC.
+    logic [6:0] hint_addr;
+    indexed_predictor pred(.fetch_pc(iva),.hint_addr(hint_addr),.accept_fetch(issue && icached && !ifault[6]),
                          .recover(redirect),.*);
     wire predict_ok = predict && icached && !ifault[6];
     wire [1:0] end_slot = (!icached || ifault[6]) ? iva[3:2] :
                          predict_ok ? slot : 2'd3;
     // The predictor returns the linear group address on a miss.
     wire [31:0] predicted_pc = (!icached || ifault[6]) ? iva+4 : target;
+    always_ff @(posedge clk) begin
+        if (!resetn || redirect) hint_addr <= resetn ? ~redirect_pc[10:4] : 7'h7f;
+        else if (issue) hint_addr <= ~predicted_pc[10:4];
+    end
+`ifndef SYNTHESIS
+    always @(posedge clk) if (resetn) assert(hint_addr==~iva[10:4]);
+`endif
     // Stop proposing speculative traffic when a maintenance command
     // starts to drain the instruction port.
     // Stop background fills during a D-cache miss stream. A single

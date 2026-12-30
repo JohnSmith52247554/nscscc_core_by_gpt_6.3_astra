@@ -25,6 +25,21 @@ module fetch_predictor(
     input logic [31:0] packet_pc, branch_pc, branch_inst, branch_target,
     input logic taken
 );
+    indexed_predictor selected(.hint_addr(~fetch_pc[10:4]),.*);
+endmodule
+
+module indexed_predictor(
+    input logic [6:0] hint_addr,
+    input logic accept_fetch, recover,
+    input logic clk, resetn,
+    input logic [31:0] fetch_pc,
+    output logic predict,
+    output logic [31:0] target,
+    output logic [1:0] slot,
+    input logic update,
+    input logic [31:0] packet_pc, branch_pc, branch_inst, branch_target,
+    input logic taken
+);
     localparam integer SET_BITS = 7;
     localparam integer TAG_LSB = SET_BITS + 4;
     localparam integer SETS = 1 << SET_BITS;
@@ -214,13 +229,23 @@ module fetch_predictor(
     wire [3:0] active_slots = 4'b1111 << fetch_pc[3:2];
     logic [31:0] dest [0:3];
     for (genvar s = 0; s < 4; s++) begin : bank
-        logic [SETS-1:0] valid;
+        // A row marker resets four entries together. On the first
+        // write after reset, discard all stale flags in that row.
+        // The four presence bits themselves fit in a small LUTRAM.
+        logic [31:0] active_rows;
+        (* ram_style="distributed" *) logic [3:0] masks [0:31];
+        wire [6:0] hint_write = ~train;
+        wire [4:0] wr_row = hint_write[6:2];
+        wire [3:0] wr_mask = active_rows[wr_row] ? masks[wr_row] : 4'd0;
+        wire row_hit = active_rows[hint_addr[6:2]];
+        wire slot_hit = masks[hint_addr[6:2]][hint_addr[1:0]];
         logic [HIGH:TAG_LSB] tags [0:SETS-1];
         logic [3:0] history [0:SETS-1];
         // Detect strict alternation locally. In a short loop the next
         // fetch can arrive before the pattern trainer finishes.
         logic [5:0] last_six [0:SETS-1];
-        logic [35:0] destinations [0:SETS-1];
+        logic [33:0] destinations [0:SETS-1];
+        logic [1:0] guide [0:SETS-1];
         logic [1:0] direction [0:SETS-1];
         logic [1:0] chooser [0:SETS-1];
         initial for (int n=0;n<SETS;n++) begin
@@ -233,12 +258,12 @@ module fetch_predictor(
         wire [1:0] confidence = change ? count2(trust,correct) : trust;
         always_ff @(posedge clk) if (learn[5] && decision_slot==s) begin
             chooser[decision_index] <= confidence;
-            direction[decision_index] <= periodic ? {2{periodic_sign}} :
+            direction[~decision_index] <= periodic ? {2{periodic_sign}} :
                                          confidence[1] && override_valid ? {2{override_sign}} : 2'b01;
         end
         wire [3:0] h = history[train];
         assign modal[s] = h[3];
-        wire same = valid[train] && tags[train] == tag;
+        wire same = wr_mask[hint_write[1:0]] && tags[hint_write] == tag;
         wire [3:0] next = !same ? {taken, {3{!taken}}} :
                           taken ? (&h ? h : h + 1'b1) :
                                   (|h ? h - 1'b1 : h);
@@ -248,25 +273,30 @@ module fetch_predictor(
         wire default_sign = !conditional_op || (alternates ? !taken : next[3]);
         wire train_bank = update && branch_pc[3:2] == s;
         always_ff @(posedge clk) begin
-            if (!resetn) valid <= 0;
-            else if (train_bank) valid[train] <= 1;
+            if (!resetn) active_rows <= 0;
+            else if (train_bank) begin
+                active_rows[wr_row] <= 1;
+                masks[wr_row] <= wr_mask | (4'd1 << hint_write[1:0]);
+            end
             if (train_bank) begin
-                tags[train] <= tag;
+                tags[hint_write] <= tag;
                 history[train] <= next;
                 last_six[train] <= {last_six[train][4:0],taken};
-                destinations[train] <= {default_sign,use_pattern,call_op,ret_op,branch_target};
+                guide[hint_write] <= {default_sign,use_pattern};
+                destinations[train] <= {call_op,ret_op,branch_target};
             end
         end
         wire fallback, consult;
-        assign {fallback,consult,is_call[s],is_return[s],dest[s]} = destinations[lookup];
-        wire [1:0] advice = direction[lookup];
+        assign {fallback,consult} = guide[hint_addr];
+        assign {is_call[s],is_return[s],dest[s]} = destinations[lookup];
+        wire [1:0] advice = direction[hint_addr];
         wire positive = consult ? ((&advice) || (|advice && fallback)) : fallback;
         // The lookup splits across three parallel six-input LUTs:
         // three tag bits, two plus valid, and the direction vote with
         // the starting slot. No priority chain follows the tag match.
-        wire [4:0] saved_tag = tags[lookup];
+        wire [4:0] saved_tag = tags[hint_addr];
         (* keep="true" *) wire low_hit = saved_tag[2:0] == fetch_pc[TAG_LSB+:3];
-        (* keep="true" *) wire high_hit = valid[lookup] && saved_tag[4:3] == fetch_pc[HIGH-:2];
+        (* keep="true" *) wire high_hit = row_hit && slot_hit && saved_tag[4:3] == fetch_pc[HIGH-:2];
         (* keep="true" *) wire eligible = positive && active_slots[s];
         assign move[s] = low_hit && high_hit && eligible;
     end

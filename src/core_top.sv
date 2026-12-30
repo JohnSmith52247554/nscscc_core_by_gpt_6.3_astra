@@ -657,8 +657,17 @@ module core_top (
     end
     wire late0 = da0.late || db0.late;
     wire late1 = da1.late || db1.late || l1.pair_a || l1.pair_b;
+    // The fast multiplier forwarding ports accept aligned words
+    // directly. A narrow source waits for the normal W extension.
+    logic narrow0,narrow1;
+    always_ff @(posedge clk) if (advance) begin
+        narrow0 <= x0.mem ? !x0.inst[23] : !x1.inst[23];
+        narrow1 <= !x1.inst[23];
+    end
+    wire narrow_mult = (da0.load_m && (da0.load_second ? narrow1 : narrow0)) ||
+                       (db0.load_m && (db0.load_second ? narrow1 : narrow0));
     wire bad_mul = q0.md && (win[0].divide ? late0 :
-                    |da0.prev || |db0.prev ||
+                    narrow_mult || |da0.prev || |db0.prev ||
                     ((m0.md || (mv1 && m1.md)) && (da0.load_m || db0.load_m)));
     // A zero-offset address can consume the preceding late ALU result.
     // Word pointers can also feed the address adder from port zero in P.
@@ -1195,10 +1204,13 @@ module core_top (
     // Stores must resolve the branch before a younger store can
     // reach M. Reads can compare at W, with two younger iterations
     // discarded on exit. No younger read may have device side effects.
-    wire alu_l = crj!=0 && crj==stream.dst;
-    wire alu_r = crd!=0 && crd==stream.dst;
-    wire load_l = crj!=0 && crj==stream.ldst;
-    wire load_r = crd!=0 && crd==stream.ldst;
+    logic alu_l,alu_r,load_l,load_r;
+    always_ff @(posedge clk) if (starting) begin
+        alu_l <= crj!=0 && crj==stream.dst;
+        alu_r <= crd!=0 && crd==stream.dst;
+        load_l <= crj!=0 && crj==stream.ldst;
+        load_r <= crd!=0 && crd==stream.ldst;
+    end
     wire test_store = condition(stream.test.inst[31:26],alu_l ? mr0 : inv_a,alu_r ? mr0 : inv_b);
     wire test_load = condition(stream.test.inst[31:26],
         load_l ? w1.value : alu_l ? w0.value : inv_a,
@@ -1386,10 +1398,17 @@ module core_top (
         wide2 <= m1.inst[23];
         mid2 <= m1.inst[23] || m1.inst[22];
     end
-    wire sign2 = signed2 && raw_second[{sign_index2,3'b111}];
-    wire [31:0] load_second = {wide2 ? raw_second[31:16] : {16{sign2}},
-                               mid2 ? (offset2[1] ? raw_second[31:24] : raw_second[15:8]) : {8{sign2}},
-                               raw_second[8*offset2+:8]};
+    // Split sign selection across the two half words to avoid a
+    // high-fanout, two-level variable-index mux after the cache RAM.
+    (* keep="true" *) wire sign2_lo = signed2 && !sign_index2[1] &&
+                                     (sign_index2[0] ? raw_second[15] : raw_second[7]);
+    (* keep="true" *) wire sign2_hi = signed2 && sign_index2[1] &&
+                                     (sign_index2[0] ? raw_second[31] : raw_second[23]);
+    wire [31:0] load_second;
+    assign load_second[31:16] = (raw_second[31:16] & {16{wide2}}) | {16{sign2_lo || sign2_hi}};
+    assign load_second[15:8] = ((offset2[1] ? raw_second[31:24] : raw_second[15:8]) & {8{mid2}}) |
+                              {8{!mid2 && (sign2_lo || sign2_hi)}};
+    assign load_second[7:0] = raw_second[8*offset2+:8];
     wire launch = !reject_stream && ready && mv0 && !exception && !redirect && (!m0.sys || authorized) && ((mem && (!is_sc || llbit)) || do_dc);
     logic dval_q, dlast_q;
     logic [31:0] drdata_q;
@@ -1480,7 +1499,10 @@ module core_top (
     wire [15:0] sum2 = sum1 ^ (carry1 << 1) ^ addend[31:16];
     wire [31:0] mac_value = {sum2,ll[15:0]} + {carry2[14:0],1'b0,addend[15:0]};
     wire [31:0] extended, prior_value, w_value0, w_value1;
-    wire [31:0] second_result = w_value1;
+    // Only a real delayed result is ever read through this bus.
+    // The normal ALU value need not propagate to the hold registers.
+    wire [31:0] secondary_alternate;
+    wire [31:0] second_result = pdual ? load_second : secondary_alternate;
     // P can retire while M is waiting on a TLB walk or the divider. Keep
     // the older load available for M until this transfer actually advances.
     logic deferred;
@@ -1544,31 +1566,19 @@ module core_top (
     wire select0 = pload && (!planesel || pmul);
     wire select1 = pload && planesel && !pdual;
     wire use_load = !deferred && !pmul;
-    wire [5:0] take_load = {xl0.load_b && !xl0.second_b && use_load,
-                            xl0.load_a && !xl0.second_a && use_load,
-                            select1, select0 && !pmul, use_load, !pmul};
+    wire [3:0] take_load = {select1,select0 && !pmul,use_load,!pmul};
     // A destination choosing memory contributes zero from every other
     // source. Retain the one-hot terms so the final OR stays local.
-    (* keep="true" *) wire [31:0] other [0:5];
+    (* keep="true" *) wire [31:0] other [0:3];
     assign other[0] = {32{pmul}} & product;
     assign other[1] = ({32{deferred}} & deferred_data) |
                       ({32{!deferred && pmul}} & product);
     assign other[2] = ({32{!select0}} & p0.value) | ({32{select0 && pmul}} & product);
-    // The multiply result is always in lane 0. Back-to-back dependent
-    // multiplies wait for W, keeping the DSP inputs off the product path.
-    assign other[3] = ({32{pdual}} & load_second) | ({32{accumulate}} & mac_value) |
-                      ({32{pmul1}} & product1) |
-                      ({32{!pdual && !select1 && !accumulate && !pmul1}} & p1.value);
-    assign other[4] = ({32{!xl0.load_a}} & a0) |
-                      ({32{xl0.load_a && !xl0.second_a && deferred}} & deferred_data) |
-                      ({32{xl0.second_a && !deferred}} & load_second) |
-                      ({32{xl0.second_a && deferred}} & deferred_second);
-    assign other[5] = ({32{!xl0.load_b}} & b0) |
-                      ({32{xl0.load_b && !xl0.second_b && deferred}} & deferred_data) |
-                      ({32{xl0.second_b && !deferred}} & load_second) |
-                      ({32{xl0.second_b && deferred}} & deferred_second);
-    wire [31:0] routed [0:5];
-    for (genvar sink=0; sink<6; sink++) begin : write_data_mux
+    // Keep cache port 1 out of the primary sign-extension tree.
+    // Its data joins each destination only at the final selection.
+    assign other[3] = ({32{accumulate}} & mac_value) | ({32{pmul1}} & product1);
+    wire [31:0] routed [0:3];
+    for (genvar sink=0; sink<4; sink++) begin : write_data_mux
         wire take = take_load[sink];
         (* keep="true" *) wire sign_low = take && sign_enable && !sign_index[1] &&
                                    (sign_index[0] ? load_data[15] : load_data[7]);
@@ -1585,9 +1595,19 @@ module core_top (
     assign extended = routed[0];
     assign prior_value = routed[1];
     assign w_value0 = routed[2];
-    assign w_value1 = routed[3];
-    assign next_mul_a = routed[4];
-    assign next_mul_b = routed[5];
+    assign secondary_alternate = routed[3];
+    wire ordinary1 = !(select1 || pmul1 || accumulate);
+    assign w_value1 = pdual ? load_second : ordinary1 ? p1.value : secondary_alternate;
+    function automatic logic [31:0] multiplier_source(
+        input logic [31:0] normal, input logic load, second);
+        multiplier_source = ({32{!load}} & normal) |
+                            ({32{load && !second && !deferred}} & load_data) |
+                            ({32{load && second && !deferred}} & raw_second) |
+                            ({32{load && !second && deferred}} & deferred_data) |
+                            ({32{load && second && deferred}} & deferred_second);
+    endfunction
+    assign next_mul_a = multiplier_source(a0,xl0.load_a,xl0.second_a);
+    assign next_mul_b = multiplier_source(b0,xl0.load_b,xl0.second_b);
     always_ff @(posedge clk) begin
         if (!resetn) begin
             p2.valid<=0;
